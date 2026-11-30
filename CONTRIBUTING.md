@@ -88,6 +88,16 @@ To try the extension, set `ClaudeVS` as the startup project and press F5. This o
 experimental instance (`/rootsuffix Exp`). If that instance breaks, run *Reset the Visual Studio
 Experimental Instance* from the Start menu.
 
+To check that the extension loads in Visual Studio without clicking through it, run
+`pwsh tests/ui-smoke/ui-smoke.ps1` (no CLI call, no cost; needs Visual Studio 2026 with the VS SDK). It builds Release,
+installs the VSIX into a hive of its own (`/rootsuffix ClaudeSmoke`, so F5's `Exp` is left alone), opens a copy of
+`tests/ui-smoke/sample` (put under git) in that instance, opens the chat through DTE and finds its input box through
+UI Automation, closes Visual Studio and reads its ActivityLog: ClaudeVS's package must begin and end its load with no
+error entry. It prints PASS or FAIL with the log's lines (exit 0 or 1), in about 2.5 minutes with the build (30 s
+without, `-NoBuild`). Visual Studio comes to the front while it runs: leave the mouse and keyboard alone. `-Keep`
+leaves the instance open. It uninstalls and installs the VSIX each run, then runs `devenv /updateconfiguration`:
+without it, the instance looked for the extension in the folder the uninstall had removed.
+
 ## Where code goes
 
 - `src/ClaudeVS.Core` (netstandard2.0): all logic that does not need Visual Studio, such as the CLI
