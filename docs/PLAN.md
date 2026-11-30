@@ -3301,6 +3301,26 @@ check what is on screen, not only what was parsed.
       keyboard question card (↑ ↓, Enter) and `Esc` stopping a turn are checked the same way. Failures fixed in this item
       or split into their own commit
 
+## Phase 118 — What's left by hand, screenshots, and release 0.19.0
+
+Planned on 2026-11-30, after Phase 117, on the same branch; the last of four. With Phases 115–117 the UI test does
+much of MANUAL-CHECKS.md; the rest stays a checklist, but a shorter one. The screenshots README and the Marketplace
+have waited for since Phase 5 can come from the same run.
+
+- [ ] **MANUAL-CHECKS.md, split.** Each row the UI test now covers is marked with its test's name, and the hour-long
+      sitting becomes the rows left: those that need a full disk, a proxy, a custom endpoint, Task Manager or Process
+      Monitor, or VS 2022. Its intro says how to run `ui-smoke.ps1` first
+- [ ] **Screenshots.** The UI test saves, in the Dark and Light themes, the meter with the routing hint, a turn with
+      a diff and its tool rows, the permission bar, the agents panel and the setup dialog, at the size the Marketplace
+      asks for. They go in `docs/images/`, README shows them, and the overview links them. Phase 5's screenshot box
+      ticked
+- [ ] **README and CONTRIBUTING.** README's status row for the extension says what runs in VS by the test and what is
+      still checked by hand; *Install and first run* is checked against what the test did. CONTRIBUTING describes
+      `ui-smoke.ps1`: what it needs (VS 2026, a signed-in `claude`), its cost and how long it takes
+- [ ] **Release 0.19.0.** Manifest, assembly and package registration at 0.19.0, still a preview; the Unreleased
+      changelog becomes `## [0.19.0]` with highlights; `--live-all` and `ui-smoke.ps1` run in full, with their count,
+      cost and time in CONTRIBUTING. Tagging after the merge, when asked
+
 ---
 
 ## Working in Visual Studio — daily loop
