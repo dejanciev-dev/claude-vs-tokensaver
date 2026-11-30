@@ -3277,6 +3277,30 @@ from Phases 2 and 3 (MANUAL-CHECKS §3–4).
       against its background (contrast 4.5:1 or more, read from UIA's colors or the screenshot's pixels). The screenshots
       go in the test's output folder. Phase 3's theme box ticked for VS 2026; VS 2022 stays open, as it isn't installed
 
+## Phase 117 — The chat of Phases 90–113, checked in Visual Studio
+
+Planned on 2026-11-30, after Phase 116, on the same branch; the third of four. Phases 90–113 changed what the
+chat draws: Markdown, code blocks, tool rows, find, export, prompt history. Core tests cover the parsing; how it looks
+and what clicking it does were left to MANUAL-CHECKS §31–33. The UI test reads the transcript through UIA, so it can
+check what is on screen, not only what was parsed.
+
+- [ ] **Answers as drawn.** Prompts asking for MANUAL-CHECKS §32–33's Markdown: a table, a struck word, a task list,
+      bold and code mid-sentence, a fenced block with a language, `2 ** 10` and a lone `|`. The answer's text as UIA
+      reads it has no Markdown markers left, the table is a table, and the block has **Copy** and **Insert**. While a
+      2,000-word answer streams, the chat still scrolls: a scroll command is answered within 200 ms
+- [ ] **Code into the editor, and file links.** **Insert** of a code block into an open file: one undo step, indented
+      to fit, and a diff inserts only its new side. A `path:line` link and a Markdown link to a file in the answer: clicking
+      them opens the file at that line; a link to a folder, to a missing file and to `Foo(bar)` behaves as §31 says
+- [ ] **Tool rows.** A turn that runs `dotnet test` with one failing test, `git status`, `git commit` and a long `dir`:
+      each row's summary line reads as Phases 104–111 give it ("✗ 1 failed · … passed" with the test named, "1 modified",
+      "Committed …"). The output folds and opens, and its **Copy** copies the output without the "Shell cwd was reset"
+      line
+- [ ] **Find, export and your prompts.** `Ctrl+F` in the chat finds a word in an answer and in a tool row and says
+      "1 of N". `/` → *Export conversation…* as a web page writes a file holding the cost line and the folded output.
+      `Ctrl+Up` with text typed brings back only the prompts with it, and *Go to prompt* scrolls to the one picked. The
+      keyboard question card (↑ ↓, Enter) and `Esc` stopping a turn are checked the same way. Failures fixed in this item
+      or split into their own commit
+
 ---
 
 ## Working in Visual Studio — daily loop
