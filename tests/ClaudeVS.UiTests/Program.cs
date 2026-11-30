@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+
+namespace ClaudeVS.UiTests
+{
+    /// <summary>
+    /// Drives a running Visual Studio with the extension in it, as docs/MANUAL-CHECKS.md does by hand.
+    /// Started by tests/ui-smoke/ui-smoke.ps1 -Ui, which opens the instance and reads ActivityLog afterwards:
+    ///   ClaudeVS.UiTests.exe --pid 1234 [--out folder] [--steps window]
+    /// Exit code 0 when every check passed. Each step prints its checks; a failure saves a screenshot to --out.
+    /// </summary>
+    internal static class Program
+    {
+        private static readonly string[] AllSteps = { "window" };
+
+        private static int Main(string[] args)
+        {
+            int pid = 0;
+            string output = Path.GetTempPath();
+            var steps = AllSteps.ToList();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                switch (args[i])
+                {
+                    case "--pid": pid = int.Parse(args[++i]); break;
+                    case "--out": output = args[++i]; break;
+                    case "--steps": steps = args[++i].Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList(); break;
+                }
+            }
+            if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window]"); return 2; }
+            var unknown = steps.Except(AllSteps).ToList();
+            if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}"); return 2; }
+            Directory.CreateDirectory(output);
+
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            var vs = VsInstance.Attach(pid);
+            var report = new Report(vs, output);
+            var total = Stopwatch.StartNew();
+            // Before any step opens the chat: a chat reads its model when it opens.
+            Console.WriteLine("== setup");
+            Steps.UseHaiku(vs, report);
+            foreach (var step in steps)
+            {
+                Console.WriteLine($"== {step}");
+                var watch = Stopwatch.StartNew();
+                try
+                {
+                    switch (step)
+                    {
+                        case "window": Steps.Window(vs, report); break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    report.Fail($"{step} stopped: {ex.GetType().Name}: {ex.Message}");
+                }
+                finally
+                {
+                    try { vs.CloseMenus(); } catch (Exception) { }
+                }
+                Console.WriteLine($"   ({watch.Elapsed.TotalSeconds:0} s)");
+            }
+
+            Console.WriteLine();
+            Console.WriteLine(report.Failures.Count == 0
+                ? $"PASS: {report.Passed} checks in {total.Elapsed.TotalSeconds:0} s"
+                : $"FAIL: {report.Failures.Count} of {report.Passed + report.Failures.Count} checks, in {total.Elapsed.TotalSeconds:0} s");
+            foreach (var f in report.Failures) Console.WriteLine("  ✗ " + f);
+            return report.Failures.Count == 0 ? 0 : 1;
+        }
+    }
+
+    /// <summary>Prints each check; on a failure, a screenshot of Visual Studio goes to the output folder.</summary>
+    internal sealed class Report
+    {
+        private readonly VsInstance _vs;
+        private readonly string _output;
+        public int Passed { get; private set; }
+        public List<string> Failures { get; } = new List<string>();
+
+        public Report(VsInstance vs, string output) { _vs = vs; _output = output; }
+
+        public void Check(bool ok, string what, string detail = null)
+        {
+            if (ok) { Passed++; Console.WriteLine($"   ✓ {what}"); return; }
+            Fail(what + (string.IsNullOrEmpty(detail) ? "" : ": " + detail));
+        }
+
+        public void Fail(string what)
+        {
+            Failures.Add(what);
+            Console.WriteLine($"   ✗ {what}");
+            var shot = _vs.Screenshot(_output, $"fail-{Failures.Count}");
+            if (shot != null) Console.WriteLine($"     screenshot: {shot}");
+        }
+
+        public void Note(string text) => Console.WriteLine($"     {text}");
+    }
+}

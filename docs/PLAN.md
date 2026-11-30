@@ -3257,7 +3257,16 @@ the experimental instance with the extension in it, and a UI test drives it the 
 - [ ] **The window and its commands.** A UI test project (`tests/ClaudeVS.UiTests`, .NET Framework, FlaUI or
       `System.Windows.Automation`) attaches to the instance and checks MANUAL-CHECKS §1: *View → Other Windows →
       Claude Code* opens the chat, *Tools → Claude Code* lists its commands, *Tools → Options → Claude Code* shows its
-      categories. Elements the test needs get an `AutomationProperties.AutomationId`, which screen readers don't read
+      categories. Elements the test needs get an `AutomationProperties.AutomationId`, which screen readers don't read.
+      Written and builds clean; waits for its first run (`ui-smoke.ps1 -Ui -Steps window`), which needs the PC free.
+      `tests/ClaudeVS.UiTests` (net472, `EnvDTE` interop and UIA's managed client), in the solution so CI builds it;
+      `ui-smoke.ps1 -Ui` runs it in place of its own DTE open. `ClaudeChatControl` sets the ids `ClaudeChat`,
+      `.Prompt`, `.Send`, `.Conversation`, `.Meter`, `.Allow`, `.Deny`. Probed by hand first, with VS 2026 18.12.1: the
+      menu bar is a UIA `MenuBar`, *Tools → Claude Code* expanded through `ExpandCollapsePattern` lists the 12 commands,
+      *View → Other Windows* has *Claude Code*; *Tools → Options...* opened but its window wasn't seen (the probe's
+      screenshot caught another window in front), so the test looks for any new window of the process, finds the
+      "Claude Code" entry, and prints the window's elements when it can't. Menus close by `Collapse`, not keys: a
+      `SendKeys` Escape in the probe would have gone to whatever window had the focus
 - [ ] **A first conversation.** MANUAL-CHECKS §2 by the test, with Haiku: `hello` answered and its footer line
       (`✓ … · $… · claude-haiku-…`); the meter's tokens and cost changed; an edit to `Program.cs` shows an
       `● Update(…)` row with a **Diff** button; `dir` brings up the Allow/Deny bar, and Deny ends the turn; **Stop** on a

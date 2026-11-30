@@ -98,6 +98,16 @@ without, `-NoBuild`). Visual Studio comes to the front while it runs: leave the 
 leaves the instance open. It uninstalls and installs the VSIX each run, then runs `devenv /updateconfiguration`:
 without it, the instance looked for the extension in the folder the uninstall had removed.
 
+`-Ui` goes further: instead of opening the chat through DTE, it runs `tests/ClaudeVS.UiTests` (a .NET Framework
+console runner, built with the solution, never run in CI) against the instance, then reads ActivityLog as before.
+The runner sets *Default model* to Haiku through DTE, then works the menus and windows through UI Automation, finding
+the chat's parts by the automation ids `ClaudeChatControl` gives them (`ClaudeChat`, `ClaudeChat.Prompt`,
+`ClaudeChat.Send`…). Step `window` (MANUAL-CHECKS §1): *View → Other Windows → Claude Code* opens the chat, *Tools →
+Claude Code* lists the commands, *Tools → Options* shows Claude Code's settings and is closed without saving.
+`-Steps` picks steps. Each check prints ✓ or ✗; a failure saves a screenshot of Visual Studio next to the sample, and
+a missing Options entry prints what the window holds. The runner closes menus by collapsing them, never with keys,
+so a key never lands in another window; still, Visual Studio comes to the front, so run it when the PC is free.
+
 ## Where code goes
 
 - `src/ClaudeVS.Core` (netstandard2.0): all logic that does not need Visual Studio, such as the CLI

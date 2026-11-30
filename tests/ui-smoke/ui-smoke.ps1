@@ -15,13 +15,23 @@
 .PARAMETER NoBuild
     Use the VSIX already built.
 .PARAMETER Keep
-    Leave the instance open at the end (for the UI tests, or a look); prints its process id.
+    Leave the instance open at the end (for a look); prints its process id.
+.PARAMETER Ui
+    Instead of opening the chat through DTE, run the UI tests (tests/ClaudeVS.UiTests, built with Release) against the
+    instance: they open it through the View menu and check the menus and Options.
+    Their screenshots of failures go to the sample's temp folder.
+.PARAMETER Steps
+    With -Ui: which steps, comma-separated (window). All by default.
 .EXAMPLE
     pwsh tests/ui-smoke/ui-smoke.ps1
+.EXAMPLE
+    pwsh tests/ui-smoke/ui-smoke.ps1 -Ui
 #>
 param(
     [switch]$NoBuild,
     [switch]$Keep,
+    [switch]$Ui,
+    [string]$Steps = 'window',
     [string]$RootSuffix = 'ClaudeSmoke'
 )
 
@@ -152,6 +162,16 @@ if ($vs.Exited) {
 }
 Write-Host "  open after $([int]((Get-Date) - $started).TotalSeconds) s, process $($vs.Process.Id)"
 
+$uiExit = 0
+if ($Ui) {
+    # The UI tests open the chat themselves, through View → Other Windows → Claude Code.
+    $uiTests = Join-Path $repo 'tests\ClaudeVS.UiTests\bin\Release\ClaudeVS.UiTests.exe'
+    if (-not (Test-Path $uiTests)) { Stop-Smoke "no UI tests at ${uiTests}: build Release first" }
+    Write-Step "UI tests ($Steps)"
+    & $uiTests --pid $vs.Process.Id --out $work --steps $Steps
+    $uiExit = $LASTEXITCODE
+}
+else {
 Write-Step 'Opening the chat (View.ClaudeCode)'
 # Just after the window shows, Visual Studio is still loading: the command fails (E_FAIL) or the call is rejected
 # (RPC_E_CALL_REJECTED) until it is ready. Try again for a minute.
@@ -178,6 +198,7 @@ while (-not $promptBox -and (Get-Date) -lt $deadline) {
 }
 if (-not $promptBox) { Stop-Smoke 'the chat''s input box ("Message to Claude") not found 30 s after View.ClaudeCode' }
 Write-Host '  the chat is open: its input box is there'
+}
 
 if ($Keep) {
     Write-Host "Left open: process $($vs.Process.Id). The ActivityLog is written when it closes: $activityLog"
@@ -201,6 +222,7 @@ foreach ($e in $errors) { Write-Host "  $($e.type) | $($e.source) | $($e.descrip
 if (-not $began) { Stop-Smoke 'ActivityLog has no "Begin package load" for ClaudeVS' }
 if (-not $ended) { Stop-Smoke 'ClaudeVS began loading but never ended: see the entries above' }
 if (@($errors | Where-Object { $_.type -eq 'Error' }).Count -gt 0) { Stop-Smoke 'ActivityLog has errors for ClaudeVS' }
+if ($uiExit -ne 0) { Stop-Smoke "the package loaded cleanly, but the UI tests failed (exit $uiExit): see above; screenshots in $work" }
 
-Write-Host "PASS: ClaudeVS loaded and its chat opened, in $([int]((Get-Date) - $started).TotalSeconds) s ($($entries.Count) log entries, $($errors.Count) warnings for ClaudeVS)"
+Write-Host "PASS: ClaudeVS loaded and its chat opened$(if ($Ui) { ', and the UI tests passed' }), in $([int]((Get-Date) - $started).TotalSeconds) s ($($entries.Count) log entries, $($errors.Count) warnings for ClaudeVS)"
 exit 0
