@@ -3237,11 +3237,23 @@ Phase 1, but no one has loaded it: 120 items end "not yet run in VS", and README
 Studio Enterprise 2026 (18.12) is on this machine, and the chat is WPF, so UI Automation can reach it. A script starts
 the experimental instance with the extension in it, and a UI test drives it the way `--live-all` drives the CLI.
 
-- [ ] **Install and start.** `tests/ui-smoke.ps1`: the Release VSIX installed into the `Exp` hive
+- [x] **Install and start.** `tests/ui-smoke.ps1`: the Release VSIX installed into the `Exp` hive
       (`VSIXInstaller /rootSuffix:Exp /quiet`, the hive reset first), `devenv /rootsuffix Exp` opened on a small
       sample solution copied to a temp folder and put under git, and the instance closed at the end. Then
       `ActivityLog.xml` is read: the package loaded, no error entry names `ClaudeVS`. Fails with the log's lines when
-      the package didn't load. CONTRIBUTING describes it
+      the package didn't load. CONTRIBUTING describes it.
+      `tests/ui-smoke/ui-smoke.ps1`, with the sample in `tests/ui-smoke/sample` (a console project, `Program.cs` and
+      `Calculator.cs`). A hive of its own, `ClaudeSmoke` (made with `CreateExpInstance` on the first run), so F5's
+      `Exp` is left alone; any devenv left open in it is closed, never another one (no `/shutdownprocesses`). The VSIX
+      is uninstalled (1002 when it wasn't there) and installed each run, each path quoted: the user folder's space gave
+      2001. The package loads on demand, so `View.ClaudeCode` opens the chat through DTE (found in the running object
+      table; retried for a minute, as it is rejected while Visual Studio is still loading) and UI Automation finds the
+      input box by its screen-reader name, "Message to Claude". Then `DTE.Quit` and the `/log` file. Found on the way:
+      after a reinstall the hive's configuration cache still pointed at the removed folder ("Could not load file or
+      assembly …\fgwvqsic.rtb\ClaudeVS.dll" and VS's "did not load correctly" dialog), so `devenv /updateconfiguration`
+      runs after the install; a new hive's first start can set itself up and close (exit 0), so it is started once
+      more. PASS with VS Enterprise 2026 18.12.1: begin and end package load, no ClaudeVS errors or warnings; 150 s with
+      the build from a deleted hive, 30 s with `-NoBuild`. The first time the extension has run in Visual Studio
 - [ ] **The window and its commands.** A UI test project (`tests/ClaudeVS.UiTests`, .NET Framework, FlaUI or
       `System.Windows.Automation`) attaches to the instance and checks MANUAL-CHECKS §1: *View → Other Windows →
       Claude Code* opens the chat, *Tools → Claude Code* lists its commands, *Tools → Options → Claude Code* shows its

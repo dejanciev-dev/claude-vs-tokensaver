@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The extension started in Visual Studio by a script:** `tests/ui-smoke/ui-smoke.ps1` installs the Release VSIX
+  into a Visual Studio 2026 hive of its own, opens a sample solution, opens the chat, and checks in ActivityLog that
+  the package loaded with no errors. It is the first time the extension has run in Visual Studio; it loads cleanly.
+
 ## [0.18.0] - 2026-11-27
 
 Still a **preview**, for Claude Code 2.1.318 or newer (tested with 2.1.332). This release is about reading and
