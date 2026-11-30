@@ -3254,6 +3254,29 @@ the experimental instance with the extension in it, and a UI test drives it the 
       README status row says what has now run in VS. PLAN's "not yet run in VS" notes for what this phase covered get
       "run in VS by `ui-smoke`"
 
+## Phase 116 — The editor, the solution and the themes, checked in Visual Studio
+
+Planned on 2026-11-30, after Phase 115, on the same branch; the second of four. Phase 115 checks the window and one
+conversation. The commands that start from the editor or Solution Explorer, and the themes, are the open boxes left
+from Phases 2 and 3 (MANUAL-CHECKS §3–4).
+
+- [ ] **Ask Claude About Selection.** The UI test opens a file with the instance's DTE, selects 5 lines, 500 lines and
+      the whole file, then edits a file without saving it, and runs the command each time. Then it reads the prompt
+      the chat sends from the raw-traffic log: 5 lines are inlined, 500 lines and the whole file go as `path:Lx-y`
+      references, and the unsaved file's current text is used. Phase 2.3's box ticked
+- [ ] **References from the solution.** *Attach Current File*, *Attach Error List* (with a build error put into the
+      sample solution: errors only, `file:line` each) and *Add to Claude Code Chat* on a folder in Solution Explorer.
+      Each puts the expected chip or text in the input box, and nothing is sent
+- [ ] **Setup on a real solution.** *Install Token-Saving Settings and Hooks* on the sample solution writes
+      `.claude/settings.json` and the hook; `/` → *Check token-saving setup* then says it's all in place; asking Claude
+      to read a file in `obj/` is refused. The **/compact** advice button, with the threshold set low in Options,
+      compacts the conversation, and the meter shows the smaller context after the next turn. Phase 2.2's and 2.4's
+      boxes ticked
+- [ ] **Themes.** Light, Dark and Blue in turn (set through the instance's settings, then restarted), with a screenshot
+      of the chat after a turn with a diff, a permission bar and the agents panel. Each element's text is checked
+      against its background (contrast 4.5:1 or more, read from UIA's colors or the screenshot's pixels). The screenshots
+      go in the test's output folder. Phase 3's theme box ticked for VS 2026; VS 2022 stays open, as it isn't installed
+
 ---
 
 ## Working in Visual Studio — daily loop
