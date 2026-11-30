@@ -12,7 +12,9 @@ All notable changes to this project are listed here. The format follows
   into a Visual Studio 2026 hive of its own, opens a sample solution, opens the chat, and checks in ActivityLog that
   the package loaded with no errors. It is the first time the extension has run in Visual Studio; it loads cleanly.
 - **UI tests:** `ui-smoke.ps1 -Ui` runs `tests/ClaudeVS.UiTests` against that instance: the chat opened from the View
-  menu, the commands under Tools → Claude Code, and Claude Code's settings in Tools → Options. The chat's input box,
+  menu, the commands under Tools → Claude Code, and Claude Code's settings in Tools → Options; then a first
+  conversation with Haiku: an answer and its footer, the meter, an edit and its Diff, a shell command denied, and
+  Stop. The chat's input box,
   send button, conversation, meter and Allow/Deny buttons have automation ids for it (screen readers don't read them).
 
 ## [0.18.0] - 2026-11-27
