@@ -27,6 +27,15 @@ namespace ClaudeVS.ToolWindow
             AutomationProperties.SetHelpText(_prompt, "Enter sends. Slash lists commands, at sign picks a file. Control Alt K, then M, reads Claude's last answer.");
             AutomationProperties.SetName(_view.Box, "Conversation");
             AutomationProperties.SetName(_meterArea, "Context and token usage. Click for what fills the context window.");
+            // For UI tests (tests/ClaudeVS.UiTests): fixed ids, which screen readers don't read, so a test finds this
+            // chat's parts and not another extension's "Send" button.
+            AutomationProperties.SetAutomationId(this, "ClaudeChat");
+            AutomationProperties.SetAutomationId(_prompt, "ClaudeChat.Prompt");
+            AutomationProperties.SetAutomationId(_send, "ClaudeChat.Send");
+            AutomationProperties.SetAutomationId(_view.Box, "ClaudeChat.Conversation");
+            AutomationProperties.SetAutomationId(_meterArea, "ClaudeChat.Meter");
+            AutomationProperties.SetAutomationId(_permAllow, "ClaudeChat.Allow");
+            AutomationProperties.SetAutomationId(_permDeny, "ClaudeChat.Deny");
             // Esc in the conversation goes back to the prompt box.
             _view.Box.PreviewKeyDown += (s, e) =>
             {
