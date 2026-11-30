@@ -3230,6 +3230,30 @@ Then the docs and a release for Phases 100–113.
       the API's speed and the model's wording varying. `tools`, `git` and `export` passed. CONTRIBUTING and README:
       24 tests, about $0.24
 
+## Phase 115 — The extension started in Visual Studio by a script
+
+Planned on 2026-11-30, after Phase 114 and release 0.18.0; the first of four. The VSIX has built clean since
+Phase 1, but no one has loaded it: 120 items end "not yet run in VS", and README's status row still says so. Visual
+Studio Enterprise 2026 (18.12) is on this machine, and the chat is WPF, so UI Automation can reach it. A script starts
+the experimental instance with the extension in it, and a UI test drives it the way `--live-all` drives the CLI.
+
+- [ ] **Install and start.** `tests/ui-smoke.ps1`: the Release VSIX installed into the `Exp` hive
+      (`VSIXInstaller /rootSuffix:Exp /quiet`, the hive reset first), `devenv /rootsuffix Exp` opened on a small
+      sample solution copied to a temp folder and put under git, and the instance closed at the end. Then
+      `ActivityLog.xml` is read: the package loaded, no error entry names `ClaudeVS`. Fails with the log's lines when
+      the package didn't load. CONTRIBUTING describes it
+- [ ] **The window and its commands.** A UI test project (`tests/ClaudeVS.UiTests`, .NET Framework, FlaUI or
+      `System.Windows.Automation`) attaches to the instance and checks MANUAL-CHECKS §1: *View → Other Windows →
+      Claude Code* opens the chat, *Tools → Claude Code* lists its commands, *Tools → Options → Claude Code* shows its
+      categories. Elements the test needs get an `AutomationProperties.AutomationId`, which screen readers don't read
+- [ ] **A first conversation.** MANUAL-CHECKS §2 by the test, with Haiku: `hello` answered and its footer line
+      (`✓ … · $… · claude-haiku-…`); the meter's tokens and cost changed; an edit to `Program.cs` shows an
+      `● Update(…)` row with a **Diff** button; `dir` brings up the Allow/Deny bar, and Deny ends the turn; **Stop** on a
+      long answer stops it, and the next prompt is answered. About $0.02
+- [ ] **What it finds.** Each failure from items 1–3 fixed here, with a Core test where the cause is in Core. The
+      README status row says what has now run in VS. PLAN's "not yet run in VS" notes for what this phase covered get
+      "run in VS by `ui-smoke`"
+
 ---
 
 ## Working in Visual Studio — daily loop
