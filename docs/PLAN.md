@@ -3270,7 +3270,14 @@ the experimental instance with the extension in it, and a UI test drives it the 
 - [ ] **A first conversation.** MANUAL-CHECKS §2 by the test, with Haiku: `hello` answered and its footer line
       (`✓ … · $… · claude-haiku-…`); the meter's tokens and cost changed; an edit to `Program.cs` shows an
       `● Update(…)` row with a **Diff** button; `dir` brings up the Allow/Deny bar, and Deny ends the turn; **Stop** on a
-      long answer stops it, and the next prompt is answered. About $0.02
+      long answer stops it, and the next prompt is answered. About $0.02.
+      Written and builds clean; waits for its first run (`ui-smoke.ps1 -Ui`). `Steps.Conversation`, after
+      `Steps.UseHaiku` sets *Default model* through DTE (`Properties["Claude Code", "General"]`) before the chat opens,
+      as a chat reads it then. Prompts are set as the box's value and sent with Send's `InvokePattern`; a turn has
+      ended when Send is named "Send" again (it reads "Stop" while Claude works). The conversation is read with its
+      `TextPattern`, footers matched as `✓ 1.2s · … tok · …` (seconds in the system's culture). The shell command is
+      `git tag ui-smoke`, not `dir`: Claude Code lets read-only commands run without asking; the denied tag is checked
+      with git. Stop comes once 250 characters of a 3000-word essay are in, as Haiku answers fast
 - [ ] **What it finds.** Each failure from items 1–3 fixed here, with a Core test where the cause is in Core. The
       README status row says what has now run in VS. PLAN's "not yet run in VS" notes for what this phase covered get
       "run in VS by `ui-smoke`"

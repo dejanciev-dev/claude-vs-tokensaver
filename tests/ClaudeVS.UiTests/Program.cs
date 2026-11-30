@@ -9,12 +9,12 @@ namespace ClaudeVS.UiTests
     /// <summary>
     /// Drives a running Visual Studio with the extension in it, as docs/MANUAL-CHECKS.md does by hand.
     /// Started by tests/ui-smoke/ui-smoke.ps1 -Ui, which opens the instance and reads ActivityLog afterwards:
-    ///   ClaudeVS.UiTests.exe --pid 1234 [--out folder] [--steps window]
+    ///   ClaudeVS.UiTests.exe --pid 1234 [--out folder] [--steps window,conversation]
     /// Exit code 0 when every check passed. Each step prints its checks; a failure saves a screenshot to --out.
     /// </summary>
     internal static class Program
     {
-        private static readonly string[] AllSteps = { "window" };
+        private static readonly string[] AllSteps = { "window", "conversation" };
 
         private static int Main(string[] args)
         {
@@ -30,7 +30,7 @@ namespace ClaudeVS.UiTests
                     case "--steps": steps = args[++i].Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList(); break;
                 }
             }
-            if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window]"); return 2; }
+            if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window,conversation]"); return 2; }
             var unknown = steps.Except(AllSteps).ToList();
             if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}"); return 2; }
             Directory.CreateDirectory(output);
@@ -51,6 +51,7 @@ namespace ClaudeVS.UiTests
                     switch (step)
                     {
                         case "window": Steps.Window(vs, report); break;
+                        case "conversation": Steps.Conversation(vs, report); break;
                     }
                 }
                 catch (Exception ex)

@@ -18,10 +18,10 @@
     Leave the instance open at the end (for a look); prints its process id.
 .PARAMETER Ui
     Instead of opening the chat through DTE, run the UI tests (tests/ClaudeVS.UiTests, built with Release) against the
-    instance: they open it through the View menu and check the menus and Options.
-    Their screenshots of failures go to the sample's temp folder.
+    instance: they open it through the View menu, check the menus and Options, and hold a conversation with Haiku
+    (a few cents). Their screenshots of failures go to the sample's temp folder.
 .PARAMETER Steps
-    With -Ui: which steps, comma-separated (window). All by default.
+    With -Ui: which steps, comma-separated (window, conversation). All by default.
 .EXAMPLE
     pwsh tests/ui-smoke/ui-smoke.ps1
 .EXAMPLE
@@ -31,7 +31,7 @@ param(
     [switch]$NoBuild,
     [switch]$Keep,
     [switch]$Ui,
-    [string]$Steps = 'window',
+    [string]$Steps = 'window,conversation',
     [string]$RootSuffix = 'ClaudeSmoke'
 )
 
