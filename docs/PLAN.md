@@ -3322,9 +3322,19 @@ from Phases 2 and 3 (MANUAL-CHECKS §3–4).
       the code, and a line typed into `Calculator.cs` and not saved is in the prompt but not on disk. PASS on
       2026-12-01, 13 checks in 38 s, four Haiku turns, no fixes needed. Not covered, and worth an item: a large
       selection in an unsaved file goes as a reference, so Claude reads that range from disk, as last saved
-- [ ] **References from the solution.** *Attach Current File*, *Attach Error List* (with a build error put into the
+- [x] **References from the solution.** *Attach Current File*, *Attach Error List* (with a build error put into the
       sample solution: errors only, `file:line` each) and *Add to Claude Code Chat* on a folder in Solution Explorer.
-      Each puts the expected chip or text in the input box, and nothing is sent
+      Each puts the expected chip or text in the input box, and nothing is sent.
+      Step `references` (`Steps.References.cs`), commands raised by GUID and id: *Attach Current File* on
+      `Calculator.cs`; a `Broken.cs` with two errors and a warning, built through DTE, then *Attach Error List*, whose
+      chip must count the errors the Error List has (DTE2's `ErrorItems`, as the extension reads them), not the
+      warning; a `Sample/Util` folder selected through Solution Explorer's `UIHierarchy` (the project node expanded
+      first: a collapsed node's children aren't there for `GetItem`), then *Add to Claude Code Chat*. Each chip is
+      checked, the conversation is as it was, and the sample is put back at the end. `file:line` per error is Core's
+      (`Test_Context_ErrorsAndFileReference` covers `FormatErrors`); the chip shows the count. Found: the chips could be taken off only
+      with Esc, so not with a mouse alone; the chip line now ends with a **remove** link (`ClaudeChat.RemoveAttachments`),
+      which the test uses to leave the chat clean. Solution Explorer shares the chat's tab group, so activating it hides
+      the chat; the command shows it again. PASS on 2026-12-01, 9 checks in 11 s, no model call
 - [ ] **Setup on a real solution.** *Install Token-Saving Settings and Hooks* on the sample solution writes
       `.claude/settings.json` and the hook; `/` → *Check token-saving setup* then says it's all in place; asking Claude
       to read a file in `obj/` is refused. The **/compact** advice button, with the threshold set low in Options,

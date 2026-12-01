@@ -18,6 +18,9 @@ All notable changes to this project are listed here. The format follows
   send button, conversation, meter and Allow/Deny buttons have automation ids for it (screen readers don't read them).
   The whole run passes in Visual Studio 2026: 21 checks, about 75 s, $0.01.
 
+- **A remove link for attachments:** the line of chips under the input box (a selection, files, errors, images) ends
+  with **remove**, so they can be taken off with the mouse too; Esc still does it from the box.
+
 ### Fixed
 
 - **Options through DTE:** `DTE.Properties["Claude Code", "General"]` (scripts, macros, other extensions) failed with

@@ -750,7 +750,17 @@ namespace ClaudeVS.ToolWindow
                 if (large.Contains(i)) run.Foreground = amber;
                 _attachment.Inlines.Add(run);
             }
-            _attachment.Inlines.Add(new System.Windows.Documents.Run(" — Esc to remove"));
+            // Esc in the box, or this link: a mouse alone can take them off too.
+            var remove = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("remove"))
+            {
+                Foreground = ChatTheme.Accents(this).Link, Cursor = Cursors.Hand, TextDecorations = null,
+                ToolTip = "Take these off the next prompt (Esc)",
+            };
+            remove.Click += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); ClearAttachments(); _prompt.Focus(); };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(remove, "ClaudeChat.RemoveAttachments");
+            _attachment.Inlines.Add(new System.Windows.Documents.Run(" — "));
+            _attachment.Inlines.Add(remove);
+            _attachment.Inlines.Add(new System.Windows.Documents.Run(" (Esc)"));
             _attachment.ToolTip = large.Count > 0
                 ? $"A reference sends only its path, and Claude reads what it needs. The amber ones would cost {ReferenceSize.LargeTokens / 1000}k+ tokens if read whole: say which part you mean."
                 : null;
