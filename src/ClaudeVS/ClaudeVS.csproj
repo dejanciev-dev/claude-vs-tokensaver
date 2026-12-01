@@ -69,6 +69,7 @@
     <Compile Include="ToolWindow\ClaudeChatControl.Agents.cs" />
     <Compile Include="ToolWindow\ClaudeChatControl.Dialogs.cs" />
     <Compile Include="ToolWindow\ClaudeChatControl.Accessibility.cs" />
+    <Compile Include="ToolWindow\ClaudeChatControl.Theme.cs" />
     <Compile Include="ToolWindow\ClaudeChatControl.Activity.cs" />
     <Compile Include="ToolWindow\ClaudeChatControl.Permission.cs" />
     <Compile Include="ToolWindow\ClaudeChatControl.SignIn.cs" />

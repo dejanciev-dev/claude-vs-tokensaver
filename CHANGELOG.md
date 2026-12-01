@@ -25,6 +25,12 @@ All notable changes to this project are listed here. The format follows
 
 - **Options through DTE:** `DTE.Properties["Claude Code", "General"]` (scripts, macros, other extensions) failed with
   "Specified cast is not valid"; the options page can be read and set that way now.
+- **Switching theme with the chat open:** rows already in the conversation kept the old theme's colors (light-blue
+  links and paths, pale code and green on a light background after leaving Dark). They take the new theme's colors
+  at once now.
+- **Readable in every theme:** muted text (times, "Auto → …", hints) and some accents were under the 4.5:1 contrast
+  text needs on the light themes' bubbles and bars; they are darker there now. Checked in all 13 themes of Visual
+  Studio 2026 by the UI test.
 - **The / palette and other chat menus for screen readers:** their rows had no accessible name, so a screen reader
   read out a type name instead of the label, and its default action couldn't run a row. Each row is now named by
   its label, with its description as help text, and can be run the way Enter or a click runs it.

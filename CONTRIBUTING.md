@@ -116,14 +116,17 @@ Error List* after building a file with two errors and a warning into the sample,
 folder selected in Solution Explorer; each chip is checked, nothing is sent, and the sample is put back. Step `setup`
 (MANUAL-CHECKS §4, three Haiku turns and a /compact): *Install Token-Saving Settings and Hooks* on the sample, `/` →
 *Check token-saving setup*, a Read in `obj/` refused, and the **/compact** advice button (the threshold set to 1% for
-the step) leaving a smaller context than the compact row's "tokens before". Prompts go in
+the step) leaving a smaller context than the compact row's "tokens before". Step `themes` (MANUAL-CHECKS §4, three
+Haiku turns, about 5 minutes): with a diff, an agent row and a waiting permission bar in the chat, it picks each theme
+in Tools → Theme in turn (13 in VS 2026), saves `theme-<name>.png` of the chat to the output folder, and measures the
+contrast of the chat's text from its pixels: 4.5:1 or more (buttons 3:1). It ends on Dark. Prompts go in
 through the box's value and the Send button, not through keys.
 `-Steps` picks steps. Each check prints ✓ or ✗; a failure saves a screenshot of Visual Studio next to the sample, and
 a missing Options entry prints what the window holds. The runner closes menus by collapsing them, never with keys,
 so a key never lands in another window; still, Visual Studio comes to the front, so run it when the PC is free. When
 another window has the focus, the runner stops with "Visual Studio isn't in front" and takes no screenshot (it would
 show that window). `window` and `conversation` are 21 checks, about 75 s with `-NoBuild`; `selection` 13 more, about
-40 s; `references` 9, about 10 s; `setup` 15, about 55 s; first passed on 2026-12-01 with VS Enterprise 2026 18.12.1.
+40 s; `references` 9, about 10 s; `setup` 15, about 55 s; `themes` 19, about 4.5 minutes; first passed on 2026-12-01 with VS Enterprise 2026 18.12.1.
 
 ## Where code goes
 

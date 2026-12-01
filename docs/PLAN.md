@@ -93,7 +93,8 @@ The checks left in Phases 1–5, and the newer ones to look at in VS, are on one
 - [x] Code blocks: **Copy** and **Insert at cursor** buttons (insert is one undo step)
 - [x] Collapsible tool-call rows (`⚙ Read: src/A.cs`) with result size in tokens (input shown when expanded; results of 5k+ tokens in bold)
 - [x] File edits: **Diff** button on Edit/MultiEdit/Write rows using `IVsDifferenceService` (before rebuilt by undoing the edit; Write uses a snapshot)
-- [ ] Theme check: Light, Dark, Blue in VS 2022 and VS 2026
+- [ ] Theme check: Light, Dark, Blue in VS 2022 and VS 2026 (VS 2026 done by `ui-smoke -Ui`, step `themes`, Phase 116: its 13
+      themes, which have no Blue; VS 2022 open, as it isn't installed here)
 - [x] Prompt box: history (Ctrl+Up/Down), `/` command hints incl. custom `.claude/commands`, `@` file picker (attaches the file as a reference)
 - [x] Questions & plan approval cards (`AskUserQuestion`, `ExitPlanMode` over `can_use_tool`) — request shapes and the answer format verified against CLI 2.1.316
 
@@ -3352,10 +3353,29 @@ from Phases 2 and 3 (MANUAL-CHECKS §3–4).
       no Invoke (only Enter or a click ran one): `ChatPopup`'s list now names each row by its label, gives its
       description as help text, marks the current one, and runs a row on UIA's Invoke. PASS on 2026-12-01, 15 checks
       in 53 s, three Haiku turns and a /compact
-- [ ] **Themes.** Light, Dark and Blue in turn (set through the instance's settings, then restarted), with a screenshot
+- [x] **Themes.** Light, Dark and Blue in turn (set through the instance's settings, then restarted), with a screenshot
       of the chat after a turn with a diff, a permission bar and the agents panel. Each element's text is checked
       against its background (contrast 4.5:1 or more, read from UIA's colors or the screenshot's pixels). The screenshots
-      go in the test's output folder. Phase 3's theme box ticked for VS 2026; VS 2022 stays open, as it isn't installed
+      go in the test's output folder. Phase 3's theme box ticked for VS 2026; VS 2022 stays open, as it isn't installed.
+      Step `themes` (`Steps.Themes.cs`, `Contrast.cs`). Changed from the plan: VS 2026 has no Blue, and its Tools → Theme
+      entries have no command names (only `Tools.MatchTheme` and the like), so the test opens Tools → Theme and picks
+      each of its 13 themes (Light, Dark and 11 tinted ones) by UIA, live, with the chat open, as MANUAL-CHECKS §4 does
+      by hand: no restart, which is the harder case. The scene: an edit with its diff, a subagent (its agent row; it
+      ran in the foreground and was done before the themes, so the live panel itself wasn't on screen), and `git tag`
+      waiting at the permission bar, denied at the end. In each theme `theme-<name>.png` of the chat goes to the output
+      folder, and from its pixels the text of every control in it (Text, Hyperlink, ListItem, read-only Edit; buttons
+      at 3:1, as many are icons) and every run of one format in the conversation (TextPattern, `TextUnit.Format`) is
+      measured: the rectangle's most common color is the background, the pixel farthest from it the text, WCAG's
+      ratio; only what is wholly in view (a row half under the top edge measured its cover, 1.2:1). Dark last.
+      Found, first run, 12 of 13 themes failing: (1) switching theme live left every row already drawn in the old
+      theme's accents (dark links, paths, code and green on light backgrounds, 1.3–2.4:1), as accents are picked when a
+      row is drawn; `ClaudeChatControl.Theme.cs` now swaps them on `VSColorTheme.ThemeChanged` and when the chat is shown
+      again, through the logical tree and the conversation document (the brushes are shared, so by reference,
+      `ChatTheme.AccentSwap`). (2) VS's gray text (#717171) read 3.9–4.4:1 on the light themes' bubbles, bars and diff
+      lines: the chat overrides that key in its own resources with the gray moved toward the text color until 5.5:1 on
+      the tool window background (`ChatTheme.TowardContrast`). (3) Light accents under 4.5:1: green #2E8B57 → #19703F,
+      amber #B07D00 → #845D00, brand #C15F3C → #A44C2C, and, on the second run, code #5363D6 → #4453C4 (4.2:1 on its
+      tint). PASS on 2026-12-01: 19 checks, 88 places in each of 13 themes, 277 s, three Haiku turns
 
 ## Phase 117 — The chat of Phases 90–113, checked in Visual Studio
 

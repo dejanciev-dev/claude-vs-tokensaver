@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -119,15 +121,17 @@ namespace ClaudeVS.ToolWindow
             Path = Hex("#9CDCFE"),
         };
 
+        // 5.5:1 or more on white, so 4.5:1 on the light themes' tinted bubbles and bars (Phase 116's contrast check:
+        // #2E8B57 read 3.5:1 on the working line, #B07D00 and #C15F3C were under 4.5 on white, #5363D6 code 4.2:1 on its tint).
         public static readonly AccentSet LightAccents = new AccentSet
         {
-            Success = Hex("#2E8B57"),
+            Success = Hex("#19703F"),
             Failure = Hex("#C72E3A"),
-            Running = Hex("#B07D00"),
-            Code = Hex("#5363D6"),
+            Running = Hex("#845D00"),
+            Code = Hex("#4453C4"),
             CodeBack = Freeze(Color.FromArgb(0x1E, 0x57, 0x69, 0xF7)),
             Link = Hex("#005FB8"),
-            Brand = Hex("#C15F3C"),
+            Brand = Hex("#A44C2C"),
             Path = Hex("#0451A5"),
         };
 
@@ -136,6 +140,43 @@ namespace ClaudeVS.ToolWindow
         {
             var bg = (probe?.TryFindResource(EnvironmentColors.ToolWindowBackgroundBrushKey) as SolidColorBrush)?.Color ?? Colors.White;
             return 0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B < 128 ? DarkAccents : LightAccents;
+        }
+
+        /// <summary>Each brush of <paramref name="from"/> to the same accent in <paramref name="to"/> (by reference: the brushes are shared and frozen).</summary>
+        public static IReadOnlyDictionary<Brush, Brush> AccentSwap(AccentSet from, AccentSet to)
+        {
+            var map = new Dictionary<Brush, Brush>();
+            foreach (var f in typeof(AccentSet).GetFields())
+                if (f.GetValue(from) is Brush a && f.GetValue(to) is Brush b && !map.ContainsKey(a)) map[a] = b;
+            return map;
+        }
+
+        /// <summary>
+        /// <paramref name="color"/>, moved toward <paramref name="toward"/> (the text color) in small steps until it has
+        /// <paramref name="ratio"/>:1 contrast with <paramref name="back"/>; unchanged when it already has.
+        /// </summary>
+        public static Color TowardContrast(Color color, Color toward, Color back, double ratio)
+        {
+            var c = color;
+            for (int step = 1; step <= 20 && ContrastRatio(c, back) < ratio; step++)
+            {
+                double t = step / 20.0;
+                c = Color.FromRgb((byte)(color.R + (toward.R - color.R) * t), (byte)(color.G + (toward.G - color.G) * t), (byte)(color.B + (toward.B - color.B) * t));
+            }
+            return c;
+        }
+
+        /// <summary>WCAG's contrast ratio of two colors, 1 to 21.</summary>
+        public static double ContrastRatio(Color a, Color b)
+        {
+            double la = Luminance(a), lb = Luminance(b);
+            return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+        }
+
+        private static double Luminance(Color c)
+        {
+            double Channel(byte v) { double s = v / 255.0; return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+            return 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
         }
 
         private static Brush Hex(string hex) => Freeze((Color)ColorConverter.ConvertFromString(hex));
