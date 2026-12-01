@@ -61,7 +61,7 @@ The checks left in Phases 1–5, and the newer ones to look at in VS, are on one
 ### 2.2 Token meter
 - [x] Confirm context % matches the CLI's own `/context` output (±2%): same token count in `--live-session` (2.1.318). The meter now also takes the CLI's `get_context_usage` number after each turn
 - [x] Confirm cost resets correctly after interrupt/relaunch: after a `--resume` relaunch the CLI's cost restarts at 0 and the meter keeps adding up (`--live-session`)
-- [ ] Make the `/compact` advice button work end-to-end; meter drops after `compact_boundary` — the meter part is verified (`--live-session`; it showed 0 until the next turn, now the CLI's measured size), the button itself still needs a click in VS
+- [x] Make the `/compact` advice button work end-to-end; meter drops after `compact_boundary` — the meter part is verified (`--live-session`; it showed 0 until the next turn, now the CLI's measured size), the button itself still needs a click in VS (clicked in VS by `ui-smoke -Ui`, step `setup`, Phase 116)
 - [x] Persist usage per solution: one line per turn in `%LocalAppData%\claude-vs-tokensaver\usage.jsonl` (`UsageLog`); summary logged to the Output pane on session start
 
 ### 2.3 Smart context
@@ -71,7 +71,7 @@ The checks left in Phases 1–5, and the newer ones to look at in VS, are on one
 - [x] Add "Attach error list" — only errors, file:line + message, max 20 — Ctrl+Alt+K, E
 
 ### 2.4 Setup commands
-- [ ] Run **Install Token-Saving Settings and Hooks** on a real solution
+- [x] Run **Install Token-Saving Settings and Hooks** on a real solution (the sample, by `ui-smoke -Ui`, step `setup`, Phase 116)
 - [x] **Verify the hook:** ask Claude to run `dotnet build` — the executed command must contain `-v q -nologo` (`--live-setup`, 2.1.318). Found: on Windows Claude runs it with the **PowerShell** tool, so the Bash-only hook never ran; the matcher is now `Bash|PowerShell`, and `updatedInput` is honored
   - If `updatedInput` is ignored → fall back to a `deny` with message "use: `<quiet command>`"
 - [x] Verify Claude refuses to read `bin/` / `obj/` after install (`--live-setup`: "File is in a directory that is denied by your permission settings"). Also found: `BASH_MAX_OUTPUT_LENGTH` no longer caps what Claude receives; the installer now sets `bashOutputMaxChars` (Bash and PowerShell), verified with a 25 KB output
@@ -3335,11 +3335,23 @@ from Phases 2 and 3 (MANUAL-CHECKS §3–4).
       with Esc, so not with a mouse alone; the chip line now ends with a **remove** link (`ClaudeChat.RemoveAttachments`),
       which the test uses to leave the chat clean. Solution Explorer shares the chat's tab group, so activating it hides
       the chat; the command shows it again. PASS on 2026-12-01, 9 checks in 11 s, no model call
-- [ ] **Setup on a real solution.** *Install Token-Saving Settings and Hooks* on the sample solution writes
+- [x] **Setup on a real solution.** *Install Token-Saving Settings and Hooks* on the sample solution writes
       `.claude/settings.json` and the hook; `/` → *Check token-saving setup* then says it's all in place; asking Claude
       to read a file in `obj/` is refused. The **/compact** advice button, with the threshold set low in Options,
       compacts the conversation, and the meter shows the smaller context after the next turn. Phase 2.2's and 2.4's
-      boxes ticked
+      boxes ticked.
+      Step `setup` (`Steps.Setup.cs`): the install's message box (in VS 2026 a WPF window named "Microsoft Visual
+      Studio" with OK, not a `#32770`) says what it wrote and is closed by OK; both files are checked on disk. *Suggest
+      /compact at (%)* goes to 1 through DTE (back to 60 at the end) and a new session starts. The `/` palette is opened
+      by its button and *Check token-saving setup* run from it: "all in effect". A Read of
+      `Sample/obj/project.assets.json` is refused, and the file's text isn't in the answer. A 2000-word answer, then the
+      advice's **/compact** button; the compact row's "N tokens before" against the meter after the next turn, which
+      must be smaller (the meter's context is the last request's input, so the long answer itself was never in it:
+      compared against the meter, 31.5k → 32.5k looked like growth on the first try, with an 800-word answer and Claude
+      Code's own ~31k). Found: the palette's rows had no automation name (a screen reader got the content's type) and
+      no Invoke (only Enter or a click ran one): `ChatPopup`'s list now names each row by its label, gives its
+      description as help text, marks the current one, and runs a row on UIA's Invoke. PASS on 2026-12-01, 15 checks
+      in 53 s, three Haiku turns and a /compact
 - [ ] **Themes.** Light, Dark and Blue in turn (set through the instance's settings, then restarted), with a screenshot
       of the chat after a turn with a diff, a permission bar and the agents panel. Each element's text is checked
       against its background (contrast 4.5:1 or more, read from UIA's colors or the screenshot's pixels). The screenshots
