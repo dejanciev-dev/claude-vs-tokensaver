@@ -25,6 +25,9 @@ All notable changes to this project are listed here. The format follows
 
 - **Options through DTE:** `DTE.Properties["Claude Code", "General"]` (scripts, macros, other extensions) failed with
   "Specified cast is not valid"; the options page can be read and set that way now.
+- **The / palette and other chat menus for screen readers:** their rows had no accessible name, so a screen reader
+  read out a type name instead of the label, and its default action couldn't run a row. Each row is now named by
+  its label, with its description as help text, and can be run the way Enter or a click runs it.
 - **The meter for screen readers:** it wasn't in the accessibility tree, so its name ("Context and token usage…") was
   never read. It is a button now, and activating it opens the context breakdown, as a click does.
 - **Default model in an open chat:** a chat open when *Default model* changed in Options kept the old one until it was

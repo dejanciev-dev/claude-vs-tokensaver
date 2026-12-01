@@ -53,8 +53,9 @@ namespace ClaudeVS.ToolWindow
 
         public ChatPopup(UIElement target, bool withFilter, string filterPlaceholder = "Filter…", double width = 300, PlacementMode placement = PlacementMode.Top)
         {
-            _list = new ListBox
+            _list = new EntryList
             {
+                Invoked = item => { if (item is ListBoxItem li && li.Tag is Entry entry) RunEntry(entry); },
                 MaxHeight = 380,
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
@@ -174,10 +175,16 @@ namespace ClaudeVS.ToolWindow
                 {
                     var header = new TextBlock { Text = e.Group, FontSize = 11, Margin = new Thickness(4, lastGroup == null ? 2 : 8, 0, 2) };
                     ChatTheme.Muted(header);
-                    _list.Items.Add(new ListBoxItem { Content = header, IsEnabled = false, Focusable = false, Padding = new Thickness(4, 0, 4, 0) });
+                    var headerItem = new ListBoxItem { Content = header, IsEnabled = false, Focusable = false, Padding = new Thickness(4, 0, 4, 0) };
+                    System.Windows.Automation.AutomationProperties.SetName(headerItem, e.Group);
+                    _list.Items.Add(headerItem);
                     lastGroup = e.Group;
                 }
                 var item = new ListBoxItem { Content = Row(e), Tag = e, IsEnabled = e.Enabled, Padding = new Thickness(6, 4, 8, 4), Cursor = Cursors.Hand };
+                // What a screen reader says for the row (else the content's type name), and its muted line as help.
+                System.Windows.Automation.AutomationProperties.SetName(item, e.Label ?? "");
+                if (!string.IsNullOrEmpty(e.Description)) System.Windows.Automation.AutomationProperties.SetHelpText(item, e.Description);
+                if (e.Checked) System.Windows.Automation.AutomationProperties.SetItemStatus(item, "current");
                 item.PreviewMouseLeftButtonUp += (s, ev) =>
                 {
                     if (IsInside<ButtonBase>(ev.OriginalSource) || IsInside<TextBox>(ev.OriginalSource)) return; // a row action or the rename box
@@ -332,6 +339,37 @@ namespace ClaudeVS.ToolWindow
             if (!e.Enabled) return;
             Close();
             e.Run?.Invoke();
+        }
+
+        /// <summary>
+        /// A ListBox whose rows UI Automation can invoke, as Enter or a click runs them: a list item has no Invoke of
+        /// its own, so a screen reader's default action (and a UI test) could only select a row.
+        /// </summary>
+        private sealed class EntryList : ListBox
+        {
+            public Action<object> Invoked { get; set; }
+
+            protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new ListPeer(this);
+
+            private sealed class ListPeer : System.Windows.Automation.Peers.ListBoxAutomationPeer
+            {
+                public ListPeer(EntryList owner) : base(owner) { }
+                protected override System.Windows.Automation.Peers.ItemAutomationPeer CreateItemAutomationPeer(object item) => new ItemPeer(item, this);
+            }
+
+            private sealed class ItemPeer : System.Windows.Automation.Peers.ListBoxItemAutomationPeer, System.Windows.Automation.Provider.IInvokeProvider
+            {
+                public ItemPeer(object item, ListPeer owner) : base(item, owner) { }
+
+                public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) =>
+                    patternInterface == System.Windows.Automation.Peers.PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
+
+                public void Invoke()
+                {
+                    if (Item is UIElement element && !element.IsEnabled) throw new System.Windows.Automation.ElementNotEnabledException();
+                    ((EntryList)ItemsControlAutomationPeer.Owner).Invoked?.Invoke(Item);
+                }
+            }
         }
     }
 }
