@@ -28,8 +28,39 @@ namespace ClaudeVS.UiTests
             var process = Process.GetProcessById(processId);
             var dte = Rot.Find($"!VisualStudio.DTE.18.0:{processId}") as EnvDTE.DTE
                 ?? throw new InvalidOperationException($"no DTE for process {processId} in the running object table");
-            var main = AutomationElement.FromHandle(process.MainWindowHandle);
-            return new VsInstance(process, dte, main);
+            return new VsInstance(process, dte, WaitForMainWindow(process));
+        }
+
+        /// <summary>
+        /// The main window once its menu bar is filled in. A few seconds after start the solution is open, but the
+        /// process's main window can still be a startup one, or the menu bar can be there without its items.
+        /// </summary>
+        private static AutomationElement WaitForMainWindow(Process process, int seconds = 90)
+        {
+            var bar = Ui.MainMenuBar;
+            var deadline = DateTime.UtcNow.AddSeconds(seconds);
+            while (true)
+            {
+                try
+                {
+                    process.Refresh();
+                    if (process.MainWindowHandle != IntPtr.Zero)
+                    {
+                        var main = AutomationElement.FromHandle(process.MainWindowHandle);
+                        var menu = main.FindFirst(TreeScope.Descendants, bar);
+                        if (menu?.FindFirst(TreeScope.Children, Ui.MenuItem("Tools")) != null) return main;
+                    }
+                }
+                catch (ElementNotAvailableException) { }
+                if (DateTime.UtcNow >= deadline)
+                {
+                    string seen;
+                    try { seen = $"window {process.MainWindowHandle}:{Environment.NewLine}{Ui.Dump(AutomationElement.FromHandle(process.MainWindowHandle), 1)}"; }
+                    catch (Exception ex) { seen = ex.Message; }
+                    throw new TimeoutException($"Visual Studio's menu bar (with Tools) not seen within {seconds} s; {seen}");
+                }
+                Thread.Sleep(500);
+            }
         }
 
         /// <summary>Visual Studio to the front: menus open only in the active window.</summary>
@@ -37,6 +68,18 @@ namespace ClaudeVS.UiTests
         {
             SetForegroundWindow(Process.MainWindowHandle);
             Thread.Sleep(300);
+            if (!InFront)
+                throw new InvalidOperationException("Visual Studio isn't in front (another window has the focus), so its menus wouldn't open: is the PC in use?");
+        }
+
+        /// <summary>The window in front is one of this Visual Studio's (its main window, a dialog or a menu).</summary>
+        public bool InFront
+        {
+            get
+            {
+                GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
+                return pid == (uint)Process.Id;
+            }
         }
 
         /// <summary>
@@ -64,7 +107,7 @@ namespace ClaudeVS.UiTests
         {
             Activate();
             var bar = Ui.WaitFor(() => Main.FindFirst(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuBar)), 10, "the menu bar");
+                Ui.MainMenuBar), 10, "the menu bar");
             AutomationElement current = bar;
             foreach (var name in path)
             {
@@ -92,7 +135,7 @@ namespace ClaudeVS.UiTests
         /// <summary>Closes every open menu: collapses the top-level items (no keys sent, so no other window gets them).</summary>
         public void CloseMenus()
         {
-            var bar = Main.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuBar));
+            var bar = Main.FindFirst(TreeScope.Descendants, Ui.MainMenuBar);
             if (bar == null) return;
             foreach (AutomationElement top in bar.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuItem)))
             {
@@ -119,6 +162,8 @@ namespace ClaudeVS.UiTests
         /// <summary>A screenshot of Visual Studio's window, for a failure or the docs.</summary>
         public string Screenshot(string folder, string name)
         {
+            // The screen inside VS's bounds: with another window in front, that would be someone else's window.
+            if (!InFront) return null;
             try
             {
                 var r = Main.Current.BoundingRectangle;
@@ -136,6 +181,8 @@ namespace ClaudeVS.UiTests
         }
 
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
         private static class Rot
         {
@@ -162,7 +209,12 @@ namespace ClaudeVS.UiTests
     internal static class Ui
     {
         public static Condition Id(string automationId) => new PropertyCondition(AutomationElement.AutomationIdProperty, automationId);
-        public static Condition Name(string name) => new PropertyCondition(AutomationElement.NameProperty, name);
+        public static Condition ClassName(string className) => new PropertyCondition(AutomationElement.ClassNameProperty, className);
+        public static Condition Name(string name) =>new PropertyCondition(AutomationElement.NameProperty, name);
+        /// <summary>Visual Studio's menu bar (File, Edit, …), not the title bar's "System Menu Bar", which comes first.</summary>
+        public static readonly Condition MainMenuBar = new AndCondition(Id("MenuBar"),
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuBar));
+
         public static Condition MenuItem(string name) => new AndCondition(Name(name),
             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuItem));
 
@@ -211,6 +263,26 @@ namespace ClaudeVS.UiTests
         public static string Names(AutomationElement e) =>
             string.Join(" ", e.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>()
                 .Select(x => x.Current.Name).Where(n => !string.IsNullOrWhiteSpace(n)));
+
+        /// <summary>
+        /// Each element under <paramref name="e"/> as it reads: a text box's value, else its name; one per line. An
+        /// answer's footer is a read-only text box with no name.
+        /// </summary>
+        public static string Shown(AutomationElement e)
+        {
+            var lines = new List<string>();
+            foreach (AutomationElement x in e.FindAll(TreeScope.Descendants, Condition.TrueCondition))
+            {
+                try
+                {
+                    string s = x.TryGetCurrentPattern(ValuePattern.Pattern, out var v) ? ((ValuePattern)v).Current.Value : null;
+                    if (string.IsNullOrWhiteSpace(s)) s = x.Current.Name;
+                    if (!string.IsNullOrWhiteSpace(s)) lines.Add(s);
+                }
+                catch (ElementNotAvailableException) { }
+            }
+            return string.Join(Environment.NewLine, lines);
+        }
 
         /// <summary>Names of elements under <paramref name="e"/> (two levels deep by default): for a failure's report.</summary>
         public static string Dump(AutomationElement e, int depth = 2)

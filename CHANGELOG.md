@@ -16,6 +16,16 @@ All notable changes to this project are listed here. The format follows
   conversation with Haiku: an answer and its footer, the meter, an edit and its Diff, a shell command denied, and
   Stop. The chat's input box,
   send button, conversation, meter and Allow/Deny buttons have automation ids for it (screen readers don't read them).
+  The whole run passes in Visual Studio 2026: 21 checks, about 75 s, $0.01.
+
+### Fixed
+
+- **Options through DTE:** `DTE.Properties["Claude Code", "General"]` (scripts, macros, other extensions) failed with
+  "Specified cast is not valid"; the options page can be read and set that way now.
+- **The meter for screen readers:** it wasn't in the accessibility tree, so its name ("Context and token usage…") was
+  never read. It is a button now, and activating it opens the context breakdown, as a click does.
+- **Default model in an open chat:** a chat open when *Default model* changed in Options kept the old one until it was
+  closed. It follows the new default now (when shown, and before each prompt), unless a model was picked in the chat.
 
 ## [0.18.0] - 2026-11-27
 

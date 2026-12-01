@@ -27,7 +27,18 @@ namespace ClaudeVS.UiTests
         public AutomationElement SendButton => Part("ClaudeChat.Send");
         public AutomationElement Conversation => Part("ClaudeChat.Conversation");
 
-        public string Transcript => Ui.Text(Conversation);
+        /// <summary>
+        /// What the conversation shows: the document's text, then the controls inside it (answer footers, tool rows,
+        /// buttons), which a TextPattern leaves out.
+        /// </summary>
+        public string Transcript
+        {
+            get
+            {
+                var conversation = Conversation;
+                return Ui.Text(conversation) + Environment.NewLine + Ui.Shown(conversation);
+            }
+        }
         public string Meter => Ui.Names(Part("ClaudeChat.Meter"));
 
         /// <summary>Claude is working: the send button is named "Stop" then.</summary>

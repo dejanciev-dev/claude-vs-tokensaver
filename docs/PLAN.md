@@ -1408,7 +1408,7 @@ keeps setting keys as written (even unknown ones), so the settings check must kn
       said once. `ClaudeSession.AppliedEffort` (from every `get_settings`; re-read after `set_model` and
       `apply_flag_settings`; reset when a process starts); the chat writes it into the prompt's usage record when it
       goes out (`ConfirmEffort`), or at the result for a process's first prompt (`EffortUsed`, else the cap).
-      `--live-session` checks the property. Builds clean; not yet run in VS
+      `--live-session` checks the property. Builds clean; the footer's effort ("low effort") run in VS by `ui-smoke`
 - [x] **Settings that cost.** A check of the Claude Code settings that change what turns cost, from `get_settings`
       (no model call): where each is set, what it does and how to change it (a default model of Opus or Fable,
       thinking always on, a long output style, fast mode, prompt caching off, `MAX_THINKING_TOKENS`, a low
@@ -1765,7 +1765,8 @@ already says when a turn ran fast.
       turn was sent with, a tip says so once per conversation. `ClaudeSession.Models` (kept across restarts;
       `ResolvedModelId` reads it now), `ModelCatalog.DisplayName` / `IsCurrent` / `SupportsEffort` (a model without
       levels in a list that has them takes no effort: Haiku 4.5), `SessionNotices.UnsupportedEffort`. Checked against
-      the 2.1.328 capture: `Test_ModelCatalog_RealCli_2_1_328`. Builds clean; not yet run in VS
+      the 2.1.328 capture: `Test_ModelCatalog_RealCli_2_1_328`. Builds clean; the footer's model name ("Sonnet 5.5")
+      run in VS by `ui-smoke`
 - [x] **Unknown model IDs priced.** A model set outside the picker (`settings.json`, a hook, an older ID such as
       `claude-haiku-4-5-20251001`) got its family's current price: Haiku 4.5 at Haiku 5.5's price, a tenth of what it
       bills. A model that isn't one of the four current IDs is priced from Claude Code's own `costUSD` for it
@@ -3254,7 +3255,7 @@ the experimental instance with the extension in it, and a UI test drives it the 
       runs after the install; a new hive's first start can set itself up and close (exit 0), so it is started once
       more. PASS with VS Enterprise 2026 18.12.1: begin and end package load, no ClaudeVS errors or warnings; 150 s with
       the build from a deleted hive, 30 s with `-NoBuild`. The first time the extension has run in Visual Studio
-- [ ] **The window and its commands.** A UI test project (`tests/ClaudeVS.UiTests`, .NET Framework, FlaUI or
+- [x] **The window and its commands.** A UI test project (`tests/ClaudeVS.UiTests`, .NET Framework, FlaUI or
       `System.Windows.Automation`) attaches to the instance and checks MANUAL-CHECKS §1: *View → Other Windows →
       Claude Code* opens the chat, *Tools → Claude Code* lists its commands, *Tools → Options → Claude Code* shows its
       categories. Elements the test needs get an `AutomationProperties.AutomationId`, which screen readers don't read.
@@ -3266,8 +3267,9 @@ the experimental instance with the extension in it, and a UI test drives it the 
       *View → Other Windows* has *Claude Code*; *Tools → Options...* opened but its window wasn't seen (the probe's
       screenshot caught another window in front), so the test looks for any new window of the process, finds the
       "Claude Code" entry, and prints the window's elements when it can't. Menus close by `Collapse`, not keys: a
-      `SendKeys` Escape in the probe would have gone to whatever window had the focus
-- [ ] **A first conversation.** MANUAL-CHECKS §2 by the test, with Haiku: `hello` answered and its footer line
+      `SendKeys` Escape in the probe would have gone to whatever window had the focus. First run 2026-12-01: PASS, 5
+      checks, after the fixes in item 4
+- [x] **A first conversation.** MANUAL-CHECKS §2 by the test, with Haiku: `hello` answered and its footer line
       (`✓ … · $… · claude-haiku-…`); the meter's tokens and cost changed; an edit to `Program.cs` shows an
       `● Update(…)` row with a **Diff** button; `dir` brings up the Allow/Deny bar, and Deny ends the turn; **Stop** on a
       long answer stops it, and the next prompt is answered. About $0.02.
@@ -3277,10 +3279,29 @@ the experimental instance with the extension in it, and a UI test drives it the 
       ended when Send is named "Send" again (it reads "Stop" while Claude works). The conversation is read with its
       `TextPattern`, footers matched as `✓ 1.2s · … tok · …` (seconds in the system's culture). The shell command is
       `git tag ui-smoke`, not `dir`: Claude Code lets read-only commands run without asking; the denied tag is checked
-      with git. Stop comes once 250 characters of a 3000-word essay are in, as Haiku answers fast
-- [ ] **What it finds.** Each failure from items 1–3 fixed here, with a Core test where the cause is in Core. The
+      with git. Stop comes once 250 characters of a 3000-word essay are in, as Haiku answers fast. First run
+      2026-12-01: PASS, 16 checks in 42 s, $0.01 with Haiku, after the fixes in item 4
+- [x] **What it finds.** Each failure from items 1–3 fixed here, with a Core test where the cause is in Core. The
       README status row says what has now run in VS. PLAN's "not yet run in VS" notes for what this phase covered get
-      "run in VS by `ui-smoke`"
+      "run in VS by `ui-smoke`".
+      The full `ui-smoke.ps1 -Ui` passes: 21 checks, 72 s with `-NoBuild`, VS Enterprise 2026 18.12.1. None of the
+      causes were in Core. In the extension: DTE's `Properties["Claude Code", "General"]` failed inside VS with
+      "Specified cast is not valid", as the assembly is `ComVisible(false)`: `ClaudeOptionsPage` is `ComVisible(true)`
+      now (scripts and macros could not read the options either). The meter's `Border` had no automation peer, so its
+      screen-reader name went nowhere: `ClickableBorder` is a button to UI Automation, whose Invoke opens the context
+      breakdown as a click does. A chat open before *Default model* changed kept the old one (VS restores the chat at
+      start, before the test set Haiku): `FollowDefaultModel` makes a chat still on the old default follow it when
+      shown and before each prompt; a model picked in the chat stays. In the test: the title bar's "System Menu Bar"
+      came before VS's (now found by its id `MenuBar`, waited for at attach); VS 2026's Options is a tab
+      (`SettingsWindowControl`) whose *Claude Code* shows a *General* link to the classic dialog, which is modal, so
+      the link is invoked off-thread and the dialog closed by `WindowPattern` (its OK and Cancel aren't in the UIA
+      tree); footers and tool rows are controls inside the conversation, not its text, so the transcript adds their
+      values and names. In the script: a 0-byte `System32\git` on this machine was run in place of Git, so the sample
+      was never under git and nothing said so; it calls `git.exe` and checks for `.git`. And the user's browser came
+      to the front mid-run: the runner now stops when VS isn't in front, and takes no screenshot then. ActivityLog
+      keeps two "String load failed … ID:0" warnings from `ProvideOptionPage`'s resource ids 0 (VS falls back to the
+      names); left as they are. README's status row now says what runs in VS; of the "not yet run in VS" notes, the
+      two whose footer text the run showed say so
 
 ## Phase 116 — The editor, the solution and the themes, checked in Visual Studio
 

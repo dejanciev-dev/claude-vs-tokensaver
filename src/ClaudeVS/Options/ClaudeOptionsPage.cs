@@ -7,6 +7,11 @@ using Microsoft.VisualStudio.Shell;
 namespace ClaudeVS.Options
 {
     /// <summary>Tools > Options > Claude Code > General.</summary>
+    /// <remarks>
+    /// COM-visible (the assembly isn't) so that DTE's <c>Properties["Claude Code", "General"]</c> can wrap it:
+    /// without it that call fails inside Visual Studio with "Specified cast is not valid".
+    /// </remarks>
+    [System.Runtime.InteropServices.ComVisible(true)]
     public sealed class ClaudeOptionsPage : DialogPage
     {
         public const string BrevityPrompt = "Be concise. Show only changed code; do not restate unchanged code or repeat the question.";

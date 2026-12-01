@@ -36,7 +36,7 @@ Preview (0.15).
 |---|---|
 | Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 321 automated tests, many replaying real CLI output (2.1.316–2.1.332) |
 | Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.332 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
-| Visual Studio extension (UI) | ⚠️ Builds with zero warnings in CI, but not yet run in the experimental instance |
+| Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it and checks the chat window, its commands and Options, and a conversation with Haiku (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop), 21 checks. ⚠️ The rest of [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) is still checked by hand, and VS 2022 hasn't been run |
 
 ## Why this exists
 
