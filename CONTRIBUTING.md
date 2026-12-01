@@ -103,14 +103,17 @@ console runner, built with the solution, never run in CI) against the instance, 
 The runner sets *Default model* to Haiku through DTE, then works the menus and windows through UI Automation, finding
 the chat's parts by the automation ids `ClaudeChatControl` gives them (`ClaudeChat`, `ClaudeChat.Prompt`,
 `ClaudeChat.Send`…). Step `window` (MANUAL-CHECKS §1): *View → Other Windows → Claude Code* opens the chat, *Tools →
-Claude Code* lists the commands, *Tools → Options* shows Claude Code's settings and is closed without saving.
-Step `conversation` (MANUAL-CHECKS §2, about $0.02 with Haiku): `hello` is answered with its footer line and the
+Claude Code* lists the commands, *Tools → Options* shows Claude Code's settings and is closed without saving. (In
+VS 2026 Options is a tab; selecting *Claude Code* there shows a *General* link, which opens the classic Options dialog
+on the page.) Step `conversation` (MANUAL-CHECKS §2, about $0.01 with Haiku): `hello` is answered with its footer line and the
 meter moves; an edit to `Sample/Program.cs` shows its `Update(…)` row and *Diff* and changes the file; `git tag
 ui-smoke` brings up the Allow/Deny bar, *Deny* ends the turn and no tag is made; *Stop* on a long essay stops it, and
 the next prompt is answered. Prompts go in through the box's value and the Send button, not through keys.
 `-Steps` picks steps. Each check prints ✓ or ✗; a failure saves a screenshot of Visual Studio next to the sample, and
 a missing Options entry prints what the window holds. The runner closes menus by collapsing them, never with keys,
-so a key never lands in another window; still, Visual Studio comes to the front, so run it when the PC is free.
+so a key never lands in another window; still, Visual Studio comes to the front, so run it when the PC is free. When
+another window has the focus, the runner stops with "Visual Studio isn't in front" and takes no screenshot (it would
+show that window). 21 checks, about 75 s with `-NoBuild`, first passed on 2026-12-01 with VS Enterprise 2026 18.12.1.
 
 ## Where code goes
 

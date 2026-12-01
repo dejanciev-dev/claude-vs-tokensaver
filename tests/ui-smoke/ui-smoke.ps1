@@ -106,9 +106,14 @@ $work = Join-Path $env:TEMP "claude-ui-smoke\$(Get-Date -Format 'yyyyMMdd-HHmmss
 New-Item -ItemType Directory $work -Force | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'sample\*') $work -Recurse
 Remove-Item (Join-Path $work 'Sample\bin'), (Join-Path $work 'Sample\obj') -Recurse -Force -ErrorAction SilentlyContinue
-& git -C $work init -q
-& git -C $work -c user.name=ui-smoke -c user.email=ui-smoke@example.invalid -c core.autocrlf=false add -A
-& git -C $work -c user.name=ui-smoke -c user.email=ui-smoke@example.invalid commit -qm 'Sample'
+# git.exe by name: a stray file called "git" (no extension) in a folder on PATH is found first by PowerShell, runs
+# as nothing, and the sample would silently not be under git.
+$git = (Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $git) { Stop-Smoke 'git.exe not found on PATH' }
+& $git -C $work init -q
+& $git -C $work -c user.name=ui-smoke -c user.email=ui-smoke@example.invalid -c core.autocrlf=false add -A
+& $git -C $work -c user.name=ui-smoke -c user.email=ui-smoke@example.invalid commit -qm 'Sample'
+if (-not (Test-Path (Join-Path $work '.git'))) { Stop-Smoke "the sample isn't under git ($git -C $work init)" }
 $solution = Join-Path $work 'Sample.sln'
 Write-Host "Sample: $solution"
 

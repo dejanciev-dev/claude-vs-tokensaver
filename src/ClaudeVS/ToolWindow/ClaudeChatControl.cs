@@ -39,6 +39,7 @@ namespace ClaudeVS.ToolWindow
         private readonly Button _modeChip = ChatTheme.Chip("Mode (Shift+Tab to switch)");
         private const string DefaultTitle = "New session";
         private ModelChoice _modelChoice;
+        private ModelChoice _defaultModelTaken; // Options' Default model when this chat last took it (FollowDefaultModel)
         private EffortChoice _effortChoice = EffortChoice.Auto;
         private PermissionModeChoice _mode;
         private bool _thinking = true;
@@ -46,7 +47,7 @@ namespace ClaudeVS.ToolWindow
         private bool _busy;
         private ChatPopup _menu, _palette, _sessions, _contextPopup, _manage;
         private ContextUsage _contextUsage;
-        private readonly Border _meterArea = new Border { Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = "Click for what fills the context window" };
+        private readonly ClickableBorder _meterArea = new ClickableBorder { Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = "Click for what fills the context window" };
         private readonly StackPanel _emptyState = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(24) };
         private readonly ProgressBar _ctxBar = new ProgressBar { Height = 2, Minimum = 0, Maximum = 100, Margin = new Thickness(0, 5, 0, 0), BorderThickness = new Thickness(0), Background = ChatTheme.Subtle };
         private readonly TextBlock _meter = new TextBlock { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -144,7 +145,8 @@ namespace ClaudeVS.ToolWindow
 
         public ClaudeChatControl()
         {
-            _modelChoice = Options?.DefaultModel ?? ModelChoice.Auto;
+            _modelChoice = _defaultModelTaken = Options?.DefaultModel ?? ModelChoice.Auto;
+            IsVisibleChanged += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); if (IsVisible) FollowDefaultModel(); };
             _mode = Options?.PermissionMode ?? PermissionModeChoice.AcceptEdits;
             Content = BuildLayout();
             _view.ShowTimestamps = () => Options?.ShowTimestamps ?? true;
@@ -287,6 +289,7 @@ namespace ClaudeVS.ToolWindow
             meterStack.Children.Add(_ctxBar);
             _meterArea.Child = meterStack; // meter line and bar together: click for the breakdown
             _meterArea.MouseLeftButtonUp += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); ShowContextBreakdown(); };
+            _meterArea.Invoked = () => { ThreadHelper.ThrowIfNotOnUIThread(); ShowContextBreakdown(); };
             top.Children.Add(_meterArea);
             top.Children.Add(adviceRow);
             top.Children.Add(_limitBanner);
@@ -586,6 +589,21 @@ namespace ClaudeVS.ToolWindow
             _modelChoice = m;
             UpdateChips();
             UpdateRouteHint();
+        }
+
+        /// <summary>
+        /// Options' Default model changed since this chat took it (in Options, or by a script through DTE): a chat
+        /// still on the old default follows it. A model picked in the chat stays. Called when the chat is shown and
+        /// before each prompt.
+        /// </summary>
+        private void FollowDefaultModel()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var current = Options?.DefaultModel ?? ModelChoice.Auto;
+            if (current == _defaultModelTaken) return;
+            bool following = _modelChoice == _defaultModelTaken;
+            _defaultModelTaken = current;
+            if (following) SetModel(current);
         }
 
         private void SetEffort(EffortChoice e)
@@ -913,6 +931,7 @@ namespace ClaudeVS.ToolWindow
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 EnsureSession(dir);
 
+                FollowDefaultModel();
                 ModelChoice model = _modelChoice;
                 EffortChoice effort = _effortChoice;
                 string routeNote = null, routeTip = null;

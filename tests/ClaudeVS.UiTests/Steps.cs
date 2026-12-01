@@ -70,33 +70,42 @@ namespace ClaudeVS.UiTests
         /// <summary>Tools → Options shows Claude Code's page with its categories, then is closed without saving.</summary>
         private static void Options(VsInstance vs, Report report)
         {
-            var before = vs.OtherWindows().Select(w => w.Current.NativeWindowHandle).ToList();
             var tools = vs.OpenMenu("Tools");
             var options = Ui.WaitFor(() => tools.FindFirst(TreeScope.Descendants, Ui.MenuItem("Options...")), 10, "Tools → Options...");
             Ui.Invoke(options);
+            vs.CloseMenus();
 
-            // Visual Studio 2026 opens its settings in a window of its own; the classic dialog is a child window. Either
-            // way, a window that wasn't there before.
-            var dialog = Ui.TryWaitFor(() => vs.OtherWindows().FirstOrDefault(w => !before.Contains(w.Current.NativeWindowHandle)
-                && w.Current.ControlType == ControlType.Window), 20);
-            if (dialog == null) { report.Fail("Tools → Options: no window opened within 20 s"); return; }
-            report.Note($"Options window: \"{dialog.Current.Name}\" ({dialog.Current.ClassName})");
-
+            // Visual Studio 2026 opens Options as a document tab (SettingsWindowControl). A DialogPage isn't drawn
+            // there: selecting "Claude Code" shows a "General" link, which opens the classic Options dialog on that
+            // page, modal, as a child window (#32770). Invoking the link returns only once the dialog closes, so it
+            // runs on another thread.
+            var settings = Ui.TryWaitFor(() => vs.Main.FindFirst(TreeScope.Descendants, Ui.Id("SettingsWindowControl")), 20);
+            if (settings == null) { report.Fail("Tools → Options: its settings tab didn't open within 20 s"); return; }
+            System.Threading.Tasks.Task linkClick = null;
+            AutomationElement dialog = null;
             try
             {
-                // Claude Code's entry in the page tree (not a menu item).
-                var entry = Ui.TryWaitFor(() => dialog.FindAll(TreeScope.Descendants, Ui.Name("Claude Code")).Cast<AutomationElement>()
-                    .FirstOrDefault(e => e.Current.ControlType != ControlType.MenuItem), 15);
+                var entry = Ui.TryWaitFor(() => settings.FindFirst(TreeScope.Descendants, new AndCondition(Ui.Name("Claude Code"),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TreeItem))), 15);
                 if (entry == null)
                 {
                     report.Fail("Tools → Options has no \"Claude Code\" entry");
-                    report.Note(Ui.Dump(dialog, 3));
+                    report.Note(Ui.Dump(settings, 3));
                     return;
                 }
                 Select(entry);
-                // Its General page: open it if it is its own entry.
-                var general = Ui.TryWaitFor(() => entry.FindFirst(TreeScope.Descendants, Ui.Name("General")), 3);
-                if (general != null) Select(general);
+                var link = Ui.TryWaitFor(() => settings.FindFirst(TreeScope.Descendants, new AndCondition(Ui.Name("General"),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink))), 15);
+                if (link == null)
+                {
+                    report.Fail("Tools → Options → Claude Code shows no \"General\" link");
+                    report.Note(Ui.Dump(settings, 4));
+                    return;
+                }
+                var dialogClass = Ui.ClassName("#32770");
+                linkClick = System.Threading.Tasks.Task.Run(() => Ui.Invoke(link));
+                dialog = Ui.TryWaitFor(() => vs.Main.FindFirst(TreeScope.Children, dialogClass), 15);
+                if (dialog == null) { report.Fail("Tools → Options → Claude Code → General: no dialog within 15 s"); return; }
 
                 bool shown = Ui.WaitUntil(() =>
                 {
@@ -111,7 +120,15 @@ namespace ClaudeVS.UiTests
             }
             finally
             {
-                Close(dialog);
+                // The dialog's OK and Cancel aren't in the UIA tree; closing the window cancels it.
+                if (dialog != null)
+                {
+                    try { ((WindowPattern)dialog.GetCurrentPattern(WindowPattern.Pattern)).Close(); }
+                    catch (Exception ex) when (ex is ElementNotAvailableException || ex is InvalidOperationException) { }
+                }
+                linkClick?.Wait(TimeSpan.FromSeconds(10));
+                // The Options tab is the active document now.
+                try { vs.Command("Window.CloseDocumentWindow"); } catch (Exception) { }
             }
         }
 
@@ -124,23 +141,6 @@ namespace ClaudeVS.UiTests
                 try { ((ExpandCollapsePattern)x).Expand(); } catch (InvalidOperationException) { }
             }
             Thread.Sleep(700);
-        }
-
-        /// <summary>Closes a dialog without saving: its Cancel or Close button, else the window's close.</summary>
-        private static void Close(AutomationElement dialog)
-        {
-            try
-            {
-                foreach (var name in new[] { "Cancel", "Close" })
-                {
-                    var b = dialog.FindFirst(TreeScope.Descendants, new AndCondition(Ui.Name(name),
-                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)));
-                    if (b != null) { Ui.Invoke(b); Thread.Sleep(500); return; }
-                }
-                if (dialog.TryGetCurrentPattern(WindowPattern.Pattern, out var w)) ((WindowPattern)w).Close();
-                Thread.Sleep(500);
-            }
-            catch (ElementNotAvailableException) { } // already closed
         }
 
         /// <summary>
