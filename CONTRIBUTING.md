@@ -108,12 +108,16 @@ VS 2026 Options is a tab; selecting *Claude Code* there shows a *General* link, 
 on the page.) Step `conversation` (MANUAL-CHECKS §2, about $0.01 with Haiku): `hello` is answered with its footer line and the
 meter moves; an edit to `Sample/Program.cs` shows its `Update(…)` row and *Diff* and changes the file; `git tag
 ui-smoke` brings up the Allow/Deny bar, *Deny* ends the turn and no tag is made; *Stop* on a long essay stops it, and
-the next prompt is answered. Prompts go in through the box's value and the Send button, not through keys.
+the next prompt is answered. Step `selection` (MANUAL-CHECKS §3, four short Haiku turns): *Ask Claude About
+Selection* on 5 lines, 500 lines and the whole of a 600-line `Sample/Long.cs` it writes, then on a line typed into
+`Calculator.cs` and not saved; it checks the chip, and the prompt as sent in Output → Claude Code (it turns *Log raw
+CLI traffic* on for the step). Prompts go in through the box's value and the Send button, not through keys.
 `-Steps` picks steps. Each check prints ✓ or ✗; a failure saves a screenshot of Visual Studio next to the sample, and
 a missing Options entry prints what the window holds. The runner closes menus by collapsing them, never with keys,
 so a key never lands in another window; still, Visual Studio comes to the front, so run it when the PC is free. When
 another window has the focus, the runner stops with "Visual Studio isn't in front" and takes no screenshot (it would
-show that window). 21 checks, about 75 s with `-NoBuild`, first passed on 2026-12-01 with VS Enterprise 2026 18.12.1.
+show that window). `window` and `conversation` are 21 checks, about 75 s with `-NoBuild`; `selection` 13 more, about
+40 s; first passed on 2026-12-01 with VS Enterprise 2026 18.12.1.
 
 ## Where code goes
 

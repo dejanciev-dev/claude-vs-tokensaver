@@ -65,7 +65,8 @@ The checks left in Phases 1–5, and the newer ones to look at in VS, are on one
 - [x] Persist usage per solution: one line per turn in `%LocalAppData%\claude-vs-tokensaver\usage.jsonl` (`UsageLog`); summary logged to the Output pane on session start
 
 ### 2.3 Smart context
-- [ ] Test **Ask Claude About Selection** for: small selection, 500-line selection, whole-file selection, unsaved file
+- [x] Test **Ask Claude About Selection** for: small selection, 500-line selection, whole-file selection, unsaved file
+      (Phase 116: `ui-smoke -Ui`, step `selection`)
 - [x] Add "Attach current file as reference" (path only, no content) — Ctrl+Alt+K, F
 - [x] Add "Attach error list" — only errors, file:line + message, max 20 — Ctrl+Alt+K, E
 
@@ -3309,10 +3310,18 @@ Planned on 2026-11-30, after Phase 115, on the same branch; the second of four. 
 conversation. The commands that start from the editor or Solution Explorer, and the themes, are the open boxes left
 from Phases 2 and 3 (MANUAL-CHECKS §3–4).
 
-- [ ] **Ask Claude About Selection.** The UI test opens a file with the instance's DTE, selects 5 lines, 500 lines and
+- [x] **Ask Claude About Selection.** The UI test opens a file with the instance's DTE, selects 5 lines, 500 lines and
       the whole file, then edits a file without saving it, and runs the command each time. Then it reads the prompt
       the chat sends from the raw-traffic log: 5 lines are inlined, 500 lines and the whole file go as `path:Lx-y`
-      references, and the unsaved file's current text is used. Phase 2.3's box ticked
+      references, and the unsaved file's current text is used. Phase 2.3's box ticked.
+      Step `selection` (`Steps.Selection.cs`): writes a 600-line `Sample/Long.cs`, turns *Log raw CLI traffic* on
+      through DTE (off again at the end), selects with DTE's `TextSelection` and raises the command by its GUID and id.
+      Each time the chip under the box is checked ("Sample/Long.cs:L10-509 (500 lines, sent as reference)"), a short
+      prompt is sent with a tag, and its `>>` line is found in Output → Claude Code (written `[HH:mm:ss] >> {json}`):
+      5 lines inlined in a code block, 500 lines and the whole file (L1-600) as `Selected code:` references without
+      the code, and a line typed into `Calculator.cs` and not saved is in the prompt but not on disk. PASS on
+      2026-12-01, 13 checks in 38 s, four Haiku turns, no fixes needed. Not covered, and worth an item: a large
+      selection in an unsaved file goes as a reference, so Claude reads that range from disk, as last saved
 - [ ] **References from the solution.** *Attach Current File*, *Attach Error List* (with a build error put into the
       sample solution: errors only, `file:line` each) and *Add to Claude Code Chat* on a folder in Solution Explorer.
       Each puts the expected chip or text in the input box, and nothing is sent

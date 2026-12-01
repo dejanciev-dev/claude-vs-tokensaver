@@ -8,7 +8,7 @@ using System.Windows.Automation;
 namespace ClaudeVS.UiTests
 {
     /// <summary>The checks of docs/MANUAL-CHECKS.md, one method per step.</summary>
-    internal static class Steps
+    internal static partial class Steps
     {
         /// <summary>Tools → Claude Code holds these (among others).</summary>
         private static readonly string[] ToolsCommands =
