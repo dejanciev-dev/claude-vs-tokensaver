@@ -149,6 +149,7 @@ namespace ClaudeVS.ToolWindow
             IsVisibleChanged += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); if (IsVisible) FollowDefaultModel(); };
             _mode = Options?.PermissionMode ?? PermissionModeChoice.AcceptEdits;
             Content = BuildLayout();
+            InitTheme();
             _view.ShowTimestamps = () => Options?.ShowTimestamps ?? true;
             _view.FocusView = () => Options?.FocusView ?? false;
             this.SetResourceReference(BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
