@@ -9,12 +9,12 @@ namespace ClaudeVS.UiTests
     /// <summary>
     /// Drives a running Visual Studio with the extension in it, as docs/MANUAL-CHECKS.md does by hand.
     /// Started by tests/ui-smoke/ui-smoke.ps1 -Ui, which opens the instance and reads ActivityLog afterwards:
-    ///   ClaudeVS.UiTests.exe --pid 1234 [--out folder] [--steps window,conversation,selection,references,setup,themes]
+    ///   ClaudeVS.UiTests.exe --pid 1234 [--out folder] [--steps window,conversation,selection,references,setup,themes,answers]
     /// Exit code 0 when every check passed. Each step prints its checks; a failure saves a screenshot to --out.
     /// </summary>
     internal static class Program
     {
-        private static readonly string[] AllSteps = { "window", "conversation", "selection", "references", "setup", "themes" };
+        private static readonly string[] AllSteps = { "window", "conversation", "selection", "references", "setup", "themes", "answers" };
 
         private static int Main(string[] args)
         {
@@ -30,7 +30,7 @@ namespace ClaudeVS.UiTests
                     case "--steps": steps = args[++i].Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList(); break;
                 }
             }
-            if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window,conversation,selection,references,setup,themes]"); return 2; }
+            if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window,conversation,selection,references,setup,themes,answers]"); return 2; }
             var unknown = steps.Except(AllSteps).ToList();
             if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}"); return 2; }
             Directory.CreateDirectory(output);
@@ -56,6 +56,7 @@ namespace ClaudeVS.UiTests
                         case "references": Steps.References(vs, report); break;
                         case "setup": Steps.Setup(vs, report); break;
                         case "themes": Steps.Themes(vs, report, output); break;
+                        case "answers": Steps.Answers(vs, report); break;
                     }
                 }
                 catch (Exception ex)
