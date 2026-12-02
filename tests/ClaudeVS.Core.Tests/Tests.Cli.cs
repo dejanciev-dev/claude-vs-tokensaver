@@ -851,6 +851,17 @@ namespace ClaudeVS.Core.Tests
             Eq("c1:a|:z", S("\u001b[31ma\u001b[mz"), "a bare reset");
             Eq(0, TerminalText.Spans("").Count, "nothing");
             Eq(8, TerminalText.From256(240), "a dark gray");
+            // 2.1.334's "colors written with colons" (ITU T.416): each ; group with its own : sub-parameters
+            Eq("c9:red", S("\u001b[38:2::255:0:0mred"), "RGB, the color space left empty (was green)");
+            Eq("c9:red", S("\u001b[38:2:0:255:0:0mred"), "RGB with a color space");
+            Eq("c9:red", S("\u001b[38:2:255:0:0mred"), "RGB without the color space slot");
+            Eq("c9:red", S("\u001b[38:5:196mred"), "256-color");
+            Eq("c9b:red", S("\u001b[1;38:2::255:0:0mred"), "after a ; code");
+            Eq("c1:a", S("\u001b[4:3;31ma"), "a curly underline (4:3) is no color code");
+            Eq("c1:a", S("\u001b[31;58:2::0:0:255ma"), "an underline color (58) isn't the text's");
+            Eq("c1:a", S("\u001b[31;58;2;0;0;255ma"), "nor in the ; form, whose last 0 isn't a reset");
+            Eq("c1:a", S("\u001b[31;58;5;21ma"), "a 256-color underline color skipped");
+            Eq("c2:a", S("\u001b[48:5:21;32ma"), "a colon background skipped, the foreground kept");
         }
 
         private static void Test_TerminalText_Collapse()

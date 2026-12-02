@@ -109,27 +109,60 @@ namespace ClaudeVS.Core.Cli
             return spans;
         }
 
+        /// <summary>
+        /// One <c>ESC[…m</c>'s parameters. Groups are split at <c>;</c>; a group can carry its own sub-parameters after
+        /// <c>:</c> (ITU T.416, as 2.1.334's fix for "colors written with colons"): <c>38:5:196</c>, <c>38:2::255:0:0</c>
+        /// with the color space left empty, <c>38:2:255:0:0</c> without it, <c>4:3</c> (curly underline). In the <c>;</c>
+        /// form, 38, 48 and 58 (the underline's color) take the next 2 or 4 parameters.
+        /// </summary>
         private static void ApplySgr(string parameters, ref int? color, ref bool bold)
         {
-            var p = parameters.Split(';', ':').Select(x => int.TryParse(x, out int v) ? v : 0).ToList();
-            if (p.Count == 0) p.Add(0);
-            for (int k = 0; k < p.Count; k++)
+            // Locals for the style: a local function can't use ref parameters
+            int? fg = color;
+            bool strong = bold;
+            var groups = parameters.Split(';');
+            int Num(string x) => int.TryParse(x, out int v) ? v : 0;
+            for (int k = 0; k < groups.Length; k++)
             {
-                int n = p[k];
-                if (n == 0) { color = null; bold = false; }
-                else if (n == 1) bold = true;
-                else if (n == 22) bold = false;
-                else if (n >= 30 && n <= 37) color = n - 30;
-                else if (n >= 90 && n <= 97) color = n - 90 + 8;
-                else if (n == 39) color = null;
-                else if ((n == 38 || n == 48) && k + 1 < p.Count)
+                if (groups[k].IndexOf(':') >= 0)
+                {
+                    var sub = groups[k].Split(':');
+                    int code = Num(sub[0]);
+                    if (code == 38 || code == 48 || code == 58)
+                    {
+                        int mode = sub.Length > 1 ? Num(sub[1]) : 0;
+                        int? c = null;
+                        if (mode == 5 && sub.Length > 2) c = From256(Num(sub[2]));
+                        else if (mode == 2 && sub.Length >= 6) c = FromRgb(Num(sub[3]), Num(sub[4]), Num(sub[5])); // with the color space
+                        else if (mode == 2 && sub.Length == 5) c = FromRgb(Num(sub[2]), Num(sub[3]), Num(sub[4]));
+                        if (code == 38) fg = c; // a background or underline color isn't drawn
+                    }
+                    else Apply(code); // 4:3 and the like: the code, its style left out
+                    continue;
+                }
+                int n = Num(groups[k]);
+                if ((n == 38 || n == 48 || n == 58) && k + 1 < groups.Length)
                 {
                     int? c = null;
-                    if (p[k + 1] == 5 && k + 2 < p.Count) { c = From256(p[k + 2]); k += 2; }
-                    else if (p[k + 1] == 2 && k + 4 < p.Count) { c = FromRgb(p[k + 2], p[k + 3], p[k + 4]); k += 4; }
+                    int mode = Num(groups[k + 1]);
+                    if (mode == 5 && k + 2 < groups.Length) { c = From256(Num(groups[k + 2])); k += 2; }
+                    else if (mode == 2 && k + 4 < groups.Length) { c = FromRgb(Num(groups[k + 2]), Num(groups[k + 3]), Num(groups[k + 4])); k += 4; }
                     else k++;
-                    if (n == 38) color = c; // a background isn't drawn
+                    if (n == 38) fg = c;
                 }
+                else Apply(n);
+            }
+            color = fg;
+            bold = strong;
+
+            void Apply(int n)
+            {
+                if (n == 0) { fg = null; strong = false; }
+                else if (n == 1) strong = true;
+                else if (n == 22) strong = false;
+                else if (n >= 30 && n <= 37) fg = n - 30;
+                else if (n >= 90 && n <= 97) fg = n - 90 + 8;
+                else if (n == 39) fg = null;
             }
         }
 

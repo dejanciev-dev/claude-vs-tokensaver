@@ -26,6 +26,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Colors written with colons in command output:** a tool row's *Output* showed `ESC[38:2::255:0:0m` (true color
+  with the color space left empty, as some tools write it) in green instead of red, and took an underline's color
+  (`58;2;…`) for a reset. Each part of a color code is now read as its own group, as Claude Code 2.1.334 does.
 - **Options through DTE:** `DTE.Properties["Claude Code", "General"]` (scripts, macros, other extensions) failed with
   "Specified cast is not valid"; the options page can be read and set that way now.
 - **Switching theme with the chat open:** rows already in the conversation kept the old theme's colors (light-blue
