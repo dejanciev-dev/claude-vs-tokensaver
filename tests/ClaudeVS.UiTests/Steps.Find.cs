@@ -91,8 +91,18 @@ namespace ClaudeVS.UiTests
             // 2. / → Export conversation… as a web page with tool output
             if (RunAction(vs, chat, report, "Export conversation…", invokeAsync: true))
             {
-                var dialog = Ui.TryWaitFor(() => vs.OtherWindows().FirstOrDefault(w => w.Current.Name == "Export conversation"), 15);
-                report.Check(dialog != null, "the export's Save dialog opens");
+                var seen = new System.Collections.Generic.HashSet<string>();
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var dialog = Ui.TryWaitFor(() =>
+                {
+                    var windows = vs.OtherWindows();
+                    foreach (var w in windows) seen.Add($"\"{w.Current.Name}\" ({w.Current.ClassName}) at {watch.ElapsedMilliseconds} ms");
+                    return windows.FirstOrDefault(w => w.Current.Name == "Export conversation" || w.Current.ClassName == "#32770");
+                }, 15);
+                report.Check(dialog != null, "the export's Save dialog opens",
+                    $"windows seen: {string.Join("; ", seen)}; {(File.Exists(export) ? "" : "no file at the test's path; ")}open documents: " +
+                    vs.Call(d => string.Join(", ", d.Documents.Cast<EnvDTE.Document>().Select(x => x.FullName)), 5));
+                if (dialog != null) report.Note($"the dialog: \"{dialog.Current.Name}\" ({dialog.Current.ClassName}) after {watch.ElapsedMilliseconds} ms");
                 if (dialog != null)
                 {
                     try

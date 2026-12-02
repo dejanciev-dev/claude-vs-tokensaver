@@ -3413,8 +3413,18 @@ check what is on screen, not only what was parsed.
       and saved, the file checked for the cost line, the folded output and no "Shell cwd" note; / → *Go to prompt…*
       picks prompt 1 and the chat scrolls up. **Left by hand:** `Ctrl+Up` with text typed, the question card's ↑ ↓ and
       Enter, and `Esc` need keystrokes, which the UI test doesn't send (they go to whatever window has the focus, and
-      the PC is shared); their logic is in Core tests (`PromptHistory`), and Stop is checked in `conversation`. Not yet
-      run in VS
+      the PC is shared); their logic is in Core tests (`PromptHistory`), and Stop is checked in `conversation`.
+
+      **First run of the four steps (2026-12-02, `-Steps answers,code,tools,find`): 46 of 51 checks, 146 s of steps,
+      5.3 min with the build and VS.** `code` and `tools` pass whole; scrolling while a long answer streams answers in
+      8 ms (worst 16 ms). Found and fixed, not yet run again: (1) a struck word is drawn struck but UI Automation said
+      `None`, as a span's decoration isn't the run's: struck and underlined spans now put it on each run inside;
+      (2) Find in Chat skipped an open row's plain *Output* (only rich text boxes are searched, and output without
+      colors or links was a plain text box): output is always rich text now. The test's mistakes: a table cell has
+      no name, so its text is now read through `TextPattern.RangeFromChild`. Open: the export's Save dialog was not
+      seen by the test, yet a Markdown export was saved under the default name and opened within 15 s, with nothing
+      pressing Save; the step now also takes any `#32770` window and lists the windows it saw. *Go to prompt…* then
+      failed only because that dialog's export was still under way. The boxes stay open until a run passes
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
