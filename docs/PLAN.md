@@ -3427,11 +3427,13 @@ Code Review entries are left out.
       counts only parsed events, so `keep_alive` lines don't hide a stalled turn; a string, array, number or null
       input is no object, and the row, the activity line and the permission request take that; `BuildUserMessage`
       leaves `uuid` out when there is none. The checks are in `Test_ToolData_Shapes`
-- [ ] **Colors written with colons.** 2.1.334 fixes "colors being lost in command output (some 256-color and true
+- [x] **Colors written with colons.** 2.1.334 fixes "colors being lost in command output (some 256-color and true
       colors, or any sent with underline) and, for colors written with colons". `TerminalText` splits SGR parameters at
       `;` and `:` alike, so `38:2::255:0:0` (the color-space slot left empty, as ITU T.416 writes it) reads as green,
       and `4:3` (curly underline) as two codes. Parse each `;` group with its own `:` sub-parameters; the empty
-      color-space slot skipped; `58` (underline color) ignored. Tests in the terminal text tests
+      color-space slot skipped; `58` (underline color) ignored. Tests in the terminal text tests. `ApplySgr` reads `;`
+      groups, a group with `:` as one code and its sub-parameters (RGB with or without the color-space slot, 256-color);
+      `58` is skipped in both forms (in the `;` form its last `0` had been read as a reset). `Test_TerminalText_Spans`
 - [ ] **Task boxes before a heading, a quote, a list or code.** 2.1.334 fixes "missing checkboxes on task list items
       that start with a heading, quote, list or code block". Check `- [ ] # Title`, `- [x] > quoted`, ``- [ ] `Foo()` ``
       and `- [ ] - nested` in `MarkdownParser`: each keeps its ☐ or ☑, and what follows is drawn as it would be after a
