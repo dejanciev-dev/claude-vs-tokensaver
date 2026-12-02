@@ -8,6 +8,10 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Verified with Claude Code 2.1.334:** all 24 live tests pass. Still needs 2.1.318 or newer.
+- **A file named, then its line in words:** "`src\Login.cs` at line 12" (or ", line 12", "(line 12)") links to line
+  12, as `src\Login.cs:12` does. Haiku sometimes writes it so with Claude Code 2.1.334.
+
 - **The extension started in Visual Studio by a script:** `tests/ui-smoke/ui-smoke.ps1` installs the Release VSIX
   into a Visual Studio 2026 hive of its own, opens a sample solution, opens the chat, and checks in ActivityLog that
   the package loaded with no errors. It is the first time the extension has run in Visual Studio; it loads cleanly.

@@ -3456,8 +3456,14 @@ Code Review entries are left out.
       showed as written. `MarkdownParser.ItemInlines`: a heading bold (its closing `#`s dropped), a quote in italics, an
       inner item with "• "; any list item, not only tasks. `ScreenReaderText` drops the same marks after "done:" and "to
       do:". Tests in `Test_Markdown_TaskLists`
-- [ ] **Verify with 2.1.334 and raise `CliVersion.Tested`.** All live tests with 2.1.334; README, the Marketplace
-      overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time
+- [x] **Verify with 2.1.334 and raise `CliVersion.Tested`.** All live tests with 2.1.334; README, the Marketplace
+      overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time.
+      `--live-all`: 23 of 24 ($0.23, 9.9 min); `links` failed twice on its own: Haiku answered "`src\Login.cs` at line
+      12" instead of `src\Login.cs:12` (2.1.334 still tells it to write `file_path:line_number`). The chat now takes a
+      line in words right after a file reference (`FileLink.LineInWords`, `AtLine`; `Test_FileLink_LineInWords`), and
+      the live test reads the answer the same way; rerun, it passes (24 of 24). 323 offline tests pass.
+      `CliVersion.Tested` is 2.1.334 (`Required` stays 2.1.318); README, the overview, CONTRIBUTING and the changelog
+      say so
 
 Checked, nothing to change:
 - `--allowedTools` given as several values stops the launch (2.1.333): the extension passes one comma-joined value
