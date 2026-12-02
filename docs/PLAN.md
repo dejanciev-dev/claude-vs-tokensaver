@@ -3418,12 +3418,15 @@ Code Review entries are left out.
       brackets when it is a short word; the chat says it at each turn it happens and reads it out. The footer needed
       nothing: it already takes the message's model. `Test_SessionNotices_ModelFallback`. Builds clean; not yet run in
       VS
-- [ ] **New lines and shapes in the stream.** 2.1.333 writes `keep_alive` lines to stream-json ("receivers must
+- [x] **New lines and shapes in the stream.** 2.1.333 writes `keep_alive` lines to stream-json ("receivers must
       ignore it"; some carry a `startup_mark`), and 2.1.334 fixes a session failing after a tool call whose input
       isn't an object, and takes a user message whose `uuid` is null as one without. Check that a `keep_alive` line
       draws nothing and isn't reported as unknown, that a `tool_use` with a string, array or null `input` draws a row
       with its name, and that the extension never sends `"uuid": null`. Tests in `Test_ToolData_Shapes` and the parser's
-      tests
+      tests. Nothing to change: the parser returns nothing for a type it doesn't know, and the "not responding" timer
+      counts only parsed events, so `keep_alive` lines don't hide a stalled turn; a string, array, number or null
+      input is no object, and the row, the activity line and the permission request take that; `BuildUserMessage`
+      leaves `uuid` out when there is none. The checks are in `Test_ToolData_Shapes`
 - [ ] **Colors written with colons.** 2.1.334 fixes "colors being lost in command output (some 256-color and true
       colors, or any sent with underline) and, for colors written with colons". `TerminalText` splits SGR parameters at
       `;` and `:` alike, so `38:2::255:0:0` (the color-space slot left empty, as ITU T.416 writes it) reads as green,
