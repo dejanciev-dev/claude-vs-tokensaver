@@ -3387,10 +3387,13 @@ check what is on screen, not only what was parsed.
 - [ ] **Answers as drawn.** Prompts asking for MANUAL-CHECKS §32–33's Markdown: a table, a struck word, a task list,
       bold and code mid-sentence, a fenced block with a language, `2 ** 10` and a lone `|`. The answer's text as UIA
       reads it has no Markdown markers left, the table is a table, and the block has **Copy** and **Insert**. While a
-      2,000-word answer streams, the chat still scrolls: a scroll command is answered within 200 ms
+      2,000-word answer streams, the chat still scrolls: a scroll command is answered within 200 ms. Step `answers`
+      written (2026-12-02, 3151d49). Not yet run in VS
 - [ ] **Code into the editor, and file links.** **Insert** of a code block into an open file: one undo step, indented
       to fit, and a diff inserts only its new side. A `path:line` link and a Markdown link to a file in the answer: clicking
-      them opens the file at that line; a link to a folder, to a missing file and to `Foo(bar)` behaves as §31 says
+      them opens the file at that line; a link to a folder, to a missing file and to `Foo(bar)` behaves as §31 says.
+      Step `code` written (2026-12-02, f26c3f9): the folder link is checked to be a link but not clicked (it opens File
+      Explorer, outside VS). Not yet run in VS
 - [ ] **Tool rows.** A turn that runs `dotnet test` with one failing test, `git status`, `git commit` and a long `dir`:
       each row's summary line reads as Phases 104–111 give it ("✗ 1 failed · … passed" with the test named, "1 modified",
       "Committed …"). The output folds and opens, and its **Copy** copies the output without the "Shell cwd was reset"
@@ -3404,7 +3407,14 @@ check what is on screen, not only what was parsed.
       "1 of N". `/` → *Export conversation…* as a web page writes a file holding the cost line and the folded output.
       `Ctrl+Up` with text typed brings back only the prompts with it, and *Go to prompt* scrolls to the one picked. The
       keyboard question card (↑ ↓, Enter) and `Esc` stopping a turn are checked the same way. Failures fixed in this item
-      or split into their own commit
+      or split into their own commit. Step `find` written (2026-12-02): Find in Chat raised as its command, the word
+      typed through UI Automation, "1 of N" and Next; a closed tool row's output not counted, an open one's counted;
+      / → *Export conversation…* run on another thread (its Save dialog is modal), *Web page with tool output* picked
+      and saved, the file checked for the cost line, the folded output and no "Shell cwd" note; / → *Go to prompt…*
+      picks prompt 1 and the chat scrolls up. **Left by hand:** `Ctrl+Up` with text typed, the question card's ↑ ↓ and
+      Enter, and `Esc` need keystrokes, which the UI test doesn't send (they go to whatever window has the focus, and
+      the PC is shared); their logic is in Core tests (`PromptHistory`), and Stop is checked in `conversation`. Not yet
+      run in VS
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
