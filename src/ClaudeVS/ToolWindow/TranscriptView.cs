@@ -2170,15 +2170,19 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             var a = ChatTheme.Accents(Box);
-            foreach (var i in inlines)
+            var list = inlines as IList<MdInline> ?? inlines.ToList();
+            for (int k = 0; k < list.Count; k++)
             {
+                var i = list[k];
                 switch (i.Kind)
                 {
                     case MdInlineKind.Code:
                         var code = new Run(i.Text) { FontFamily = Mono, Foreground = a.Code, Background = a.CodeBack };
-                        // `src/Login.cs:42`, as Claude Code writes references: a link to the file (Phase 90)
+                        // `src/Login.cs:42`, as Claude Code writes references: a link to the file (Phase 90); "`src/Login.cs` at
+                        // line 42" goes to that line too (Phase 118)
                         if (Core.Context.FileLink.FromCode(i.Text, BaseDirectory?.Invoke(), _linkDisk.FileExists) is Core.Context.FileLink file)
-                            target.Add(FileLinkTo(code, file, a.Link));
+                            target.Add(FileLinkTo(code, file.AtLine(k + 1 < list.Count && list[k + 1].Kind == MdInlineKind.Text
+                                ? Core.Context.FileLink.LineInWords(list[k + 1].Text) : null), a.Link));
                         else target.Add(code);
                         break;
                     case MdInlineKind.Bold:

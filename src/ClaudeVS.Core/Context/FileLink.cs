@@ -109,6 +109,23 @@ namespace ClaudeVS.Core.Context
             return link != null && !link.IsFolder ? link : null;
         }
 
+        private static readonly Regex LineWords = new Regex(@"^\s*[,(]?\s*(?:(?:at|on|in)\s+)?lines?\s+(\d{1,7})\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>
+        /// The line named in words right after a file reference (Phase 118): "`src\Login.cs` at line 12", ", line 12",
+        /// " (line 12)", " on lines 12-15" (its first). Haiku 5.5 writes this with Claude Code 2.1.334 instead of
+        /// <c>file_path:line_number</c>. Null when the text after doesn't start so.
+        /// </summary>
+        public static int? LineInWords(string after)
+        {
+            var m = LineWords.Match(after ?? "");
+            return m.Success && int.TryParse(m.Groups[1].Value, out int n) && n > 0 ? n : (int?)null;
+        }
+
+        /// <summary>This link with <paramref name="line"/> when it names none; itself otherwise.</summary>
+        public FileLink AtLine(int? line) =>
+            line == null || Line != null || IsFolder ? this : new FileLink { Path = Path, Line = line, IsFolder = false };
+
         /// <summary>A file reference found in plain text: where it is and where it goes.</summary>
         public struct TextMatch
         {

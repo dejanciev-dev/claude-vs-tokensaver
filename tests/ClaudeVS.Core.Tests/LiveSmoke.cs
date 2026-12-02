@@ -594,9 +594,12 @@ namespace ClaudeVS.Core.Tests
                 Console.WriteLine("  answer: " + answer.Trim().Replace("\n", " ⏎ "));
                 var found = new List<FileLink>();
                 foreach (var block in MarkdownParser.Parse(answer))
-                    foreach (var i in block.Inlines.Concat(block.Rows.SelectMany(r => r.SelectMany(c => c))))
+                    foreach (var run in new[] { block.Inlines }.Concat(block.Rows.SelectMany(r => r)))
+                    for (int k = 0; k < run.Count; k++)
                     {
-                        var link = i.Kind == MdInlineKind.Code ? FileLink.FromCode(i.Text, dir)
+                        var i = run[k];
+                        // As the chat draws it: "`src\Login.cs` at line 12" goes to line 12 (Phase 118; Haiku with 2.1.334)
+                        var link = i.Kind == MdInlineKind.Code ? FileLink.FromCode(i.Text, dir)?.AtLine(k + 1 < run.Count && run[k + 1].Kind == MdInlineKind.Text ? FileLink.LineInWords(run[k + 1].Text) : null)
                             : i.Kind == MdInlineKind.Link ? FileLink.Parse(i.Url, dir) : null;
                         if (link == null) continue;
                         found.Add(link);

@@ -361,6 +361,31 @@ namespace ClaudeVS.Core.Tests
             finally { Directory.Delete(root, true); }
         }
 
+        private static void Test_FileLink_LineInWords()
+        {
+            // Phase 118: Haiku 5.5 with 2.1.334 wrote "`src\Login.cs` at line 12, as …" instead of `src\Login.cs:12`
+            Eq(12, FileLink.LineInWords(" at line 12, as `public bool Validate(int minLength)`."), "at line 12");
+            Eq(12, FileLink.LineInWords(", line 12"), ", line 12");
+            Eq(12, FileLink.LineInWords(" (line 12)"), "(line 12)");
+            Eq(12, FileLink.LineInWords(" on lines 12-15"), "the first of a range");
+            Eq(7, FileLink.LineInWords(" At Line 7."), "any case");
+            Eq(null, FileLink.LineInWords(" has 12 lines"), "a count isn't a line");
+            Eq(null, FileLink.LineInWords(" and then at line 12"), "only right after the reference");
+            Eq(null, FileLink.LineInWords(" at line 0"), "no line 0");
+            Eq(null, FileLink.LineInWords(null), "nothing after");
+
+            string file = Path.Combine(Path.GetTempPath(), "fl-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".cs");
+            File.WriteAllText(file, "x");
+            try
+            {
+                var link = FileLink.FromCode(file, null);
+                Eq(12, link.AtLine(12).Line, "a link with no line takes it");
+                Eq(null, link.AtLine(null).Line, "none given");
+                Eq(3, FileLink.FromCode(file + ":3", null).AtLine(12).Line, "its own line wins");
+            }
+            finally { File.Delete(file); }
+        }
+
         private static void Test_FileLink_InPlainText()
         {
             // Phase 99: "see src/Login.cs:42" without backticks
