@@ -3408,12 +3408,16 @@ it. Both sections read for what the extension sends or reads, the `[VSCode]` ent
 self-hosted runner, gateway, terminal, voice, Vim, `/plugin`, `/design-sync`, cloud, Remote Control, Claude Tag and
 Code Review entries are left out.
 
-- [ ] **A fallback model's answer.** VS Code 2.1.333 "added a note in the conversation when a fallback model
+- [x] **A fallback model's answer.** VS Code 2.1.333 "added a note in the conversation when a fallback model
       answers". In the CLI's stream an assistant message can hold a `fallback` content block, `{type: "fallback",
       from: {model}, to: {model}, trigger}` (a refusal on one model handed to another; the message's model becomes
       `to.model`). The extension drops content blocks it doesn't know, so the answer shows with no word of it. A note
       under the turn: *Answered by Sonnet 5.5: Opus 5.5 declined this request*; the footer names the model that
-      answered. Test from a line built on the shape (not probed: needs a refusal)
+      answered. Test from a line built on the shape (not probed: needs a refusal). `ClaudeEventKind.ModelFallback`
+      (main agent only, once per message id); `SessionNotices.ModelFallback` words it, with the refusal's category in
+      brackets when it is a short word; the chat says it at each turn it happens and reads it out. The footer needed
+      nothing: it already takes the message's model. `Test_SessionNotices_ModelFallback`. Builds clean; not yet run in
+      VS
 - [ ] **New lines and shapes in the stream.** 2.1.333 writes `keep_alive` lines to stream-json ("receivers must
       ignore it"; some carry a `startup_mark`), and 2.1.334 fixes a session failing after a tool call whose input
       isn't an object, and takes a user message whose `uuid` is null as one without. Check that a `keep_alive` line

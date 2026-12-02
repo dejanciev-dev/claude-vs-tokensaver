@@ -20,6 +20,9 @@ All notable changes to this project are listed here. The format follows
 
 - **A remove link for attachments:** the line of chips under the input box (a selection, files, errors, images) ends
   with **remove**, so they can be taken off with the mouse too; Esc still does it from the box.
+- **A note when another model answers:** when the model asked declines a request and Claude Code 2.1.333 or newer
+  hands it to another, the chat says so under the turn (*Answered by Sonnet 5.5: Opus 5.5 declined this request*);
+  the answer was drawn with no word of it before.
 
 ### Fixed
 

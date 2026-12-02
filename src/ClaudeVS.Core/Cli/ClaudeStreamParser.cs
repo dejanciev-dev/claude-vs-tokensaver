@@ -26,6 +26,8 @@ namespace ClaudeVS.Core.Cli
         private static readonly System.Text.RegularExpressions.Regex Placeholder = new System.Text.RegularExpressions.Regex(
             @"^[_*\s]*[(\[]?\s*(?:no\s+suggestions?|none)\s*[)\]]?[_*\s.]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         private readonly HashSet<string> _streamedMessageIds = new HashSet<string>();
+        // Messages whose fallback block was reported: the CLI can send a message's content again with later blocks.
+        private readonly HashSet<string> _fallbackMessageIds = new HashSet<string>();
         private string _currentStreamMessageId;
         private TokenUsage _lastMainUsage;
         private string _model;
@@ -185,6 +187,12 @@ namespace ClaudeVS.Core.Cli
                                 // A subagent's own tool calls are nested under its Agent call.
                                 Text = (isSub ? SubagentToolPrefix : "") + DescribeTool(ToolNameOf(block), block["input"] as JObject),
                             });
+                            break;
+                        case "fallback":
+                            // 2.1.333: one model declined and another answers ({from: {model}, to: {model}, trigger})
+                            string from = (string)(block["from"] as JObject)?["model"], to = (string)(block["to"] as JObject)?["model"];
+                            if (!isSub && !string.IsNullOrEmpty(from) && !string.IsNullOrEmpty(to) && _fallbackMessageIds.Add(msgId ?? from + ">" + to + "#" + _fallbackMessageIds.Count))
+                                events.Add(new ClaudeEvent { Kind = ClaudeEventKind.ModelFallback, Model = to, Text = from, Payload = block });
                             break;
                     }
                 }

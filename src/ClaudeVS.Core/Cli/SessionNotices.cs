@@ -556,6 +556,21 @@ namespace ClaudeVS.Core.Cli
                 + (config ? " Its own settings (~/.claude.json) weren't saved either." : "");
         }
 
+        /// <summary>
+        /// A note under a turn that another model answered (2.1.333's <c>fallback</c> block, as VS Code's note):
+        /// "Answered by Sonnet 5.5: Opus 5.5 declined this request." The refusal's category, when the block gives a short
+        /// one, in brackets. Null without both models.
+        /// </summary>
+        public static string ModelFallback(string from, string to, JObject block = null)
+        {
+            if (string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to)) return null;
+            var trigger = block?["trigger"] as JObject;
+            string category = (string)trigger?["type"] == "refusal" ? (string)trigger["category"] : null;
+            bool shortWord = !string.IsNullOrWhiteSpace(category) && category.Length <= 64 && category.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' || c == ' ');
+            return $"Answered by {Chat.ConversationExport.ModelName(to)}: {Chat.ConversationExport.ModelName(from)} declined this request"
+                + (shortWord ? $" ({category.Replace('_', ' ')})" : "") + ".";
+        }
+
         private static string Names(System.Collections.Generic.List<string> names) => string.Join(", ", names.Select(n => "“" + n + "”"));
     }
 }
