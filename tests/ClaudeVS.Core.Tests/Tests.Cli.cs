@@ -762,6 +762,13 @@ namespace ClaudeVS.Core.Tests
 
             Eq("(No output)", ToolCallView.Summarize("Bash", "Shell cwd was reset to C:\\repo", false).Lines.Single(), "no data: as before, without the note");
             Eq("hi", ToolCallView.Summarize("Bash", "hi\nShell cwd was reset to C:\\repo", false).Lines.Single(), "the note is dropped after real output");
+
+            // Phase 117: nor in the row's Output and what its Copy takes
+            Eq("a\r\n\u001b[32mb\u001b[0m", ToolCallView.OutputText("a\r\n\u001b[32mb\u001b[0m\r\nShell cwd was reset to C:\\repo"), "CRLF and codes kept, the note gone");
+            Eq("a\nb", ToolCallView.OutputText("a\nShell cwd was reset to C:\\repo\nb\n"), "wherever it is");
+            Eq("", ToolCallView.OutputText(result.ResultText), "only the note: nothing");
+            Eq("  Shell cwd was reset to x is output", ToolCallView.OutputText("  Shell cwd was reset to x is output"), "only at a line's start");
+            Eq(null, ToolCallView.OutputText(null), "nothing");
         }
 
         private static void Test_AlwaysAllow_NotSaved()

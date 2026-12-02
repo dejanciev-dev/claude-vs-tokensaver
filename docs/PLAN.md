@@ -3394,7 +3394,12 @@ check what is on screen, not only what was parsed.
 - [ ] **Tool rows.** A turn that runs `dotnet test` with one failing test, `git status`, `git commit` and a long `dir`:
       each row's summary line reads as Phases 104–111 give it ("✗ 1 failed · … passed" with the test named, "1 modified",
       "Committed …"). The output folds and opens, and its **Copy** copies the output without the "Shell cwd was reset"
-      line
+      line. Step `tools` written (2026-12-02): a test project of one passing and one failing xunit test is made in the
+      sample (from the NuGet cache), Calculator.cs changed, and one Haiku turn runs `cd SampleTests && dotnet test`,
+      `git status`, `git commit -am` and a 300-line `seq` loop, each allowed as it asks; afterwards the sample is reset
+      to its commit. Writing it found that *Output* and its **Copy** kept the "Shell cwd was reset to …" line (only the
+      ⎿ line dropped it): `ToolCallView.OutputText` drops it there too (`Test_ToolData_NoOutput_RealCli_2_1_319`). Not
+      yet run in VS
 - [ ] **Find, export and your prompts.** `Ctrl+F` in the chat finds a word in an answer and in a tool row and says
       "1 of N". `/` → *Export conversation…* as a web page writes a file holding the cost line and the folded output.
       `Ctrl+Up` with text typed brings back only the prompts with it, and *Go to prompt* scrolls to the one picked. The

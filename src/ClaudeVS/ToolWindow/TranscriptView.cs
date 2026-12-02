@@ -959,7 +959,8 @@ namespace ClaudeVS.ToolWindow
         {
             // A command's terminal escape codes (Phase 104): text, not "[32m"; Output draws their colors
             // A progress bar's \r redraws as their last state
-            string raw = Core.Cli.TerminalText.Collapse(resultText);
+            // Output and its Copy without Claude Code's "Shell cwd was reset to …" line (Phase 117)
+            string raw = Core.Cli.TerminalText.Collapse(Core.Cli.ToolCallView.OutputText(resultText));
             resultText = Core.Cli.TerminalText.Strip(raw);
             // A Read that stops before the end asks the file whether it ends in a newline (Phase 74). Not on the UI thread:
             // from the cache, else Claude Code's count now and the file's once a background check answers (Phase 76).
