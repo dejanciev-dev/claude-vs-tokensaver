@@ -1068,6 +1068,24 @@ namespace ClaudeVS.Core.Tests
                 Eq("Tool", SessionTranscript.Read(unnamedFile).Items.Single(i => i.Kind == TranscriptItemKind.Tool).ToolName, "on resume too");
             }
             finally { File.Delete(unnamedFile); }
+            // 2.1.334: a tool call whose input isn't an object (it failed every later request before): a row with its name
+            foreach (string input in new[] { "\"rm -rf obj\"", "[1,2]", "null", "42" })
+            {
+                var odd = new ClaudeStreamParser().Parse("{\"type\":\"assistant\",\"message\":{\"id\":\"m\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_o\",\"name\":\"Bash\",\"input\":" + input + "}]}}").Single();
+                Eq("Bash", odd.ToolName, "input " + input);
+                Eq(null, odd.ToolInput, "input " + input + " isn't taken as an object");
+                Eq("Bash", ToolCallView.Title(odd.ToolName, odd.ToolInput).Name, "its row, input " + input);
+                True(!string.IsNullOrEmpty(odd.Text), "its activity text, input " + input);
+                var ask = new ClaudeStreamParser().Parse("{\"type\":\"control_request\",\"request_id\":\"r\",\"request\":{\"subtype\":\"can_use_tool\",\"tool_name\":\"Bash\",\"input\":" + input + ",\"tool_use_id\":\"toolu_o\"}}").Single();
+                Eq(null, ask.ToolInput, "its permission request, input " + input);
+            }
+            // 2.1.333: keep_alive lines ("receivers must ignore it"), with a startup_mark for the SDK's prewarm too
+            Eq(0, new ClaudeStreamParser().Parse("{\"type\":\"keep_alive\"}").Count, "keep_alive");
+            Eq(0, new ClaudeStreamParser().Parse("{\"type\":\"keep_alive\",\"startup_mark\":\"cli_ready\"}").Count, "keep_alive with a startup mark");
+            // 2.1.334 takes "uuid": null as no uuid; the extension leaves it out instead
+            foreach (string id in new[] { null, "" })
+                Eq(null, JObject.Parse(ClaudeSession.BuildUserMessage("hi", id))["uuid"], "no uuid for " + (id ?? "null"));
+            Eq("u-1", (string)JObject.Parse(ClaudeSession.BuildUserMessage("hi", "u-1"))["uuid"], "a uuid");
             // 2.1.332: a Web Fetch the site refused, or a redirect not followed, comes without is_error; the status says it
             var fetchParser = new ClaudeStreamParser();
             var fetches = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.332-webfetch-status.jsonl"))
