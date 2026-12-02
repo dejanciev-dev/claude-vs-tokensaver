@@ -29,6 +29,9 @@ All notable changes to this project are listed here. The format follows
 - **Colors written with colons in command output:** a tool row's *Output* showed `ESC[38:2::255:0:0m` (true color
   with the color space left empty, as some tools write it) in green instead of red, and took an underline's color
   (`58;2;…`) for a reset. Each part of a color code is now read as its own group, as Claude Code 2.1.334 does.
+- **A list item that starts with a heading, a quote or a list:** `- [ ] # Title`, `- [x] > quoted` and `- [ ] - step`
+  kept their box but showed `#`, `>` and `-` as written. The heading is drawn bold, the quote in italics and the
+  inner item with its bullet, as Claude Code 2.1.334 fixed for its own task lists; screen readers hear no marks.
 - **Options through DTE:** `DTE.Properties["Claude Code", "General"]` (scripts, macros, other extensions) failed with
   "Specified cast is not valid"; the options page can be read and set that way now.
 - **Switching theme with the chat open:** rows already in the conversation kept the old theme's colors (light-blue
