@@ -200,6 +200,13 @@ namespace ClaudeVS.Core.Cli
         /// <see cref="SessionNotices.WritesLost"/>.
         /// </summary>
         WritesLost,
+        /// <summary>
+        /// One model declined the request and another answers it (2.1.333: a <c>fallback</c> content block in the
+        /// assistant message, <c>{from: {model}, to: {model}, trigger: {type: "refusal", category}}</c>).
+        /// <see cref="ClaudeEvent.Model"/> is the model that answers, <see cref="ClaudeEvent.Text"/> the one that
+        /// declined, <see cref="ClaudeEvent.Payload"/> the block; see <see cref="SessionNotices.ModelFallback"/>.
+        /// </summary>
+        ModelFallback,
     }
 
     /// <summary>The phase of the main agent's current response (<see cref="ClaudeEventKind.Activity"/>).</summary>

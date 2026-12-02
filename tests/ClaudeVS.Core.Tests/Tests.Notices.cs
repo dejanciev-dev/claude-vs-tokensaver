@@ -310,6 +310,32 @@ namespace ClaudeVS.Core.Tests
             Eq(null, SessionNotices.WritesLost(Lost("\"error_code\":\"ENOSPC\",\"lost\":[\"something_new\"]")), "nothing it knows");
         }
 
+        private static void Test_SessionNotices_ModelFallback()
+        {
+            // Built on 2.1.333's fallback block, as its stream reducer and checks read it (not captured: needs a refusal)
+            const string Block = "{\"type\":\"fallback\",\"from\":{\"model\":\"claude-opus-5-5\"},\"to\":{\"model\":\"claude-sonnet-5-5\"},\"trigger\":{\"type\":\"refusal\",\"category\":\"cyber\"}}";
+            string Message(string id, string blocks) =>
+                "{\"type\":\"assistant\",\"message\":{\"id\":\"" + id + "\",\"model\":\"claude-sonnet-5-5\",\"role\":\"assistant\",\"content\":[" + blocks + "]},\"parent_tool_use_id\":null,\"session_id\":\"s\"}";
+            var parser = new ClaudeStreamParser();
+            var evs = parser.Parse(Message("m1", Block + ",{\"type\":\"text\",\"text\":\"Here it is.\"}"));
+            var fb = evs.Single(e => e.Kind == ClaudeEventKind.ModelFallback);
+            Eq("claude-sonnet-5-5", fb.Model, "answers");
+            Eq("claude-opus-5-5", fb.Text, "declined");
+            True(evs.Any(e => e.Kind == ClaudeEventKind.AssistantText && e.Text == "Here it is."), "the answer is still drawn");
+            Eq(0, parser.Parse(Message("m1", Block)).Count(e => e.Kind == ClaudeEventKind.ModelFallback), "the same message again: said once");
+            Eq(1, parser.Parse(Message("m2", Block)).Count(e => e.Kind == ClaudeEventKind.ModelFallback), "the next turn's: said again");
+            Eq(0, new ClaudeStreamParser().Parse(Message("m3", Block).Replace("\"parent_tool_use_id\":null", "\"parent_tool_use_id\":\"t1\"")).Count(e => e.Kind == ClaudeEventKind.ModelFallback), "a subagent's");
+            Eq(0, new ClaudeStreamParser().Parse(Message("m4", "{\"type\":\"fallback\",\"to\":{\"model\":\"claude-sonnet-5-5\"}}")).Count(e => e.Kind == ClaudeEventKind.ModelFallback), "no from");
+
+            Eq("Answered by Sonnet 5.5: Opus 5.5 declined this request (cyber).", SessionNotices.ModelFallback(fb.Text, fb.Model, fb.Payload), "worded");
+            Eq("Answered by Sonnet 5.5: Opus 5.5 declined this request.", SessionNotices.ModelFallback("claude-opus-5-5", "claude-sonnet-5-5"), "no trigger");
+            Eq("Answered by Sonnet 5.5: Opus 5.5 declined this request.", SessionNotices.ModelFallback("claude-opus-5-5", "claude-sonnet-5-5",
+                JObject.Parse("{\"trigger\":{\"type\":\"refusal\",\"category\":\"<b>odd</b>\"}}")), "a category that isn't a word");
+            Eq("Answered by Sonnet 5.5: my-model declined this request (bio safety).", SessionNotices.ModelFallback("my-model", "claude-sonnet-5-5",
+                JObject.Parse("{\"trigger\":{\"type\":\"refusal\",\"category\":\"bio_safety\"}}")), "an unknown model as it is");
+            Eq(null, SessionNotices.ModelFallback(null, "claude-sonnet-5-5"), "no from");
+        }
+
         private static void Test_SessionNotices_McpServers()
         {
             // The real 2.1.319 list: one connector still connecting, one not signed in.

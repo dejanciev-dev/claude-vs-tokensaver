@@ -148,6 +148,16 @@ namespace ClaudeVS.ToolWindow
                         _rateLimits = RateLimitInfo.Parse(ev.Payload);
                         UpdateLimitBanner();
                         break;
+                    case ClaudeEventKind.ModelFallback: // 2.1.333: another model answers; said at each turn it happens
+                        {
+                            string note = SessionNotices.ModelFallback(ev.Text, ev.Model, ev.Payload as Newtonsoft.Json.Linq.JObject);
+                            if (note == null) break;
+                            ClaudeOutputPane.WriteLine(note);
+                            FlushText();
+                            Append("\n  ℹ " + note + "\n");
+                            Announce(note);
+                        }
+                        break;
                     case ClaudeEventKind.WritesLost: // 2.1.332: part of the session couldn't be saved (said once per conversation)
                         FlushText();
                         Notice(SessionNotices.WritesLost(ev.Payload), important: true);
