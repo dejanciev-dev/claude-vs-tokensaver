@@ -3401,9 +3401,55 @@ check what is on screen, not only what was parsed.
       keyboard question card (↑ ↓, Enter) and `Esc` stopping a turn are checked the same way. Failures fixed in this item
       or split into their own commit
 
-## Phase 118 — What's left by hand, screenshots, and release 0.19.0
+## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
-Planned on 2026-11-30, after Phase 117, on the same branch; the last of four. With Phases 115–117 the UI test does
+Planned on 2026-12-02 with 2.1.334 installed, before Phase 117's UI tests go on; the release phase after it ships
+it. Both sections read for what the extension sends or reads, the `[VSCode]` entries too; mods, Code Mode,
+self-hosted runner, gateway, terminal, voice, Vim, `/plugin`, `/design-sync`, cloud, Remote Control, Claude Tag and
+Code Review entries are left out.
+
+- [ ] **A fallback model's answer.** VS Code 2.1.333 "added a note in the conversation when a fallback model
+      answers". In the CLI's stream an assistant message can hold a `fallback` content block, `{type: "fallback",
+      from: {model}, to: {model}, trigger}` (a refusal on one model handed to another; the message's model becomes
+      `to.model`). The extension drops content blocks it doesn't know, so the answer shows with no word of it. A note
+      under the turn: *Answered by Sonnet 5.5: Opus 5.5 declined this request*; the footer names the model that
+      answered. Test from a line built on the shape (not probed: needs a refusal)
+- [ ] **New lines and shapes in the stream.** 2.1.333 writes `keep_alive` lines to stream-json ("receivers must
+      ignore it"; some carry a `startup_mark`), and 2.1.334 fixes a session failing after a tool call whose input
+      isn't an object, and takes a user message whose `uuid` is null as one without. Check that a `keep_alive` line
+      draws nothing and isn't reported as unknown, that a `tool_use` with a string, array or null `input` draws a row
+      with its name, and that the extension never sends `"uuid": null`. Tests in `Test_ToolData_Shapes` and the parser's
+      tests
+- [ ] **Colors written with colons.** 2.1.334 fixes "colors being lost in command output (some 256-color and true
+      colors, or any sent with underline) and, for colors written with colons". `TerminalText` splits SGR parameters at
+      `;` and `:` alike, so `38:2::255:0:0` (the color-space slot left empty, as ITU T.416 writes it) reads as green,
+      and `4:3` (curly underline) as two codes. Parse each `;` group with its own `:` sub-parameters; the empty
+      color-space slot skipped; `58` (underline color) ignored. Tests in the terminal text tests
+- [ ] **Task boxes before a heading, a quote, a list or code.** 2.1.334 fixes "missing checkboxes on task list items
+      that start with a heading, quote, list or code block". Check `- [ ] # Title`, `- [x] > quoted`, ``- [ ] `Foo()` ``
+      and `- [ ] - nested` in `MarkdownParser`: each keeps its ☐ or ☑, and what follows is drawn as it would be after a
+      bullet. Tests in the Markdown tests
+- [ ] **Verify with 2.1.334 and raise `CliVersion.Tested`.** All live tests with 2.1.334; README, the Marketplace
+      overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time
+
+Checked, nothing to change:
+- `--allowedTools` given as several values stops the launch (2.1.333): the extension passes one comma-joined value
+- Auto-compact near 400K on most 1M models (2.1.334): the meter's warning and the context popup take
+  `autoCompactThreshold` from `get_context_usage`, so they follow it
+- `longPrompt` pricing for Haiku 5.5 in `modelPricing` (2.1.334): the extension already prices Haiku's long-context tier
+  (5× over 100k) and doesn't read `modelPricing`
+- Failed tests piped through `head` or `tail` showing as passed (VS Code): tool-row summaries read the output's
+  summary line, not the exit code; `| tail` keeps VSTest's `Failed!` line, and `| head` leaves no summary, never a pass
+- Windows paths losing the backslash before `.claude` or `__tests__` (VS Code): the Markdown parser takes no backslash
+  escapes, so `C:\repo\.claude` stays as written
+- A false "Prompt is too long" after an output-limit stop, thinking resent on models that can't turn it off,
+  `CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE` for gateways that rewrite errors, decompression errors behind proxies:
+  fixed in Claude Code; the extension's hints still match the errors that remain
+
+## Phase 119 — What's left by hand, screenshots, and release 0.19.0
+
+Planned on 2026-11-30, after Phase 117, on the same branch; the last of four (numbered 118 then; Phase 118 was taken
+by the CLI on 2026-12-02, and this release ships it). With Phases 115–117 the UI test does
 much of MANUAL-CHECKS.md; the rest stays a checklist, but a shorter one. The screenshots README and the Marketplace
 have waited for since Phase 5 can come from the same run.
 
