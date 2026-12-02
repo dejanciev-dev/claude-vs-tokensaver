@@ -548,6 +548,18 @@ namespace ClaudeVS.Core.Cli
             (output ?? Enumerable.Empty<string>()).Where(l => ErrorLine.IsMatch(l)).Distinct().ToList();
 
         private const string CwdResetNote = "Shell cwd was reset to ";
+        private static readonly System.Text.RegularExpressions.Regex CwdResetLine = new System.Text.RegularExpressions.Regex(
+            @"^Shell cwd was reset to [^\r\n]*(?:\r?\n|$)", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>
+        /// A command's result as the row's <c>Output</c> shows and copies it (Phase 117): without Claude Code's
+        /// "Shell cwd was reset to …" line, which isn't the command's output. Codes and line breaks as they came.
+        /// </summary>
+        public static string OutputText(string resultText)
+        {
+            if (string.IsNullOrEmpty(resultText) || resultText.IndexOf(CwdResetNote, StringComparison.Ordinal) < 0) return resultText;
+            return CwdResetLine.Replace(resultText, "").TrimEnd('\r', '\n');
+        }
 
         private static List<string> SplitOutput(string text)
         {
