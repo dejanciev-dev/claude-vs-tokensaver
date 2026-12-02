@@ -144,6 +144,26 @@ namespace ClaudeVS.Core.Markdown
         private static readonly Regex Underline = new Regex(@"^ {0,3}(={3,}|-{3,})\s*$", RegexOptions.Compiled);
         private static readonly Regex AlertRx = new Regex(@"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex TaskBox = new Regex(@"^\[([ xX])\](?:\s+|$)", RegexOptions.Compiled);
+        private static readonly Regex ItemHeading = new Regex(@"^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$", RegexOptions.Compiled);
+        private static readonly Regex ItemQuote = new Regex(@"^>\s?(.*)$", RegexOptions.Compiled);
+        private static readonly Regex ItemBullet = new Regex(@"^[-*+]\s+(.*)$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// A list item's text, which may start with a block of its own (as 2.1.334's fix for task boxes missing before
+        /// one): "- [ ] # Title" a heading, drawn bold; "- [x] > quoted" a quote, drawn in italics without its ">";
+        /// "- [ ] - nested" a list inside, drawn with its bullet. Code in backticks is inline already.
+        /// </summary>
+        private static IEnumerable<MdInline> ItemInlines(string content, bool openEnd)
+        {
+            Match m;
+            if ((m = ItemHeading.Match(content)).Success)
+                return new[] { new MdInline { Kind = MdInlineKind.Bold, Text = m.Groups[2].Value, Children = ParseInlines(m.Groups[2].Value, openEnd) } };
+            if ((m = ItemQuote.Match(content)).Success && m.Groups[1].Value.Trim().Length > 0)
+                return new[] { new MdInline { Kind = MdInlineKind.Italic, Text = m.Groups[1].Value, Children = ParseInlines(m.Groups[1].Value, openEnd) } };
+            if ((m = ItemBullet.Match(content)).Success)
+                return new[] { new MdInline { Kind = MdInlineKind.Text, Text = "• " } }.Concat(ParseInlines(m.Groups[1].Value, openEnd));
+            return ParseInlines(content, openEnd);
+        }
 
         /// <summary>
         /// Parses <paramref name="markdown"/> into blocks. <paramref name="streaming"/>: the text is an answer still
@@ -284,7 +304,7 @@ namespace ClaudeVS.Core.Markdown
                         b.Task = box.Groups[1].Value != " ";
                         content = content.Substring(box.Length);
                     }
-                    b.Inlines.AddRange(ParseInlines(content, Open(i)));
+                    b.Inlines.AddRange(ItemInlines(content, Open(i)));
                     blocks.Add(b);
                     continue;
                 }

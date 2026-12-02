@@ -23,6 +23,8 @@ namespace ClaudeVS.Core.Chat
         // Phase 99: what Phases 96-98 draw, said as words
         private static readonly Regex Image = new Regex(@"!\[([^\]]*)\]\([^)]*\)");
         private static readonly Regex Task = new Regex(@"^[ \t]*\[([ xX])\][ \t]+", RegexOptions.Multiline);
+        // A task that starts with a heading, a quote or a list (2.1.334): "done: # Title" reads "done: Title"
+        private static readonly Regex AfterTask = new Regex(@"^((?:to do|done): )(?:#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+)", RegexOptions.Multiline);
         private static readonly Regex Alert = new Regex(@"^[ \t]*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*", RegexOptions.Multiline | RegexOptions.IgnoreCase);
         private static readonly Regex Break = new Regex(@"<br\s*/?>", RegexOptions.IgnoreCase);
         // Phase 107: the inline tags answers draw, and <details>/<summary>
@@ -45,6 +47,7 @@ namespace ClaudeVS.Core.Chat
             s = Heading.Replace(s, "");
             s = ListMarker.Replace(s, "");
             s = Task.Replace(s, m => m.Groups[1].Value == " " ? "to do: " : "done: ");
+            s = AfterTask.Replace(s, "$1");
             s = Quote.Replace(s, "");
             s = Alert.Replace(s, m => char.ToUpperInvariant(m.Groups[1].Value[0]) + m.Groups[1].Value.Substring(1).ToLowerInvariant() + ": ");
             s = Break.Replace(s, " ");

@@ -500,6 +500,20 @@ namespace ClaudeVS.Core.Tests
             Eq(0, b[6].Inlines.Count, "a box with nothing after it yet");
             True(!b[0].SameAs(ClaudeVS.Core.Markdown.MarkdownParser.Parse("- [x] add tests")[0]), "ticked is a change");
             Eq("Paragraph", ClaudeVS.Core.Markdown.MarkdownParser.Parse("[x] alone")[0].Kind.ToString(), "only in a list");
+
+            // 2.1.334's "missing checkboxes on task list items that start with a heading, quote, list or code block":
+            // the box stays, and what follows is drawn without its markers
+            var starts = ClaudeVS.Core.Markdown.MarkdownParser.Parse("- [ ] # Title **now** #\n- [x] > quoted\n- [ ] `Foo()` first\n- [ ] - nested\n- ## plain bullet\n- [ ] #hashtag\n- [ ] >");
+            Eq("☐ |☑ |☐ |☐ |• |☐ |☐ ", string.Join("|", starts.Select(x => x.Marker)), "each keeps its box");
+            Eq("Bold:Title **now**", string.Join(",", starts[0].Inlines), "a heading, bold, its closing #s gone");
+            Eq("Text:Title ,Bold:now", string.Join(",", starts[0].Inlines[0].Children), "…with its inlines");
+            Eq("Italic:quoted", string.Join(",", starts[1].Inlines), "a quote, in italics without >");
+            Eq("Code:Foo(),Text: first", string.Join(",", starts[2].Inlines), "code");
+            Eq("Text:• ,Text:nested", string.Join(",", starts[3].Inlines), "a list inside, with its bullet");
+            Eq("Bold:plain bullet", string.Join(",", starts[4].Inlines), "after a bullet too");
+            Eq("Text:#hashtag", string.Join(",", starts[5].Inlines), "no space: not a heading");
+            Eq("Text:>", string.Join(",", starts[6].Inlines), "a > alone stays");
+            Eq("done: Title now", ScreenReaderText.Plain("- [x] # Title **now**"), "read out without markers");
         }
 
         private static void Test_Markdown_BareLinks()

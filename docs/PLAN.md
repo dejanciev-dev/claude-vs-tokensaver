@@ -3434,10 +3434,13 @@ Code Review entries are left out.
       color-space slot skipped; `58` (underline color) ignored. Tests in the terminal text tests. `ApplySgr` reads `;`
       groups, a group with `:` as one code and its sub-parameters (RGB with or without the color-space slot, 256-color);
       `58` is skipped in both forms (in the `;` form its last `0` had been read as a reset). `Test_TerminalText_Spans`
-- [ ] **Task boxes before a heading, a quote, a list or code.** 2.1.334 fixes "missing checkboxes on task list items
+- [x] **Task boxes before a heading, a quote, a list or code.** 2.1.334 fixes "missing checkboxes on task list items
       that start with a heading, quote, list or code block". Check `- [ ] # Title`, `- [x] > quoted`, ``- [ ] `Foo()` ``
       and `- [ ] - nested` in `MarkdownParser`: each keeps its ☐ or ☑, and what follows is drawn as it would be after a
-      bullet. Tests in the Markdown tests
+      bullet. Tests in the Markdown tests. The boxes were kept, but an item's text is inline only, so `#`, `>` and `-`
+      showed as written. `MarkdownParser.ItemInlines`: a heading bold (its closing `#`s dropped), a quote in italics, an
+      inner item with "• "; any list item, not only tasks. `ScreenReaderText` drops the same marks after "done:" and "to
+      do:". Tests in `Test_Markdown_TaskLists`
 - [ ] **Verify with 2.1.334 and raise `CliVersion.Tested`.** All live tests with 2.1.334; README, the Marketplace
       overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time
 
