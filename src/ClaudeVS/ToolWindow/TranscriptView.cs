@@ -1159,36 +1159,18 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>
-        /// A piece of output: rich text when it has terminal codes (Phase 104) or names files (Phase 105), a plain
-        /// text box otherwise.
+        /// A piece of output, as rich text: its terminal colors (Phase 104) and the files it names as links (Phase 105).
         /// </summary>
         private FrameworkElement OutputBox(string raw)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             var spans = Core.Cli.TerminalText.Spans(raw.TrimEnd());
             string clean = string.Concat(spans.Select(s => s.Text));
-            var links = OutputLinks(clean);
-            if (links.Count > 0 || Core.Cli.TerminalText.HasCodes(raw))
-            {
-                var rich = RichOutput(spans, links);
-                ForwardMouseWheel(rich);
-                return rich;
-            }
-            var output = new TextBox
-            {
-                Text = raw.TrimEnd(),
-                IsReadOnly = true,
-                FontFamily = Mono,
-                FontSize = 11,
-                BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent,
-                TextWrapping = TextWrapping.Wrap,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, // the whole output; the chat scrolls, not this box
-                Margin = new Thickness(16, 2, 0, 4),
-            };
-            output.SetResourceReference(Control.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
-            ForwardMouseWheel(output);
-            return output;
+            // Rich text also without codes or links (Phase 117): Find in Chat searches rich text boxes only, and a plain
+            // text box left an open row's output out of it
+            var rich = RichOutput(spans, OutputLinks(clean));
+            ForwardMouseWheel(rich);
+            return rich;
         }
 
         /// <summary>
@@ -2200,6 +2182,9 @@ namespace ClaudeVS.ToolWindow
                             : new Span { BaselineAlignment = i.Kind == MdInlineKind.Sup ? BaselineAlignment.Superscript : BaselineAlignment.Subscript, FontSize = 10 };
                         if (i.Children != null) AddInlines(span.Inlines, i.Children);
                         else span.Inlines.Add(new Run(i.Text));
+                        // On each run too (Phase 117): a span's decoration is drawn on what it holds, but UI Automation
+                        // reads it from the run, so screen readers didn't hear a struck word as struck
+                        if (span.TextDecorations != null && span.TextDecorations.Count > 0) Decorate(span, span.TextDecorations);
                         target.Add(span);
                         break;
                     }
@@ -2335,6 +2320,21 @@ namespace ClaudeVS.ToolWindow
             int k = 0;
             foreach (var b in _doc.Blocks) { if (b == d) return k; k++; }
             return _doc.Blocks.Count;
+        }
+
+        /// <summary>The runs inside <paramref name="span"/> (in links and other spans too) get <paramref name="decorations"/> added.</summary>
+        private static void Decorate(Span span, TextDecorationCollection decorations)
+        {
+            foreach (var inline in span.Inlines)
+            {
+                if (inline is Run run)
+                {
+                    var all = run.TextDecorations == null ? new TextDecorationCollection() : run.TextDecorations.Clone();
+                    foreach (var d in decorations) if (!all.Contains(d)) all.Add(d);
+                    run.TextDecorations = all;
+                }
+                else if (inline is Span inner) Decorate(inner, decorations);
+            }
         }
 
         private Inline MakeLink(MdInline i, Brush color)

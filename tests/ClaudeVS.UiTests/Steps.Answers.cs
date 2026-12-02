@@ -103,8 +103,14 @@ namespace ClaudeVS.UiTests
                 "the table is a table to UI Automation (3 rows, 2 columns)",
                 table == null ? $"no new Table element ({tables.Count} in the conversation)" : $"{grid?.Current.RowCount} rows, {grid?.Current.ColumnCount} columns");
             if (grid != null && grid.Current.RowCount >= 3)
-                report.Check(Ui.Text(grid.GetItem(2, 0)).Contains("Calculator.cs") || Ui.Names(grid.GetItem(2, 0)).Contains("Calculator.cs"),
-                    "…its third row's first cell holds Calculator.cs");
+            {
+                // A cell has no name; its text is the document's, read as the range the cell covers
+                var cell = grid.GetItem(2, 0);
+                string cellText;
+                try { cellText = text.RangeFromChild(cell).GetText(-1); }
+                catch (Exception ex) { cellText = "(" + ex.Message + ") " + Ui.Names(cell); }
+                report.Check(cellText.Contains("Calculator.cs"), "…its third row's first cell holds Calculator.cs", cellText);
+            }
 
             // The code block: its header, Copy and Insert.
             report.Check(Buttons(conversation, "Copy") > copyBefore && Buttons(conversation, "Insert") > insertBefore,

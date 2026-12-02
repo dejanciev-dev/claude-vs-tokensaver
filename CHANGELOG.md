@@ -36,6 +36,10 @@ All notable changes to this project are listed here. The format follows
 - **A list item that starts with a heading, a quote or a list:** `- [ ] # Title`, `- [x] > quoted` and `- [ ] - step`
   kept their box but showed `#`, `>` and `-` as written. The heading is drawn bold, the quote in italics and the
   inner item with its bullet, as Claude Code 2.1.334 fixed for its own task lists; screen readers hear no marks.
+- **Find in Chat and a command's plain output:** an open tool row's *Output* was searched only when it had colors or
+  file links; plain output (`echo`, most commands) was left out. All output is searched now.
+- **Struck and underlined words for screen readers:** they were drawn struck through or underlined, but UI
+  Automation (and so Narrator) didn't report it. It does now.
 - **A command's Output without Claude Code's note:** a tool row's *Output*, and what its **Copy** took, ended with
   "Shell cwd was reset to …", the line Claude Code adds after some commands; it is left out now, as the ⎿ line
   already left it out.
