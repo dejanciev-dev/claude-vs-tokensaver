@@ -21,6 +21,9 @@ All notable changes to this project are listed here. The format follows
   Stop. The chat's input box,
   send button, conversation, meter and Allow/Deny buttons have automation ids for it (screen readers don't read them).
   The whole run passes in Visual Studio 2026: 21 checks, about 75 s, $0.01.
+- **MANUAL-CHECKS.md says what the UI test does:** each row it checks names its step (31 rows and the themes, 10 rows
+  partly, with what is still looked at by hand), and the intro says to run `ui-smoke.ps1 -Ui` first and what the rows left
+  need. A wrong expectation fixed on the way: 5 selected lines go into the prompt as code, not as a reference.
 
 - **A remove link for attachments:** the line of chips under the input box (a selection, files, errors, images) ends
   with **remove**, so they can be taken off with the mouse too; Esc still does it from the box.
