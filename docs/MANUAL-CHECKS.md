@@ -1,8 +1,21 @@
 # Manual checks in Visual Studio
 
-What the tests can't cover: things to click and look at in the experimental instance. One sitting, top to
-bottom, takes about an hour. Tick the matching box in [PLAN.md](PLAN.md) as each one passes, and open an issue
-for what doesn't.
+What the offline and live tests can't cover: things to click and look at in Visual Studio. Tick the matching box in
+[PLAN.md](PLAN.md) as each one passes, and open an issue for what doesn't.
+
+**First, the UI test.** `pwsh tests/ui-smoke/ui-smoke.ps1 -Ui` installs the Release VSIX into a hive of its own,
+opens a sample solution in Visual Studio 2026 and works the chat through UI Automation, with Haiku (all ten steps: about 10
+minutes, plus 2–3 for the build and Visual Studio's start, and a few cents; `-Steps window,conversation` for a quick
+one). Visual Studio comes to the front while it
+runs: leave the mouse and keyboard alone. [CONTRIBUTING](../CONTRIBUTING.md) says what each step does. Rows marked
+**UI test `step`** are that step's checks; **…, partly** rows end with what is still looked at by hand.
+
+**Then the rows left.** Most of them set an option or need some turns logged first: the spend warnings and limits,
+the savings report and the usage CSV, tips, suggested prompts, Claude Code's settings, restart in place (§5–30). Others
+need something the test can't set up: a nearly full disk, a proxy or gateway, a custom endpoint, Bedrock, Task
+Manager or Process Monitor, Narrator, pasting into Excel or Word, keystrokes (the test sends none, as they would go
+to whatever window has the focus), or Visual Studio 2022. A sitting for all of them takes about an hour; after a
+change, the sections for what changed are enough.
 
 **Before you start:** `ClaudeVS` → **Set as Startup Project** → **F5**. That opens the experimental instance
 (`/rootsuffix Exp`). Open any solution there. Use a small one you don't mind Claude editing, and put it under
@@ -14,29 +27,29 @@ Tip: set the model to **Haiku** while checking, so the prompts cost cents.
 
 | Do | Expect |
 |---|---|
-| **View → Other Windows → Claude Code** | The chat window opens |
-| **Tools → Options → Claude Code** | The settings page, with the categories Chat, CLI, Token saving, Cost limits, Pricing… |
-| **Tools → Claude Code** | The submenu, with *New Chat Window* and *Show Savings Report* among its commands |
+| **UI test `window`** · **View → Other Windows → Claude Code** | The chat window opens |
+| **UI test `window`** · **Tools → Options → Claude Code** | The settings page, with the categories Chat, CLI, Token saving, Cost limits, Pricing… |
+| **UI test `window`** · **Tools → Claude Code** | The submenu, with *New Chat Window* and *Show Savings Report* among its commands |
 
 ## 2. A first conversation (Phase 1.3)
 
 | Do | Expect |
 |---|---|
-| Send `hello` | The answer streams in, then the line under it: `✓ 1.2s · 12.4k tok · $0.004 · claude-haiku-…` |
-| Look at the meter under the input box | The context %, session tokens, cost and cache % update after the answer |
-| Ask: *add a comment at the top of Program.cs* | An `● Update(…)` row with red/green lines and a **Diff** button |
-| Ask Claude to run `dir` | An Allow/Deny bar for the shell command |
-| Ask for a long answer (*explain every file here*), then click **Stop** | It stops. The next prompt still gets an answer (the CLI resumes the session) |
-| **Tools → Options → Claude Code → Diagnostics → Log raw CLI traffic** on | **Output → Claude Code** shows the raw lines of the next prompt (turn it off again: it's large) |
+| **UI test `conversation`** · Send `hello` | The answer streams in, then the line under it: `✓ 1.2s · 12.4k tok · $0.004 · claude-haiku-…` |
+| **UI test `conversation`** · Look at the meter under the input box | The context %, session tokens, cost and cache % update after the answer |
+| **UI test `conversation`** · Ask: *add a comment at the top of Program.cs* | An `● Update(…)` row with red/green lines and a **Diff** button |
+| **UI test `conversation`** · Ask Claude to run `dir` | An Allow/Deny bar for the shell command |
+| **UI test `conversation`** · Ask for a long answer (*explain every file here*), then click **Stop** | It stops. The next prompt still gets an answer (the CLI resumes the session) |
+| **UI test `selection`** · **Tools → Options → Claude Code → Diagnostics → Log raw CLI traffic** on | **Output → Claude Code** shows the raw lines of the next prompt (turn it off again: it's large) |
 
 ## 3. Core features (Phase 2)
 
 | Do | Expect |
 |---|---|
-| Fill the context past the /compact threshold (or lower the threshold in Options), then click the **/compact** advice button | The conversation compacts. After the next turn the meter shows the smaller context |
-| Select 5 lines → **Ask Claude About Selection** | The prompt gets the file and line range as a reference |
-| The same with 500 lines, a whole file, and an unsaved file | Large selections go as a reference, not pasted. The unsaved file's current text is used |
-| **Install Token-Saving Settings and Hooks** on the solution | `.claude/settings.json` and the hook are written. Afterwards Claude can't read `bin/` or `obj/` |
+| **UI test `setup`** · Fill the context past the /compact threshold (or lower the threshold in Options), then click the **/compact** advice button | The conversation compacts. After the next turn the meter shows the smaller context |
+| **UI test `selection`** · Select 5 lines → **Ask Claude About Selection** | The prompt gets the 5 lines in a code block, with the file and line range |
+| **UI test `selection`** · The same with 500 lines, a whole file, and an unsaved file | Large selections go as a reference, not pasted. The unsaved file's current text is used |
+| **UI test `setup`** · **Install Token-Saving Settings and Hooks** on the solution | `.claude/settings.json` and the hook are written. Afterwards Claude can't read `bin/` or `obj/` |
 
 ## 4. Themes (Phase 3)
 
@@ -44,6 +57,11 @@ Switch **Tools → Theme** between Light, Dark and Blue, in VS 2022 and VS 2026 
 
 Expect: every text, button, row and diff stays readable in each theme, with no black-on-dark or white-on-light.
 Check the meter's colors, the agents panel, the menus and the permission bar.
+
+**UI test `themes`, partly:** in VS 2026 (which has no Blue, but Light, Dark and 11 tinted themes) it picks each theme
+live, with a diff, an agent row and the permission bar in the chat, and measures the contrast of every text from a
+screenshot (4.5:1, buttons 3:1). *By hand:* VS 2022's themes, the live agents panel while an agent runs, and the menus
+and popups (the palette, the model and effort pickers), which aren't open while it measures.
 
 ## 5. Subagents (Phases 22–26)
 
@@ -267,7 +285,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Attach a small file (**Attach Current File**) | After a moment the attachment line says `(reference, ~… tok if read)` |
 | Solution Explorer → right-click a project → **Add to Claude Code Chat** | The line says `(reference, N files, ~… tok if read)`; when 20k+ it is amber and its tooltip explains; `bin`/`obj` are not counted |
 | Right-click the solution of a large repository | The count ends at `5000+ files`, without freezing VS |
-| **Install Token-Saving Settings and Hooks**, **New chat**, `/` → **Check token-saving setup** | *Token-saving setup: all in effect …* |
+| **UI test `setup`** · **Install Token-Saving Settings and Hooks**, **New chat**, `/` → **Check token-saving setup** | *Token-saving setup: all in effect …* |
 | `.claude/settings.local.json` with `{"bashOutputMaxChars": 200000}`, **New chat**, the meter → context breakdown | Under *Tips*: *Token-saving setup: 1 part isn't in effect*; clicking it lists `bashOutputMaxChars: 200,000 (.claude/settings.local.json)`. The Output pane says so at start |
 | In `.claude/settings.json` change the hook's matcher to `Bash`, then check again | `quiet-build hook skips PowerShell`. Reinstall afterwards; it is fixed |
 | A folder without the setup, `/` → **Check token-saving setup** | *not installed in this folder* |
@@ -411,10 +429,10 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | With a custom endpoint whose model sends a tool call with no name (skip without one) | A row named *Tool* with its error (red); the chat goes on |
 | Empty the solution's `.claude/settings.json` (0 bytes), then **Tools → Claude Code → Install Token-Saving Settings and Hooks** | Setup writes its settings into it; no "not valid JSON" error |
 | Ask *Use WebFetch yourself on https://httpbin.org/status/404, then on https://httpbin.org/redirect-to?url=https%3A%2F%2Fexample.com* | The first Fetch row is red, *HTTP 404 Not Found*; the second says *Not followed: 302 Found → https://example.com/*. The same after resuming the session |
-| Ask *Reply with a Markdown link to line 3, column 5 of a .cs file in this solution, then the same file as `path:line` in backticks* | Both are links (tooltip: the file, line and column); clicking opens the file with the caret at line 3, column 5 (in backticks, at line 3) |
-| Move the caret in that file to line 20, then ask for a link to the file with no line and click it | The file comes to the front with the caret still at line 20, not line 1 |
-| Ask for a Markdown link to a folder of the solution, and to a file without an extension (a `Dockerfile` or `LICENSE`) | The folder opens in File Explorer; the file opens in VS |
-| Ask for a link to a file that doesn't exist, and for `int count` and `Foo(bar)` in backticks | Plain text and plain code: no links |
+| **UI test `code`** · Ask *Reply with a Markdown link to line 3, column 5 of a .cs file in this solution, then the same file as `path:line` in backticks* | Both are links (tooltip: the file, line and column); clicking opens the file with the caret at line 3, column 5 (in backticks, at line 3) |
+| **UI test `code`** · Move the caret in that file to line 20, then ask for a link to the file with no line and click it | The file comes to the front with the caret still at line 20, not line 1 |
+| **UI test `code`, partly** · Ask for a Markdown link to a folder of the solution, and to a file without an extension (a `Dockerfile` or `LICENSE`) | The folder opens in File Explorer; the file opens in VS. *By hand:* the folder link is checked to be a link, not clicked (it opens File Explorer); the file without an extension |
+| **UI test `code`** · Ask for a link to a file that doesn't exist, and for `int count` and `Foo(bar)` in backticks | Plain text and plain code: no links |
 | In `~/.claude/settings.json` set `"spinnerVerbs": { "mode": "replace", "verbs": ["Baking"] }`, start a New chat, send a prompt | The activity row says *Baking…* while Claude works; with `"mode": "append"` the chat's words come too; removed, only the chat's |
 | Attach several large files (or ask Claude to read big files whole) until a turn ends in *Prompt is too long* (costly: skip unless you have a long conversation at hand) | Under the error, one notice naming what takes the most room and what shrinks it (tool results, attached files, the conversation…), not just `/compact` |
 | Open a second chat (**Tools → Claude Code → New Chat Window**) docked as a tab behind the first; in it, in Default mode, ask for a Bash command, then switch to the first tab before the permission shows | An info bar in VS's main window: *Claude Code is waiting in “…”: it asks for permission to use Bash.* *Show* brings the second chat to the front and the bar goes; answering from that chat also removes it |
@@ -427,17 +445,17 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 
 | Do | Expect |
 |---|---|
-| Ask *Write a 2,000-word explanation of this solution, with headings, lists and code* and scroll up while it streams | The chat stays responsive and the answer grows smoothly, no flicker in the parts already written; a selection made in an earlier paragraph stays selected while the answer goes on |
-| Ask *Show a Markdown table of five files of this solution, their line counts right-aligned and a note centred* | A table: the header bold on a shaded row over a line, lines between columns, the counts right-aligned, the notes centred; inline code and bold in cells as in text. It is a table while its rows arrive, not lines of pipes |
+| **UI test `answers`, partly** · Ask *Write a 2,000-word explanation of this solution, with headings, lists and code* and scroll up while it streams | The chat stays responsive and the answer grows smoothly, no flicker in the parts already written; a selection made in an earlier paragraph stays selected while the answer goes on. *By hand:* no flicker, and a selection kept while it streams |
+| **UI test `answers`, partly** · Ask *Show a Markdown table of five files of this solution, their line counts right-aligned and a note centred* | A table: the header bold on a shaded row over a line, lines between columns, the counts right-aligned, the notes centred; inline code and bold in cells as in text. It is a table while its rows arrive, not lines of pipes. *By hand:* the alignment, the shaded header and the lines between columns; the rows while they arrive |
 | Ask *Write a sentence with **bold words** and `inline code` in it* and watch it stream (Haiku streams in large pieces: try Sonnet) | The bold and the code show as bold and code while they are written, never their `**` or backticks |
-| Ask *Write `2 ** 10`, a lone `\|`, and the line \| not \| a table* | After the answer ends, all three read as written: no bold, no table |
+| **UI test `answers`** · Ask *Write `2 ** 10`, a lone `\|`, and the line \| not \| a table* | After the answer ends, all three read as written: no bold, no table |
 
 ## 33. Markdown and code blocks (Phases 96–100)
 
 | Do | Expect |
 |---|---|
-| Ask *Write a sentence with ~~a struck word~~ in it, and a table with one struck cell* | The word and the cell are struck through, no tildes; while it streams too |
-| Ask *Write a Markdown task list of three steps, the first one done, one with a nested sub-task* | ☑ before the done step, ☐ before the others in place of the bullet, no brackets; the sub-task indented |
+| **UI test `answers`, partly** · Ask *Write a sentence with ~~a struck word~~ in it, and a table with one struck cell* | The word and the cell are struck through, no tildes; while it streams too. *By hand:* the struck cell, and while it streams |
+| **UI test `answers`** · Ask *Write a Markdown task list of three steps, the first one done, one with a nested sub-task* | ☑ before the done step, ☐ before the others in place of the bullet, no brackets; the sub-task indented |
 | Ask *Write the address of the .NET docs at the end of a sentence, and once in parentheses* | Both are links (hand cursor, tooltip the address) that open in the browser; the full stop and the closing bracket are not part of them |
 | Ask *Write a bold sentence that holds a method name in backticks and a link* | The whole sentence bold; the method name as code (and a link when it names a file), the link clickable; no backticks or brackets |
 | Ask *Give numbered steps to build and test this solution, each with its command in a code block under the step, and one step with a sub-step that has a command too* | Each code block is indented under its step (the sub-step's further); **Copy** gives the command without leading spaces, and **Insert** puts it in at the cursor without them |
@@ -453,37 +471,37 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Under the table of five files above, click *Copy table*, paste into Excel, then into Word | It says *Copied*; Excel fills a cell per table cell (no pipes or backticks), Word pastes a table with a header row |
 | Right-click the copy button under an answer with a list, code and a table; pick *Copy as plain text* and paste into Notepad, then click the button and paste again | The menu has *Copy as Markdown* and *Copy as plain text*; plain text has no `**`, backticks or pipes, the code as written, bullets and the table's columns tab-separated; the click still copies Markdown |
 | Click *Save…* on the Dockerfile block above, then on a C# block | The dialog opens in the solution's folder suggesting `Dockerfile`, then `snippet.cs` with a C# filter; after saving, the button says *Saved* and the file opens in VS with the code |
-| In a long chat press `Ctrl+Alt+K, Ctrl+F` (then try `Ctrl+F` in the chat), type a word that is in several answers, press `Enter` a few times, `Shift+Enter`, toggle *Aa*, then `Esc` | The bar opens over the chat with the focus in it; each `Enter` selects the next match and scrolls it into view, *2 of 5* follows; `Shift+Enter` goes back; *Aa* changes the count when the case differs; `Esc` closes the bar, clears the selection and returns to the prompt. Note whether `Ctrl+F` reaches the chat or opens VS's own Find |
+| **UI test `find`, partly** · In a long chat press `Ctrl+Alt+K, Ctrl+F` (then try `Ctrl+F` in the chat), type a word that is in several answers, press `Enter` a few times, `Shift+Enter`, toggle *Aa*, then `Esc` | The bar opens over the chat with the focus in it; each `Enter` selects the next match and scrolls it into view, *2 of 5* follows; `Shift+Enter` goes back; *Aa* changes the count when the case differs; `Esc` closes the bar, clears the selection and returns to the prompt. Note whether `Ctrl+F` reaches the chat or opens VS's own Find. *By hand:* the keys (`Ctrl+Alt+K, Ctrl+F`, `Ctrl+F`, `Enter`, `Shift+Enter`, `Esc`) and *Aa*: the test raises Find in Chat as its command and presses Next |
 | Look at the headers of the code blocks above (C#, the Dockerfile, a one-line command) | "C# · N lines", "Dockerfile · N lines", and the one-line block only its language (e.g. "Shell script"), no line count |
 | Ask *Write five numbered steps, numbering every step `1.`, one with two numbered sub-steps and one with a code block* | The steps read 1 to 5, the sub-steps 1 and 2, the step after the code block goes on with its number |
 | Ask *Write a long answer with five headings and a table of contents at the top that links to them with `#` anchors*, then click the links | Each link scrolls to its heading in that answer (tooltip "Go to #…"); a link to a heading that isn't there says so in its tooltip |
 | Ask *Make a Markdown table of the first 40 prime numbers and their squares* | While it streams the table grows, then folds after 25 rows: the header, 10 rows and *Copy table · Show all 40 rows*; the link shows the rest; *Copy table* before it pastes all 40 rows into Excel |
 | Ask *Write an address on three lines, each line ending with a backslash for a line break, and a Windows path `C:\temp\x` in the text* | Three lines, no backslashes at their ends; the path keeps its backslashes |
-| Ask *Write an if statement of five lines in C#*; put the caret on an empty, indented line inside a method and click **Insert** | Every line starts at the method's indent, the braces lined up; one **Undo** removes it all; line endings stay CRLF (no mixed endings warning) |
+| **UI test `code`** · Ask *Write an if statement of five lines in C#*; put the caret on an empty, indented line inside a method and click **Insert** | Every line starts at the method's indent, the braces lined up; one **Undo** removes it all; line endings stay CRLF (no mixed endings warning) |
 | Ask *Show a console session that builds and tests this solution, with `$` prompts and the output* and click **Copy**, then right-click it | **Copy** gives only the two commands, no `$` or output (its tooltip says so); the menu's *Copy all* gives the block as shown. A C# block's **Copy** has no menu |
-| On the diff block above, hover **Insert**, click it in an empty file, then click **Copy** | The tooltip says it inserts the new side; the file gets the context and added lines without `+`, no removed lines or `@@`; **Copy** still gives the whole diff |
+| **UI test `code`, partly** · On the diff block above, hover **Insert**, click it in an empty file, then click **Copy** | The tooltip says it inserts the new side; the file gets the context and added lines without `+`, no removed lines or `@@`; **Copy** still gives the whole diff. *By hand:* **Copy** on the diff |
 | Look at the long C# block above (also folded, then after *Show all*), select a few lines with the mouse and copy them; also a five-line block | Numbers 1 to N in a dimmed gutter, each beside its line (also after scrolling sideways and with Windows scaled to 150%); the copied text has no numbers; the short block has no gutter |
 | Ask *Run `git -c color.ui=always status` and `dotnet test` in this solution* and open the rows | The ⎿ lines and *Output* show the text with no `[32m`, `[0m` or other codes |
 | Open the *Output* of the colored `git status` row above, in the Dark and the Light theme | Its colors as git printed them (green and red), readable on both backgrounds; the text can be selected and copied without codes. A command without colors shows its output as before |
 | Ask *Run `for i in 10 50 100; do printf "\rProgress %s%%" $i; sleep 0.2; done; echo` in Bash* and open the row | The ⎿ line and *Output* read `Progress 100%` once, not the three states run together |
-| Ask *Run `for i in $(seq 1 500); do echo line $i; done` in Bash* and open the row | *Output* shows lines 1–20, "… 400 lines not shown · Show all 500 lines", then lines 421–500; the link shows all 500 |
+| **UI test `tools`** · Ask *Run `for i in $(seq 1 500); do echo line $i; done` in Bash* and open the row | *Output* shows lines 1–20, "… 400 lines not shown · Show all 500 lines", then lines 421–500; the link shows all 500 |
 | Break a line in a .cs file of the solution, ask *Build the solution with dotnet build* and open the Bash row | Each `File.cs(line,col): error …` in *Output* is a link (tooltip the file and line) that opens the file at that line and column, also with colored output; a solution under a folder with a space in its name links too |
 | Ask *Run `dotnet --info` in Bash* and open the row | The `https://aka.ms/…` addresses in *Output* are links that open in the browser, without a trailing full stop or bracket |
-| On the folded 500-line row and the colored `git status` row above, click *Copy* beside *Output* and paste into Notepad | All 500 lines (not only what is shown), and git's text without `[32m` codes; the link says *Copied* |
+| **UI test `tools`, partly** · On the folded 500-line row and the colored `git status` row above, click *Copy* beside *Output* and paste into Notepad | All 500 lines (not only what is shown), and git's text without `[32m` codes; the link says *Copied*. *By hand:* the colored `git status` row |
 | Ask *Search this solution for "class " and show the matching lines, then list all .cs files* and open the Search rows | Each line's path (and line number) in *Output* is a link that opens the file at that line; the file list's paths open their files |
-| In a solution with tests, ask *Run dotnet test*; then make one test fail and ask again | The row's ⎿ line reads "✓ N passed", then "✗ 1 failed · N passed" in red, with "… +N lines" under it; a click shows the whole output |
+| **UI test `tools`, partly** · In a solution with tests, ask *Run dotnet test*; then make one test fail and ask again | The row's ⎿ line reads "✓ N passed", then "✗ 1 failed · N passed" in red, with "… +N lines" under it; a click shows the whole output. *By hand:* the passing run before the failing one |
 | Ask *Run dotnet build* on a clean solution, then with a compile error | The ⎿ line reads "Build succeeded" (with its warnings, if any), then "Build failed · 1 error" in red |
 | Ask *Run `git status` in a folder that isn't a repository* and *Run a C# program that throws* | Each failed row's ⎿ lines show the `fatal:` line and the exception's line, not the lines before them |
 | Ask *Answer with a short summary and put a long list of steps and a code block inside an HTML `<details>` section with a `<summary>`* | "▸ summary" as a link, no tags; clicking it shows the list and the code block indented under it ("▾"), clicking again hides them |
 | Ask *Write the shortcut Ctrl+Shift+B with `<kbd>` tags, x squared with `<sup>`, H2O with `<sub>`, and one word in `<u>`* | Each key in a small frame, the 2s raised and lowered, the word underlined; no tags |
 | Ask *Write three sentences with Markdown footnotes `[^1]` and `[^2]`, the notes defined in the middle* | Raised blue numbers in the text; the notes at the end of the answer as "1. …", "2. …"; clicking a number scrolls to its note |
 | Ask *Write a status list using GitHub emoji shortcodes like `:white_check_mark:`, `:x:` and `:warning:`, and mention `std::vector`* | The shortcodes show as ✅ ❌ ⚠️; `std::vector` is untouched |
-| Find a word that is only inside a code block (and one only in an open tool row's *Output*), then press `Enter` through all matches | The match inside the code block is selected there and scrolled into view; the count includes it; moving on clears it; a word only in a closed tool row isn't found |
+| **UI test `find`, partly** · Find a word that is only inside a code block (and one only in an open tool row's *Output*), then press `Enter` through all matches | The match inside the code block is selected there and scrolled into view; the count includes it; moving on clears it; a word only in a closed tool row isn't found. *By hand:* a word inside a code block |
 | In the find bar type `id` in a chat that has `width` and `id`, then press *W* | The count drops to the whole-word `id`s; `width` is no longer found |
 | Press *.\*\* in the find bar and type `Valid\w*`, then `(` | Matches of different lengths each selected whole; `(` says "Not a valid pattern: …" instead of a count |
 | With Narrator on, open find, type a word, press `Enter` twice, then tab across the toggles | Narrator says "N matches for …", then "1 of N for …", "2 of N for …"; the toggles are read as Match case, Whole word, Regular expression |
 | Click the copy button under an answer with a heading, a list, a table and a C# block; paste into Word or Outlook, then into Notepad | Word/Outlook get a heading, a bulleted list, a table and colored code in a gray block; Notepad gets the Markdown |
-| `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web |
+| **UI test `find`, partly** · `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web. *By hand:* how the page looks in a browser: the test reads the file for the cost line and the folded output |
 
 ## 34. Release (Phase 5)
 

@@ -3496,9 +3496,18 @@ by the CLI on 2026-12-02, and this release ships it). With Phases 115–117 the 
 much of MANUAL-CHECKS.md; the rest stays a checklist, but a shorter one. The screenshots README and the Marketplace
 have waited for since Phase 5 can come from the same run.
 
-- [ ] **MANUAL-CHECKS.md, split.** Each row the UI test now covers is marked with its test's name, and the hour-long
+- [x] **MANUAL-CHECKS.md, split.** Each row the UI test now covers is marked with its test's name, and the hour-long
       sitting becomes the rows left: those that need a full disk, a proxy, a custom endpoint, Task Manager or Process
-      Monitor, or VS 2022. Its intro says how to run `ui-smoke.ps1` first
+      Monitor, or VS 2022. Its intro says how to run `ui-smoke.ps1` first.
+      31 rows begin **UI test `step`** (§1–3, the setup check in §21, the links in §31, §32–33's Markdown, Insert, tool
+      rows, find and export), 10 of them *partly*, ending with what is still by hand; §4's themes get a paragraph (VS
+      2026's 13 themes measured; VS 2022, the live agents panel and the popups by hand). The sitting is shorter than
+      planned: §5–30 (spend, the report and CSV, tips, suggestions, Claude Code's settings, restart in place) have no
+      step, as each needs options set or turns logged first; the intro names them with the rows that need a disk,
+      proxy, gateway, Bedrock, Task Manager, Process Monitor, Narrator, Excel or Word, keystrokes, or VS 2022. §3's
+      5-line row said "as a reference"; the step found 5 lines go in as code, and the row says so now. Done while the
+      Phase 117 rerun waits for the PC to be free; the marks are for the steps as written, whose four Phase 117 ones
+      passed 46 of 51 on their first run
 - [ ] **Screenshots.** The UI test saves, in the Dark and Light themes, the meter with the routing hint, a turn with
       a diff and its tool rows, the permission bar, the agents panel and the setup dialog, at the size the Marketplace
       asks for. They go in `docs/images/`, README shows them, and the overview links them. Phase 5's screenshot box
