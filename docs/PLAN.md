@@ -3512,9 +3512,16 @@ have waited for since Phase 5 can come from the same run.
       a diff and its tool rows, the permission bar, the agents panel and the setup dialog, at the size the Marketplace
       asks for. They go in `docs/images/`, README shows them, and the overview links them. Phase 5's screenshot box
       ticked
-- [ ] **README and CONTRIBUTING.** README's status row for the extension says what runs in VS by the test and what is
+- [x] **README and CONTRIBUTING.** README's status row for the extension says what runs in VS by the test and what is
       still checked by hand; *Install and first run* is checked against what the test did. CONTRIBUTING describes
-      `ui-smoke.ps1`: what it needs (VS 2026, a signed-in `claude`), its cost and how long it takes
+      `ui-smoke.ps1`: what it needs (VS 2026, a signed-in `claude`), its cost and how long it takes.
+      README: the status row lists the ten steps' ground and what stays by hand, pointing to MANUAL-CHECKS' marks;
+      *Install and first run* says the test goes through steps 1, 2 and 4 (by command and Send, not keys), not 3
+      (*Generate Lean CLAUDE.md*); *Building and testing* gets the UI test and the offline count (it said 35, now 323);
+      *Known limitations* said "The VS UI has not been run yet", now that only VS 2026 has. CONTRIBUTING: the steps
+      `answers`, `code`, `tools` and `find` described as the first six are, what the run needs (VS 2026 with the SDK,
+      `claude` signed in, the .NET 8 SDK, xunit for `tools`, the PC to itself), about 10 minutes of steps plus 2–3,
+      a few cents; `setup` is §3, not §4. The times are the first runs'; release 0.19.0's full run replaces them
 - [ ] **Release 0.19.0.** Manifest, assembly and package registration at 0.19.0, still a preview; the Unreleased
       changelog becomes `## [0.19.0]` with highlights; `--live-all` and `ui-smoke.ps1` run in full, with their count,
       cost and time in CONTRIBUTING. Tagging after the merge, when asked

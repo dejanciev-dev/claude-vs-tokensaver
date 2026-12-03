@@ -114,19 +114,40 @@ Selection* on 5 lines, 500 lines and the whole of a 600-line `Sample/Long.cs` it
 CLI traffic* on for the step). Step `references` (MANUAL-CHECKS §3, no model call): *Attach Current File*, *Attach
 Error List* after building a file with two errors and a warning into the sample, and *Add to Claude Code Chat* on a
 folder selected in Solution Explorer; each chip is checked, nothing is sent, and the sample is put back. Step `setup`
-(MANUAL-CHECKS §4, three Haiku turns and a /compact): *Install Token-Saving Settings and Hooks* on the sample, `/` →
+(MANUAL-CHECKS §3, three Haiku turns and a /compact): *Install Token-Saving Settings and Hooks* on the sample, `/` →
 *Check token-saving setup*, a Read in `obj/` refused, and the **/compact** advice button (the threshold set to 1% for
 the step) leaving a smaller context than the compact row's "tokens before". Step `themes` (MANUAL-CHECKS §4, three
 Haiku turns, about 5 minutes): with a diff, an agent row and a waiting permission bar in the chat, it picks each theme
 in Tools → Theme in turn (13 in VS 2026), saves `theme-<name>.png` of the chat to the output folder, and measures the
-contrast of the chat's text from its pixels: 4.5:1 or more (buttons 3:1). It ends on Dark. Prompts go in
-through the box's value and the Send button, not through keys.
+contrast of the chat's text from its pixels: 4.5:1 or more (buttons 3:1). It ends on Dark. Step `answers`
+(MANUAL-CHECKS §32–33, two Haiku turns): Claude is given Markdown to send back unchanged (a table, a struck word,
+bold and code mid-sentence, a task list, a C# block, `2 ** 10` and a lone `|`), so what is checked is the chat's
+drawing, not the model's wording: no Markdown marks in the text UI Automation reads, the struck word struck, the bold
+bold, the code in a monospace font, the table a 3 × 2 grid, the block with *Copy*, *Insert* and "C# · 3 lines"; then
+the chat is scrolled while a 2,000-word answer streams, each scroll answered within 200 ms. Step `code` (MANUAL-CHECKS
+§31 and §33, two Haiku turns): *Insert* of a C# block into `Calculator.cs` (indented to fit, CRLF kept, one *Undo*),
+a diff's *Insert* (only its new side) into an empty file, then file links: a Markdown link with line and column,
+`path:line`, a link with no line (the caret stays where it was), a folder (a link, not clicked: it opens File
+Explorer), a missing file, `int count` and `Foo(bar)` (no links). Step `tools` (MANUAL-CHECKS §33, one Haiku turn,
+each command allowed as it asks): a test project of one passing and one failing xunit test is made in the sample,
+then `dotnet test`, `git status`, `git commit -am` and a 300-line loop: each row's summary ("✗ 1 failed · 1 passed",
+"1 modified", "Committed …"), the long output folded and shown whole, and its *Copy* without Claude Code's "Shell cwd
+was reset" note; the sample is reset afterwards. Step `find` (MANUAL-CHECKS §33, one Haiku turn): *Find in Chat*
+raised as its command, a word typed through UI Automation, "1 of N" and *Next*, a closed tool row's output not
+counted and an open one's counted; `/` → *Export conversation…* as a web page (run off-thread, as its Save dialog is modal), the
+file checked for the cost line, the folded output and no "Shell cwd" note; `/` → *Go to prompt…* scrolls up to the
+first prompt. Prompts go in through the box's value and the Send button, not through keys, so `Ctrl+Up`, the question
+card's arrows and `Esc` are left to MANUAL-CHECKS, where each row the test does names its step.
 `-Steps` picks steps. Each check prints ✓ or ✗; a failure saves a screenshot of Visual Studio next to the sample, and
 a missing Options entry prints what the window holds. The runner closes menus by collapsing them, never with keys,
 so a key never lands in another window; still, Visual Studio comes to the front, so run it when the PC is free. When
 another window has the focus, the runner stops with "Visual Studio isn't in front" and takes no screenshot (it would
 show that window). `window` and `conversation` are 21 checks, about 75 s with `-NoBuild`; `selection` 13 more, about
-40 s; `references` 9, about 10 s; `setup` 15, about 55 s; `themes` 19, about 4.5 minutes; first passed on 2026-12-01 with VS Enterprise 2026 18.12.1.
+40 s; `references` 9, about 10 s; `setup` 15, about 55 s; `themes` 19, about 4.5 minutes; first passed on 2026-12-01 with VS Enterprise 2026 18.12.1. `answers`, `code`, `tools`
+and `find` are 51 checks, about 2.5 minutes of steps; their first run (2026-12-02) passed 46, and what failed was fixed
+in the chat and the test. All ten steps take about 10 minutes, plus 2–3 for the build and Visual Studio's start, and
+a few cents. It needs Visual Studio 2026 with the VS SDK, a signed-in `claude` (2.1.318 or newer) on the PATH, the .NET
+8 SDK, and xunit 2.9.3 with the test SDK 17.11.1 in the NuGet cache or a feed (for `tools`' test project), and the PC to itself while it runs.
 
 ## Where code goes
 
