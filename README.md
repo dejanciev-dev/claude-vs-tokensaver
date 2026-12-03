@@ -36,7 +36,7 @@ Preview (0.15).
 |---|---|
 | Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 323 automated tests, many replaying real CLI output (2.1.316–2.1.332) |
 | Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.334 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
-| Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it and checks the chat window, its commands and Options, and a conversation with Haiku (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop), 21 checks. ⚠️ The rest of [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) is still checked by hand, and VS 2022 hasn't been run |
+| Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it into a hive of its own and works the chat through UI Automation with Haiku: the window, its commands and Options; a conversation (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop); Ask Claude About Selection, the attach commands and Add to Chat; the token-saving setup and /compact; every theme, with the text's contrast measured; Markdown as drawn, Insert into the editor, file links, tool rows, find and export. ⚠️ Keystrokes, the spend warnings, the savings report, tips and what needs a special setup (a proxy, a full disk, VS 2022) are still checked by hand: [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) marks which rows the test does |
 
 ## Why this exists
 
@@ -251,6 +251,9 @@ First run:
 3. **Tools → Claude Code → Generate Lean CLAUDE.md** (once per solution).
 4. Select code and press `Ctrl+Alt+K, S`, or type a prompt and press **Enter**.
 
+The UI test goes through steps 1, 2 and 4 on a sample solution in Visual Studio 2026 (step 4 through the command
+and the Send button, not the keys); step 3 is still checked by hand.
+
 ## Commands and shortcuts
 
 | Command | Where | Shortcut |
@@ -373,7 +376,7 @@ Requirements: Visual Studio 2022 17.14+ or 2026 with the **Visual Studio extensi
 the .NET 8 SDK.
 
 ```
-dotnet test tests/ClaudeVS.Core.Tests                                   # 35 offline tests
+dotnet test tests/ClaudeVS.Core.Tests                                   # 323 offline tests
 msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → src/ClaudeVS/bin/Release/ClaudeVS.vsix
 ```
 
@@ -381,13 +384,17 @@ msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → sr
 - **Live check against your CLI** (opt-in, costs a few cents, never runs in CI):
   `dotnet run --project tests/ClaudeVS.Core.Tests -- --live`. `--live-edit-review` checks a partly applied edit (about $0.005). `--live-dialogs` reads every dialog (no cost). `--live-setup` checks the installed hook and deny rules (about $0.005), `--live-session` the meter, model switching and /compact (about $0.05). `--live-haiku-router` routes four prompts with the Haiku router (about $0.001). `--live-mcp` checks that the CLI connects to the
   Error List server, with no prompt and no cost. `--live-all` runs every live test in a row (24, about $0.24); see CONTRIBUTING.
+- **In Visual Studio** (opt-in, takes the screen for about 13 minutes, a few cents with Haiku):
+  `pwsh tests/ui-smoke/ui-smoke.ps1 -Ui` installs the VSIX into VS 2026 and drives the chat; `-Steps window,conversation`
+  for a quick run. See CONTRIBUTING.
 - **CI** builds every push and PR with warnings as errors, runs the tests and uploads the `.vsix`. Pushing a
   `v*` tag creates a draft GitHub Release; publishing it starts the Marketplace upload, after approval.
 
 ## Known limitations
 
-- **The VS UI has not been run yet.** Everything builds and the Core is verified against the real CLI, but the
-  first F5 session may still turn up UI issues. Please [open an issue](https://github.com/dejanciev-dev/claude-vs-tokensaver/issues).
+- **Checked in Visual Studio 2026 only.** The UI test runs the extension in VS 2026 (18.12); VS 2022 hasn't been run,
+  and part of the UI is still checked by hand ([MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md)). Please
+  [open an issue](https://github.com/dejanciev-dev/claude-vs-tokensaver/issues) for what you find.
 - **Resume** redraws at most the last 300 items (prompts, answers, tool calls) of a conversation. Redrawn tool
   rows have no Diff button.
 - **Renaming a running session** shows the new name here at once, but the CLI only records it (`--name`) the next
