@@ -55,6 +55,7 @@ namespace ClaudeVS.ToolWindow
             _resumeId = null;
             _forkNext = false;
             _sessionDir = dir;
+            _shell = new ShellFolder(dir); // Claude's shell starts where Claude Code does
             UpdateFolderChip();
             if (!_thinking) { var fresh = _session; Fire(() => fresh.SetThinkingAsync(false)); } // applied when the process starts
             _session.EventReceived += OnEvent;

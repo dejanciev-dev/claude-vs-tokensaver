@@ -127,8 +127,16 @@ namespace ClaudeVS.ToolWindow
                         var inline = change?.IsWrite == true && writeSnapshot == null ? null
                             : InlineDiff.FromToolUse(ev.ToolName, ev.ToolInput, writeSnapshot == "" ? null : writeSnapshot);
                         _view.AppendTool(ev.ToolUseId, ev.Text, ev.ToolInput?.ToString(), diff, inline, ev.ToolName, ev.ToolInput, _sessionDir, changedPath);
+                        if (ev.ToolName == "Bash" && !ev.IsSubagent && !string.IsNullOrEmpty(ev.ToolUseId) && ev.ToolInput?["command"]?.Type == JTokenType.String)
+                            _shellCommands[ev.ToolUseId] = (string)ev.ToolInput["command"];
                         break;
                     case ClaudeEventKind.ToolResult:
+                        // A cd moves the shell for this command's output and what follows (before its output is drawn)
+                        if (ev.ToolUseId != null && _shellCommands.TryGetValue(ev.ToolUseId, out string shellCommand))
+                        {
+                            _shellCommands.Remove(ev.ToolUseId);
+                            if (ShellFolder.Ran(ev.IsError, ev.DeniedBy, ev.ResultText)) _shell?.After(shellCommand, ev.ResultText);
+                        }
                         _view.CompleteTool(ev.ToolUseId, ev.ResultChars, ev.IsError, ev.ResultText, ConfirmFileChange(ev), ev.AllowedBy, ev.ResultData, ev.DeniedBy);
                         if (!ev.IsError && !ev.IsSubagent) LargeReadTip(ev); // a subagent's reads stay out of this context
                         CheckAlwaysAllowSaved(ev);

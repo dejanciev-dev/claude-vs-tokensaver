@@ -403,6 +403,75 @@ namespace ClaudeVS.Core.Tests
             Eq(SelectionState.Unchanged, SelectionTracker.Check(new EditorSelection { StartLine = 1, EndLine = 1, Text = "  " }, file, out _), "whitespace only");
         }
 
+        private static void Test_ShellFolder()
+        {
+            // Phase 121: where Claude's shell is (2.1.337 keeps a cd from one Bash call to the next)
+            var dirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\repo", @"C:\repo\sub", @"C:\repo\sub\deeper", @"C:\repo\src", @"C:\Users\me", @"D:\other", @"C:\repo\my dir" };
+            ShellFolder New() => new ShellFolder(@"C:\repo", d => dirs.Contains(d), @"C:\Users\me");
+
+            var s = New();
+            s.After("cd sub");
+            Eq(@"C:\repo\sub", s.Current, "cd");
+            s.After("ls deeper");
+            Eq(@"C:\repo\sub", s.Current, "kept by the next command");
+            s.After("cd deeper && dotnet build; cd ..");
+            Eq(@"C:\repo\sub", s.Current, "a chain, in order");
+            s.After("cd /c/repo/src");
+            Eq(@"C:\repo\src", s.Current, "Git Bash's /c/");
+            s.After("cd -");
+            Eq(@"C:\repo\sub", s.Current, "cd - goes back");
+            s.After("cd");
+            Eq(@"C:\Users\me", s.Current, "cd alone: home");
+            s.After("cd \"C:\\repo\\my dir\"");
+            Eq(@"C:\repo\my dir", s.Current, "a quoted Windows path, backslashes kept");
+            s.After("cd ~");
+            Eq(@"C:\Users\me", s.Current, "~");
+
+            s = New();
+            s.After("cd nowhere && ls");
+            Eq(@"C:\repo", s.Current, "a folder that doesn't exist: the cd failed");
+            s.After("(cd sub && make)");
+            Eq(@"C:\repo", s.Current, "a subshell doesn't move it");
+            s.After("cd sub | cat");
+            Eq(@"C:\repo", s.Current, "nor does a pipe");
+            s.After("echo 'cd sub && x'; git status");
+            Eq(@"C:\repo", s.Current, "cd in quotes is text");
+            s.After("cd /tmp/x");
+            Eq(@"C:\repo", s.Current, "a Git Bash folder with no drive: unknown, left as it is");
+            s.After("pushd sub && pushd deeper");
+            Eq(@"C:\repo\sub\deeper", s.Current, "pushd");
+            s.After("popd");
+            Eq(@"C:\repo\sub", s.Current, "popd");
+            s.After("popd");
+            Eq(@"C:\repo", s.Current, "popd again");
+            s.After("popd");
+            Eq(@"C:\repo", s.Current, "popd with nothing pushed");
+            s.After("Set-Location -Path D:\\other");
+            Eq(@"D:\other", s.Current, "Set-Location, its -Path left out");
+
+            s = New();
+            s.After("cd sub && rm -rf build", "Shell cwd was reset to C:\\repo\n");
+            Eq(@"C:\repo", s.Current, "Claude Code's reset line wins");
+            Eq(@"C:\repo", s.Start, "where it started");
+
+            True(ShellFolder.Ran(false, null, "ok"), "ran");
+            True(ShellFolder.Ran(true, null, "Exit code 1\nmake: *** Error 2"), "ran and failed");
+            True(!ShellFolder.Ran(true, null, "The user doesn't want to proceed with this tool use."), "refused");
+            True(!ShellFolder.Ran(true, null, "The user denied this and said what to do instead: no"), "denied in the chat");
+            True(!ShellFolder.Ran(true, "rule", "x"), "blocked by settings");
+
+            // Links: looked for where the shell is first, then where Claude Code started
+            var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\repo\sub\deeper\a.txt", @"C:\repo\src\b.cs", @"C:\repo\sub\src\b.cs" };
+            string both = FileLink.Bases(@"C:\repo\sub", @"C:\repo");
+            Eq(@"C:\repo\sub|C:\repo", both, "joined");
+            Eq(@"C:\repo", FileLink.Bases(null, @"C:\repo", @"C:\REPO"), "empty and same left out");
+            Eq(@"C:\repo\sub\deeper\a.txt", FileLink.FromCode("deeper/a.txt", both, files.Contains)?.Path, "relative to the shell, as Claude wrote it");
+            Eq(null, FileLink.FromCode("deeper/a.txt", @"C:\repo", files.Contains), "not found from the start alone");
+            Eq(@"C:\repo\sub\src\b.cs", FileLink.FromCode("src/b.cs:3", both, files.Contains)?.Path, "the shell's folder first");
+            Eq(@"C:\repo\src\b.cs", FileLink.FromCode("src/b.cs", FileLink.Bases(@"C:\repo\sub\deeper", @"C:\repo"), files.Contains)?.Path, "then the start");
+            Eq(@"sub\deeper\a.txt", FileLink.FromCode("deeper/a.txt", both, files.Contains).Describe(both), "the tooltip is relative to the start");
+        }
+
         private static void Test_FileLink_LineInWords()
         {
             // Phase 118: Haiku 5.5 with 2.1.334 wrote "`src\Login.cs` at line 12, as …" instead of `src\Login.cs:12`
