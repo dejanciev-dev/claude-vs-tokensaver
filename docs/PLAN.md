@@ -3579,12 +3579,20 @@ computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are le
       to Manual and the variable) in place of the `[error]` line, and a next step that says to switch to Manual.
       The "∷" mark is the terminal's: the binary draws it (`∷`, with the spinner marks), and no error text in the
       stream has it; the hints match with `Contains` anyway. `Test_AutoModeUnchecked_2_1_337`; 325 offline tests pass
-- [ ] **What crashed VS Code's panel, as tests here.** One offline test each, with a fix where one fails: a reply with
+- [x] **What crashed VS Code's panel, as tests here.** One offline test each, with a fix where one fails: a reply with
       very deeply nested quotes and lists (2.1.335; `MarkdownParser`, and `MarkdownHtml.List`, which recurses once per
       level), an `AskUserQuestion` whose question has no options or an empty `options` array (2.1.336; the question
       card must draw and be answerable with Other), a malformed `TodoWrite` list (2.1.336: `todos` not an array, items
       without `content` or `status`), and rejecting one change that swaps one emoji for another (2.1.335: a surrogate
-      pair must not be split in the diff or the rejected text)
+      pair must not be split in the diff or the rejected text).
+      One crashed here too, and worse: 3,000 levels of nested lists overflowed the stack in `MarkdownHtml.List` (one
+      call a level), which the web-page export and the formatted copy use, and a stack overflow ends Visual Studio.
+      `MarkdownParser.MaxNesting` (16): a list item, a code block in one and a quote are drawn at most 16 deep, so the
+      HTML nests at most that, and the chat no longer indents 16 px a level without end; every item is still written,
+      and nesting under the cap is unchanged. The rest needed nothing: a question with no options (empty, missing,
+      not an array) gets a card with only Other, whose keys stay in its box and whose Enter answers; malformed
+      `todos` only name and sum up the row (the extension draws no to-do list); a rejected emoji swap gives the old
+      line back whole, as hunks are lines. `Test_VsCodePanelCrashes`; 326 offline tests pass
 - [ ] **Keystrokes, by hand.** Two VS Code 2.1.337 fixes to check in MANUAL-CHECKS.md, since the UI test sends no
       keys: the caret staying where it was in an unsent message after answering a permission prompt, clicking in the
       conversation, using Find or closing a dialog; and the last character kept on Windows when Enter follows a dead
