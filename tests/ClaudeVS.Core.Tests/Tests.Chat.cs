@@ -1218,6 +1218,32 @@ namespace ClaudeVS.Core.Tests
             True(new[] { "Read", "Bash" }.All(n => t.Items.Where(i => i.ToolName == n).All(i => i.ResultData == null)), "only questions keep data");
         }
 
+        private static void Test_SessionTranscript_ResumeMode()
+        {
+            // Phase 121: a resumed session in the mode it was left in (as VS Code 2.1.335); the shape as 2.1.337 writes it
+            string file = Path.Combine(Path.GetTempPath(), "rm-" + Guid.NewGuid().ToString("N") + ".jsonl");
+            File.WriteAllLines(file, new[]
+            {
+                "{\"type\":\"user\",\"uuid\":\"u1\",\"permissionMode\":\"default\",\"message\":{\"role\":\"user\",\"content\":\"look around\"}}",
+                "{\"type\":\"assistant\",\"uuid\":\"a1\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}",
+                "{\"type\":\"user\",\"uuid\":\"u2\",\"permissionMode\":\"plan\",\"message\":{\"role\":\"user\",\"content\":\"plan the change\"}}",
+                "{\"type\":\"user\",\"uuid\":\"s1\",\"isSidechain\":true,\"permissionMode\":\"acceptEdits\",\"message\":{\"role\":\"user\",\"content\":\"an agent's\"}}",
+                "{\"type\":\"user\",\"uuid\":\"u3\",\"message\":{\"role\":\"user\",\"content\":\"no mode on this one\"}}",
+            });
+            try
+            {
+                var t = SessionTranscript.Read(file);
+                Eq("plan", t.LastPermissionMode, "the last prompt's mode, not a subagent's");
+                Eq(PermissionModeChoice.Plan, SessionTranscript.ResumeMode(t.LastPermissionMode, PermissionModeChoice.AcceptEdits), "reopens in plan mode");
+                Eq(null, SessionTranscript.ResumeMode("plan", PermissionModeChoice.Plan), "already in it");
+                Eq(null, SessionTranscript.ResumeMode("bypassPermissions", PermissionModeChoice.Default), "bypass never by itself");
+                Eq(null, SessionTranscript.ResumeMode(null, PermissionModeChoice.Default), "an older session with none");
+                Eq(null, SessionTranscript.ResumeMode("someNewMode", PermissionModeChoice.Default), "a mode the extension doesn't know");
+                Eq(PermissionModeChoice.Default, SessionTranscript.ResumeMode("default", PermissionModeChoice.Auto), "back to Manual too");
+            }
+            finally { File.Delete(file); }
+        }
+
         private static void Test_SessionTranscript_Read()
         {
             string f = TempFile(

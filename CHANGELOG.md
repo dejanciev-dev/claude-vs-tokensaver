@@ -33,6 +33,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **A resumed session in its own mode:** a session resumed from the session list started in the chat's mode, so one
+  left in Plan mode came back in, say, Accept edits. It reopens in the mode it was left in now, and the chat says so
+  (Bypass permissions is never taken over by itself). As VS Code since Claude Code 2.1.335.
 - **Auto mode that couldn't check an action:** Claude Code 2.1.337 ends a turn as failed when auto mode's safety check
   couldn't run for some actions Claude tried, so they didn't run. The chat showed Claude's answer a second time as an
   error and said only "The request failed". It now says which actions didn't run and why, that Manual mode (Shift+Tab)
