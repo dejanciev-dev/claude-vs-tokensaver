@@ -921,6 +921,31 @@ namespace ClaudeVS.Core.Tests
             finally { Directory.Delete(root, true); }
         }
 
+        private static void Test_SessionHistory_NamesThatArentText()
+        {
+            // Phase 122: a saved name that isn't text (2.1.336 fixed --resume failing on one) skips to the next title rule
+            string root = Path.Combine(Path.GetTempPath(), "cvs-names-" + Guid.NewGuid().ToString("N"));
+            string sln = @"C:\work\Names";
+            string folder = Path.Combine(root, ClaudeVS.Core.Chat.SessionHistory.EncodeProjectPath(sln));
+            try
+            {
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, "odd.jsonl"),
+                    "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":{\"x\":1}},{\"type\":\"text\",\"text\":\"Fix the build\"}]}}\n" +
+                    "{\"type\":\"custom-title\",\"customTitle\":{\"name\":\"not text\"}}\n" +
+                    "{\"type\":\"ai-title\",\"aiTitle\":[\"also\",\"not\"]}\n" +
+                    "{\"type\":{\"odd\":true},\"summary\":\"x\"}\n" +
+                    "{\"type\":\"summary\",\"summary\":{\"text\":\"no\"}}\n");
+                File.WriteAllText(Path.Combine(folder, "fine.jsonl"),
+                    "{\"type\":\"user\",\"message\":{\"content\":\"Hello\"}}\n{\"type\":\"custom-title\",\"customTitle\":\"Named\"}\n");
+                var list = ClaudeVS.Core.Chat.SessionHistory.List(root, sln);
+                Eq(2, list.Count, "the list isn't lost to one odd file");
+                Eq("Fix the build", list.Single(s => s.Id == "odd").Title, "the first prompt, past the names that aren't text");
+                Eq("Named", list.Single(s => s.Id == "fine").Title, "a name that is text, as before");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
         private static void Test_SessionHistory_ListAndTitles()
         {
             Eq("C--Users-Dejan-Ciev-source-myrepos-claude-vs-tokensaver",

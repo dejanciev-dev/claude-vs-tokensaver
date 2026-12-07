@@ -93,8 +93,8 @@ namespace ClaudeVS.Core.Chat
                     {
                         var o = ParseLine(line);
                         if (o == null) continue;
-                        string type = (string)o["type"];
-                        if (type == "summary" && summary == null && !string.IsNullOrWhiteSpace((string)o["summary"])) summary = (string)o["summary"];
+                        string type = Str(o["type"]);
+                        if (type == "summary" && summary == null && !string.IsNullOrWhiteSpace(Str(o["summary"]))) summary = Str(o["summary"]);
                         else if (firstPrompt == null && type == "user" && o.Value<bool?>("isMeta") != true && o.Value<bool?>("isSidechain") != true)
                             firstPrompt = PromptText(o.SelectToken("message.content"));
                         else ReadTitleEntry(o, ref custom, ref ai);
@@ -124,10 +124,16 @@ namespace ClaudeVS.Core.Chat
 
         private static void ReadTitleEntry(JObject o, ref string custom, ref string ai)
         {
-            string type = (string)o["type"];
-            if (type == "custom-title") custom = (string)o["customTitle"] ?? custom;
-            else if (type == "ai-title") ai = (string)o["aiTitle"] ?? ai;
+            string type = Str(o["type"]);
+            if (type == "custom-title") custom = Str(o["customTitle"]) ?? custom;
+            else if (type == "ai-title") ai = Str(o["aiTitle"]) ?? ai;
         }
+
+        /// <summary>
+        /// A field's text, or null when it isn't text (Phase 122): a cast throws for an object or an array, and a session
+        /// whose saved name isn't text made <c>claude --resume</c> fail until 2.1.336; here it made the title read fail.
+        /// </summary>
+        internal static string Str(JToken t) => t?.Type == JTokenType.String ? (string)t : null;
 
         internal static JObject ParseLine(string line)
         {
@@ -139,7 +145,7 @@ namespace ClaudeVS.Core.Chat
         {
             string text = content?.Type == JTokenType.String
                 ? (string)content
-                : (content as JArray)?.OfType<JObject>().Where(b => (string)b["type"] == "text" && !Cli.ClaudeSession.IsEditorNote((string)b["text"])).Select(b => (string)b["text"]).FirstOrDefault();
+                : (content as JArray)?.OfType<JObject>().Where(b => Str(b["type"]) == "text" && Str(b["text"]) != null && !Cli.ClaudeSession.IsEditorNote(Str(b["text"]))).Select(b => Str(b["text"])).FirstOrDefault();
             if (string.IsNullOrWhiteSpace(text)) return null;
             text = text.Trim();
             // Skip CLI-generated wrappers (command output, caveats, hook messages) and tool results.
