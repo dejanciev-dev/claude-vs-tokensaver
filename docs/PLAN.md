@@ -3689,9 +3689,12 @@ test. Four more from the 2.1.335–2.1.337 changelog, each checked here first (t
       `TerminalText.WithoutNuls` in `ClaudeStreamParser.ResultText`, which the stream and the session file both go
       through: any NUL dropped, and with 40% or more of them `\r\r\n` made one line break. Other text is untouched.
       `Test_TerminalText_Utf16Output`; 330 offline tests pass
-- [ ] **PowerShell's folder.** Phase 121 follows Bash's `cd`s only. Probed: PowerShell keeps a `Set-Location` from one
+- [x] **PowerShell's folder.** Phase 121 follows Bash's `cd`s only. Probed: PowerShell keeps a `Set-Location` from one
       call to the next, and it is the same folder Bash sees (after `Set-Location sub` in PowerShell, Bash's `pwd`
-      printed …/sub). Follow PowerShell calls into the same `ShellFolder`, with `Push-Location`/`Pop-Location`
+      printed …/sub). Follow PowerShell calls into the same `ShellFolder`, with `Push-Location`/`Pop-Location`.
+      The chat keeps the main agent's PowerShell commands as it does Bash's; `ShellFolder` takes `Push-Location` and
+      `Pop-Location` and reads command names in any case. Its `-Path`/`-LiteralPath`, quotes, `;` and line breaks
+      were already handled. `Test_ShellFolder`; 330 offline tests pass
 - [ ] **A session whose saved name isn't text.** 2.1.336 fixed "`claude -p --resume` and `--continue` failing when the
       session's saved name in its file isn't text". The session list reads `customTitle` and `aiTitle` with a cast
       that throws for an object or a number, and catches only file errors. Such a name is skipped (the next title

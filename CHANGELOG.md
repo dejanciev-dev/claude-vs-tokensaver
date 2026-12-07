@@ -45,8 +45,8 @@ All notable changes to this project are listed here. The format follows
   agents ran since then, that their changes stay, and which listed files it deletes. As VS Code fixed in 2.1.336.
 - **Links after Claude changed folder:** Claude's shell keeps a `cd` from one command to the next, and Claude then
   writes paths relative to where it is (`deeper/a.txt` after `cd sub`), which the chat looked for in the solution's
-  folder only, so they didn't link. The chat follows Claude's `cd`s now and looks there first. As VS Code fixed in
-  Claude Code 2.1.337.
+  folder only, so they didn't link. The chat follows Claude's `cd`s now, and its PowerShell `Set-Location`s, which move
+  the same folder, and looks there first. As VS Code fixed in Claude Code 2.1.337.
 - **A resumed session in its own mode:** a session resumed from the session list started in the chat's mode, so one
   left in Plan mode came back in, say, Accept edits. It reopens in the mode it was left in now, and the chat says so
   (Bypass permissions is never taken over by itself). As VS Code since Claude Code 2.1.335.
