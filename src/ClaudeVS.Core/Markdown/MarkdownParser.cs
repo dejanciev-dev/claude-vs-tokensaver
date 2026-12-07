@@ -166,6 +166,14 @@ namespace ClaudeVS.Core.Markdown
         }
 
         /// <summary>
+        /// The deepest a list item or a quote is nested (Phase 120): deeper ones are drawn at this depth. VS Code's panel
+        /// crashed on a reply with very deeply nested quotes or lists (fixed in 2.1.335); here the web-page export and
+        /// the formatted copy nest a list in a list by recursion, and 3,000 levels overflowed the stack, which ends
+        /// Visual Studio, and the chat indented 16 px a level.
+        /// </summary>
+        public const int MaxNesting = 16;
+
+        /// <summary>
         /// Parses <paramref name="markdown"/> into blocks. <paramref name="streaming"/>: the text is an answer still
         /// arriving (Phase 95), so its last line may be cut off: an unclosed <c>**bold</c> or <c>`code</c> there is
         /// bold or code to its end, and a table whose header is the last line (or whose separator row is still being
@@ -248,7 +256,7 @@ namespace ClaudeVS.Core.Markdown
                         Language = m.Groups[3].Value,
                         Code = code.ToString(),
                         Closed = closed,
-                        Indent = item == null ? 0 : (item.Kind == MdBlockKind.Code ? item.Indent : item.Indent + 1),
+                        Indent = item == null ? 0 : Math.Min(MaxNesting, item.Kind == MdBlockKind.Code ? item.Indent : item.Indent + 1),
                     });
                     continue;
                 }
@@ -316,7 +324,7 @@ namespace ClaudeVS.Core.Markdown
                     string inner = m.Groups[1].Value;
                     // ">> deeper" and "> > deeper" (Phase 98)
                     Match deeper;
-                    while ((deeper = QuoteRx.Match(inner)).Success) { b.Level++; inner = deeper.Groups[1].Value; }
+                    while ((deeper = QuoteRx.Match(inner)).Success) { if (b.Level < MaxNesting) b.Level++; inner = deeper.Groups[1].Value; }
                     // GitHub's alerts: "> [!NOTE]" titles the quote lines after it at its depth
                     var alert = AlertRx.Match(inner);
                     var prev = blocks.Count > 0 ? blocks[blocks.Count - 1] : null;
@@ -544,7 +552,7 @@ namespace ClaudeVS.Core.Markdown
         {
             int cols = 0;
             foreach (char c in ws) cols += c == '\t' ? 4 : 1;
-            return cols / 2;
+            return Math.Min(MaxNesting, cols / 2);
         }
 
         /// <summary>

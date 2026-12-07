@@ -486,6 +486,70 @@ namespace ClaudeVS.Core.Tests
             Eq("Code", ClaudeVS.Core.Markdown.MarkdownParser.Parse("~~~\ncode\n~~~")[0].Kind.ToString(), "a ~~~ fence is still a fence");
         }
 
+        private static void Test_VsCodePanelCrashes()
+        {
+            // Phase 120: what crashed VS Code's panel in 2.1.335–2.1.336, each through the code that draws it here
+            // 1. Very deeply nested quotes and lists (2.1.335): parsed, exported as a web page, copied as plain text, read out
+            const int deep = 3000;
+            var quote = new System.Text.StringBuilder();
+            for (int i = 1; i <= deep; i++) quote.Append(new string('>', i)).Append(" level ").Append(i).Append('\n');
+            var list = new System.Text.StringBuilder();
+            for (int i = 0; i < deep; i++) list.Append(new string(' ', 2 * i)).Append(i % 2 == 0 ? "- item " : "1. item ").Append(i).Append('\n');
+            string inner = string.Concat(Enumerable.Repeat("- ", deep)) + "x"; // an item whose text is an item, 3000 times
+            foreach (var (md, what) in new[] { (quote.ToString(), "quotes"), (list.ToString(), "lists"), (inner, "items in one line"), (quote.ToString() + list, "both") })
+            {
+                var blocks = ClaudeVS.Core.Markdown.MarkdownParser.Parse(md);
+                True(blocks.Count > 0, what + ": parsed");
+                int max = ClaudeVS.Core.Markdown.MarkdownParser.MaxNesting;
+                True(blocks.All(x => x.Indent <= max && (x.Kind != ClaudeVS.Core.Markdown.MdBlockKind.Quote || x.Level <= max)), what + ": drawn at most 16 deep");
+                True(ClaudeVS.Core.Markdown.MarkdownHtml.Render(md).Contains(what == "quotes" ? "level 3000" : what == "items in one line" ? "x" : "item 2999"), what + ": exported");
+                True(ClaudeVS.Core.Markdown.AnswerText.Plain(md).Length > 0, what + ": plain text");
+                True(ScreenReaderText.Plain(md).Length > 0, what + ": read out");
+                ClaudeVS.Core.Markdown.MarkdownParser.Parse(md, streaming: true); // as it streams in
+            }
+            string html = ClaudeVS.Core.Markdown.MarkdownHtml.Render(list.ToString());
+            True(html.Contains("item 2999"), "the deepest item is still written");
+            True(System.Text.RegularExpressions.Regex.Matches(html, "<li>").Count == deep, "every item once");
+            var shallow = ClaudeVS.Core.Markdown.MarkdownParser.Parse("- a\n  - b\n    - c\n>>> q");
+            Eq("0,1,2", string.Join(",", shallow.Take(3).Select(x => x.Indent)), "nesting under the cap unchanged");
+            Eq(3, shallow[3].Level, "a quote under the cap unchanged");
+
+            // 2. A question with no options (2.1.336): the card has only Other, which the keys keep to and Enter answers
+            var qs = AskUserQuestionTool.Parse(JObject.Parse("{\"questions\":[{\"question\":\"Which name?\",\"options\":[]},{\"question\":\"And?\"},{\"question\":\"Odd\",\"options\":\"none\"},{\"question\":\"Nulls\",\"options\":[null,1,{\"description\":\"no label\"}]}]}"));
+            Eq(4, qs.Count, "all four questions");
+            Eq(0, qs[0].Options.Count, "empty options");
+            Eq(0, qs[1].Options.Count, "no options key");
+            Eq(0, qs[2].Options.Count, "options not an array");
+            Eq(1, qs[3].Options.Count, "only the object kept");
+            Eq("", qs[3].Options[0].Label, "an option with no label");
+            foreach (var key in new[] { CardKey.Up, CardKey.Down })
+                Eq(null, QuestionCardKeys.OnStop(key, 0, 1, false).Focus, key + " stays in Other's box, the only stop");
+            True(QuestionCardKeys.OnStop(CardKey.Enter, 0, 1, false).Next, "Enter answers");
+            Eq(0, QuestionCardKeys.OnOtherCheckBox(CardKey.Up, 1, false).Focus, "↑ on Other goes to its box, not to option -1");
+            var answer = AskUserQuestionTool.BuildAnswer(JObject.Parse("{\"questions\":[{\"question\":\"Which name?\",\"options\":[]}]}"),
+                new Dictionary<string, IReadOnlyList<string>> { ["Which name?"] = new[] { "Ada" } });
+            Eq("Ada", (string)answer["answers"]["Which name?"], "answered with Other");
+            Eq(0, AskUserQuestionTool.Parse(JObject.Parse("{\"questions\":\"x\"}")).Count, "questions not an array");
+
+            // 3. A malformed to-do list (2.1.336): its row is named and summed up whatever the input is
+            foreach (string input in new[] { "{\"todos\":\"buy milk\"}", "{\"todos\":[1,null,{\"status\":\"done\"}]}", "{\"todos\":null}", "{}" })
+            {
+                Eq("Update Todos", ToolCallView.Title("TodoWrite", JObject.Parse(input)).Name, input + ": title");
+                Eq("Todos updated", ToolCallView.Summarize("TodoWrite", "Todos have been modified successfully", false).Lines[0], input + ": summary");
+            }
+
+            // 4. Rejecting a change that swaps one emoji for another (2.1.335): the old line comes back whole
+            var review = EditReview.Create("Edit", JObject.Parse("{\"file_path\":\"a.md\",\"old_string\":\"status: \\ud83d\\ude00 ok\\nnext\",\"new_string\":\"status: \\ud83d\\ude80 ok\\nnext\"}"), null);
+            Eq(1, review.Hunks.Count, "one change");
+            review.Hunks[0].Accepted = false;
+            string kept = (string)review.BuildInput()["new_string"];
+            Eq("status: 😀 ok\nnext", kept, "the old emoji, both halves");
+            True(!kept.Contains("🚀") && kept.Count(char.IsSurrogate) == 2, "no half of either emoji left");
+            True(review.NoteForClaude().Contains("status: 😀 ok") && review.NoteForClaude().Contains("status: 🚀 ok"), "Claude told both whole");
+            var diff = InlineDiff.FromToolUse("Edit", JObject.Parse("{\"file_path\":\"a.md\",\"old_string\":\"\\ud83d\\ude00\",\"new_string\":\"\\ud83d\\ude80\"}"));
+            True(diff.Lines.All(l => (l.Text ?? "").Count(char.IsHighSurrogate) == (l.Text ?? "").Count(char.IsLowSurrogate)), "the inline diff splits no pair");
+        }
+
         private static void Test_Markdown_TaskLists()
         {
             // Phase 96: "- [ ]" and "- [x]" are boxes, not brackets
