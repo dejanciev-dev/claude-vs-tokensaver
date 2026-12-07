@@ -3680,12 +3680,15 @@ the extension's code, picked by the user.
 Planned on 2026-12-07 on the same branch, after "continue" with Phase 121 done and the PC still not free for the UI
 test. Four more from the 2.1.335–2.1.337 changelog, each checked here first (three probed with 2.1.337).
 
-- [ ] **Text a command wrote as UTF-16.** VS Code 2.1.337 fixed "ordinary text showing as codes or marked as unusual in
+- [x] **Text a command wrote as UTF-16.** VS Code 2.1.337 fixed "ordinary text showing as codes or marked as unusual in
       command output … `wsl.exe` text". Probed: `wsl.exe --status` through Bash reaches the stream as
       `D\u0000e\u0000f\u0000a\u0000u\u0000l\u0000t…` with `\r\0\r\0\n\0` line ends, and the chat shows it so. Output
       that is mostly every-other-character NUL is read as the UTF-16 it was: the NULs dropped, `\r\r\n` a line break.
       In the result text the parser keeps, so the row, its summary, Copy, the export and a resumed session all get it.
-      Tests from the probed shape
+      Tests from the probed shape.
+      `TerminalText.WithoutNuls` in `ClaudeStreamParser.ResultText`, which the stream and the session file both go
+      through: any NUL dropped, and with 40% or more of them `\r\r\n` made one line break. Other text is untouched.
+      `Test_TerminalText_Utf16Output`; 330 offline tests pass
 - [ ] **PowerShell's folder.** Phase 121 follows Bash's `cd`s only. Probed: PowerShell keeps a `Set-Location` from one
       call to the next, and it is the same folder Bash sees (after `Set-Location sub` in PowerShell, Bash's `pwd`
       printed …/sub). Follow PowerShell calls into the same `ShellFolder`, with `Push-Location`/`Pop-Location`

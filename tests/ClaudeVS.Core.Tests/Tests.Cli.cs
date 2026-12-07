@@ -847,6 +847,23 @@ namespace ClaudeVS.Core.Tests
             Eq(null, TerminalText.Strip(null), "null");
         }
 
+        private static void Test_TerminalText_Utf16Output()
+        {
+            // Phase 122: wsl.exe --status through Bash with 2.1.337, as the stream had it (the start of it)
+            const string probed = "D\\u0000e\\u0000f\\u0000a\\u0000u\\u0000l\\u0000t\\u0000 \\u0000V\\u0000e\\u0000r\\u0000s\\u0000i\\u0000o\\u0000n\\u0000:\\u0000 \\u00002\\u0000\\r\\u0000\\r\\u0000\\n\\u0000\\r\\u0000\\n\\u0000W\\u0000i\\u0000n\\u0000";
+            var parser = new ClaudeStreamParser();
+            parser.Parse("{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Bash\",\"input\":{\"command\":\"wsl.exe --status\"}}]}}");
+            var result = parser.Parse("{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"" + probed + "\"}]}}")
+                .Single(e => e.Kind == ClaudeEventKind.ToolResult);
+            Eq("Default Version: 2\r\n\r\nWin", result.ResultText, "read as the UTF-16 it was");
+            True(result.ResultText.IndexOf('\0') < 0, "no NUL left");
+
+            Eq("a b", TerminalText.WithoutNuls("a b"), "ordinary text as it is");
+            Eq(null, TerminalText.WithoutNuls(null));
+            Eq("plain text with one stray\r\r\n", TerminalText.WithoutNuls("plain text with one stray\0\r\r\n"), "a stray NUL dropped; the rest isn't UTF-16, so its \\r\\r\\n stays");
+            Eq("ok\r\n", ClaudeStreamParser.ResultText(JToken.Parse("[{\"type\":\"text\",\"text\":\"o\\u0000k\\u0000\\r\\u0000\\r\\u0000\\n\\u0000\"}]")), "in a content array too (a resumed session's)");
+        }
+
         private static void Test_TerminalText_Spans()
         {
             // Phase 104: the colors the codes say

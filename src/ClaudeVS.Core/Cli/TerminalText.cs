@@ -25,6 +25,20 @@ namespace ClaudeVS.Core.Cli
         private const char Esc = '\u001b';
         private const char Csi8 = '\u009b'; // the one-character form of ESC [
 
+        /// <summary>
+        /// Output a command wrote as UTF-16 that reached Claude Code as single bytes (Phase 122, as VS Code 2.1.337 fixed
+        /// for "<c>wsl.exe</c> text"): probed with 2.1.337, <c>wsl.exe --status</c> through Bash arrives as
+        /// <c>D\0e\0f\0a\0u\0l\0t…</c>, its line ends <c>\r\0\r\0\n\0</c>. NULs are never meant to be seen, so any are
+        /// dropped; when they are most of every other character, the text was UTF-16 and <c>\r\r\n</c> is a line break.
+        /// </summary>
+        public static string WithoutNuls(string text)
+        {
+            if (text == null || text.IndexOf('\0') < 0) return text;
+            int nuls = text.Count(c => c == '\0');
+            string clean = text.Replace("\0", "");
+            return nuls * 10 >= text.Length * 4 ? clean.Replace("\r\r\n", "\r\n") : clean;
+        }
+
         /// <summary>Whether <paramref name="text"/> holds anything to clean (most output doesn't).</summary>
         public static bool HasCodes(string text) => text != null && (text.IndexOf(Esc) >= 0 || text.IndexOf(Csi8) >= 0);
 
