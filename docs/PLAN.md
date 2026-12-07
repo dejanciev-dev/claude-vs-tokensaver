@@ -3713,6 +3713,29 @@ test. Four more from the 2.1.335–2.1.337 changelog, each checked here first (t
       The text goes before anything typed since (`UnsentText.Merge`), attachments join what is attached now. Its
       bubble stays in the conversation, above the error. Not run in VS yet. `Test_UnsentText`; 332 offline tests pass
 
+## Phase 123 — A typed /model, diff lines that start with ++ or --, and text cut mid-character
+
+Planned on 2026-12-07 on the same branch, after another "continue" with the PC still not free for the UI test.
+Three more from the 2.1.335–2.1.337 changelog, checked here first (the first probed with 2.1.337).
+
+- [ ] **A model set by typing /model.** VS Code 2.1.336 fixed "the model button and menu naming the earlier model after
+      `/model` switched to a model ID that is not in the list". Probed: `/model claude-sonnet-5-5` typed in a
+      stream-json session answers "Set model to `Sonnet 5.5` for this session only" (a `<synthetic>` message), and the
+      next turn runs on Sonnet. Here the model chip keeps the old model; worse, the session still thinks it is on that
+      one, so the next prompt doesn't switch back, Sonnet answers, and the chat blames "plan mode or your Claude Code
+      settings". Read that answer: the chip and the session take the model (its family), so what the chat shows and
+      asks for is what answers. Tests from the probed text
+- [ ] **Diff lines that start with ++ or --.** 2.1.335 fixed "added and removed line counts … leaving out changed lines
+      that begin with `++` or `--`". Here a diff block takes any line starting `--- ` or `+++ ` for a file header: a
+      removed SQL comment (`-- note`, written `--- note`) is colored as a header, not as removed, and Insert's new side
+      drops an added `++ x` line. A `--- ` line is a header only when a `+++ ` line follows it (and that `+++ ` one only
+      after it), as `diff -u` and `git diff` write them. Both the colors and Insert. Tests
+- [ ] **Text cut mid-character.** 2.1.337 fixed "session names splitting Persian, Urdu or Hindi words and joined emoji
+      at a zero-width joiner or non-joiner". The extension shortens titles, prompts and lines in 21 places with
+      `Substring(0, n) + "…"`, which can split an emoji's surrogate pair (drawn as a broken character), a joined emoji
+      or a letter from its mark. One helper cuts at the last whole character before `n` (not inside a surrogate pair,
+      before a joiner, a combining mark or a variation selector), and those places use it. Tests
+
 ---
 
 ## Working in Visual Studio — daily loop
