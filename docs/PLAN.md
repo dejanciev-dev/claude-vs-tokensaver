@@ -3653,11 +3653,19 @@ the extension's code, picked by the user.
       process (the CLI's shell starts over). `FileLink.Bases` gives links both folders (`|`-joined, as no Windows path
       holds one); the tooltip stays relative to the start. PowerShell calls aren't followed (not probed).
       `Test_ShellFolder`; 328 offline tests pass
-- [ ] **Rewind after commands and agents.** VS Code 2.1.336: "Rewind saying the code had not changed after commands or
+- [x] **Rewind after commands and agents.** VS Code 2.1.336: "Rewind saying the code had not changed after commands or
       agents changed it; its warning now says that files can be deleted". Here: "Nothing to rewind: Claude has not
       changed any files since …" when commands or agents changed them, as checkpoints keep only what Claude's edit
       tools wrote; and the confirmation doesn't say that files created since then are deleted. Say which changes
-      rewind can't undo (when commands or agents ran since that prompt) and that new files go
+      rewind can't undo (when commands or agents ran since that prompt) and that new files go.
+      Probed with 2.1.337 (Haiku, file checkpoints on, one prompt: Write new.txt, Edit old.txt, `echo cmd > cmd.txt`):
+      the dry run listed new.txt and old.txt (nothing marks new.txt as new); the rewind deleted new.txt, put old.txt
+      back and left cmd.txt; its answer has a new `skippedLinks` count. `RewindScope.Since` reads the session file
+      from that prompt on: shell commands and agents that ran, and Writes that created their file
+      (`TranscriptItem.CreatedFile`, from `toolUseResult.type` "create"). Nothing listed: "Claude's edit tools haven't
+      changed any files since …", plus what ran that rewind can't undo. The confirmation names the files that are
+      deleted (or says it generally when the session file can't tell) and that commands' and agents' changes stay.
+      `RewindResult.SkippedLinks`, said after the rewind. `Test_RewindScope`; 329 offline tests pass
 - [ ] **A dead key before Enter.** VS Code 2.1.337: "the last character of a message being lost on Windows when Enter
       follows a dead key". Phase 120 left it to the hand check; the user chose to fix it now: Enter sends from a
       `Dispatcher.BeginInvoke` at Input priority, after the characters Windows has already posted. MANUAL-CHECKS'

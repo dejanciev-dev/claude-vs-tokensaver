@@ -27,6 +27,8 @@ namespace ClaudeVS.Core.Chat
         public bool IsError { get; set; }
         /// <summary>Tool: the structured result (<c>toolUseResult</c>), kept for AskUserQuestion (your answers) and WebFetch (its status) only.</summary>
         public JObject ResultData { get; set; }
+        /// <summary>Tool: a Write that created its file (<c>toolUseResult.type</c> "create"), which a rewind deletes.</summary>
+        public bool CreatedFile { get; set; }
         /// <summary>User: the message id in the CLI session (what rewind_files takes).</summary>
         public string Uuid { get; set; }
         /// <summary>Compacted: context size before compaction, and "auto" or "manual".</summary>
@@ -152,6 +154,7 @@ namespace ClaudeVS.Core.Chat
                             // An answered question: what you picked (toolUseResult, captured with 2.1.330). Only for it:
                             // other tools' rows on resume stay as they were drawn from the text.
                             if (tool.ToolName == Cli.AskUserQuestionTool.Name && o["toolUseResult"] is JObject answered) tool.ResultData = answered;
+                            tool.CreatedFile = tool.ToolName == "Write" && !tool.IsError && (string)(o["toolUseResult"] as JObject)?["type"] == "create";
                             // A Web Fetch's status (2.1.332 capture): a refused or redirected fetch reads so on resume too
                             if (tool.ToolName == "WebFetch" && o["toolUseResult"] is JObject fetched && fetched["code"] != null)
                                 tool.ResultData = new JObject { ["code"] = fetched["code"], ["codeText"] = fetched["codeText"], ["result"] = fetched["result"] };

@@ -1218,6 +1218,57 @@ namespace ClaudeVS.Core.Tests
             True(new[] { "Read", "Bash" }.All(n => t.Items.Where(i => i.ToolName == n).All(i => i.ResultData == null)), "only questions keep data");
         }
 
+        private static void Test_RewindScope()
+        {
+            // Phase 121: what a rewind can't undo, or deletes; the shapes as the 2.1.337 probe's session file has them
+            string file = Path.Combine(Path.GetTempPath(), "rw-" + Guid.NewGuid().ToString("N") + ".jsonl");
+            string Use(string id, string name, string input) => "{\"type\":\"assistant\",\"uuid\":\"a" + id + "\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"input\":" + input + "}]}}";
+            string Result(string id, string data = null) => "{\"type\":\"user\",\"uuid\":\"r" + id + "\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"" + id + "\",\"content\":\"ok\"}]}" + (data != null ? ",\"toolUseResult\":" + data : "") + "}";
+            File.WriteAllLines(file, new[]
+            {
+                "{\"type\":\"user\",\"uuid\":\"p0\",\"message\":{\"content\":\"before\"}}",
+                Use("t0", "Bash", "{\"command\":\"ls\"}"), Result("t0"),
+                "{\"type\":\"user\",\"uuid\":\"p1\",\"message\":{\"content\":\"make the change\"}}",
+                Use("t1", "Write", "{\"file_path\":\"C:\\\\repo\\\\new.txt\",\"content\":\"hi\"}"), Result("t1", "{\"type\":\"create\",\"filePath\":\"C:\\\\repo\\\\new.txt\"}"),
+                Use("t2", "Edit", "{\"file_path\":\"C:\\\\repo\\\\old.txt\"}"), Result("t2", "{\"filePath\":\"C:\\\\repo\\\\old.txt\"}"),
+                Use("t3", "Bash", "{\"command\":\"echo cmd > cmd.txt\"}"), Result("t3"),
+                Use("t4", "Write", "{\"file_path\":\"C:\\\\repo\\\\old.txt\",\"content\":\"x\"}"), Result("t4", "{\"type\":\"update\"}"),
+                "{\"type\":\"user\",\"uuid\":\"p2\",\"message\":{\"content\":\"and more\"}}",
+                Use("t5", "Agent", "{\"prompt\":\"look\"}"), Result("t5"),
+                Use("t6", "Bash", "{\"command\":\"make\"}"), // interrupted: no result, didn't run
+            });
+            try
+            {
+                var t = SessionTranscript.Read(file, maxItems: int.MaxValue);
+                var scope = RewindScope.Since(t, "p1");
+                True(scope.Known, "found");
+                Eq(1, scope.Commands, "the commands since, not before; an interrupted one left out");
+                Eq(1, scope.Agents, "later prompts' agents too");
+                Eq(@"C:\repo\new.txt", string.Join(",", scope.Created), "only the Write that created its file");
+                Eq("a shell command and an agent", scope.Untracked());
+
+                string Shown(string p) => Path.GetFileName(p);
+                string w = scope.Warnings(new[] { @"C:\repo\new.txt", @"C:\repo\old.txt" }, Shown);
+                True(w.StartsWith("Claude created new.txt since then: it is deleted."), w);
+                True(w.Contains("Changes made by a shell command and an agent since then stay"), w);
+                True(scope.NothingToRewind("make the change").Contains("Claude ran a shell command and an agent since then, which may have; rewind can't undo their changes."), "nothing listed");
+
+                var later = RewindScope.Since(t, "p2");
+                Eq(0, later.Created.Count, "nothing created since p2");
+                Eq("Changes made by an agent since then stay: rewind only undoes Claude's edit tools.", later.Warnings(new[] { @"C:\repo\old.txt" }, Shown), "no deletion said when none");
+                Eq("Nothing to rewind: Claude's edit tools haven't changed any files since \"x\". Claude ran an agent since then, which may have; rewind can't undo their changes.", later.NothingToRewind("x"));
+
+                var unknown = RewindScope.Since(null, "p1");
+                True(!unknown.Known, "no session file");
+                Eq("Files Claude created since then are deleted.", unknown.Warnings(new[] { @"C:\repo\a.txt" }, Shown), "said generally when it can't tell");
+                Eq("Nothing to rewind: Claude's edit tools haven't changed any files since \"x\".", unknown.NothingToRewind("x"));
+
+                Eq(2, RewindResult.Parse(JObject.Parse("{\"canRewind\":true,\"skippedLinks\":2}")).SkippedLinks, "skippedLinks (2.1.337)");
+                Eq(0, RewindResult.Parse(JObject.Parse("{\"canRewind\":true}")).SkippedLinks, "none sent");
+            }
+            finally { File.Delete(file); }
+        }
+
         private static void Test_SessionTranscript_ResumeMode()
         {
             // Phase 121: a resumed session in the mode it was left in (as VS Code 2.1.335); the shape as 2.1.337 writes it
