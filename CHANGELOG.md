@@ -33,6 +33,10 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Rewind after commands and agents:** rewind said "Claude has not changed any files" when only shell commands or
+  agents had, and its confirmation didn't say that it deletes the files Claude created since that prompt. Rewind
+  undoes only what Claude's edit tools wrote (checked with Claude Code 2.1.337), so it now says which commands and
+  agents ran since then, that their changes stay, and which listed files it deletes. As VS Code fixed in 2.1.336.
 - **Links after Claude changed folder:** Claude's shell keeps a `cd` from one command to the next, and Claude then
   writes paths relative to where it is (`deeper/a.txt` after `cd sub`), which the chat looked for in the solution's
   folder only, so they didn't link. The chat follows Claude's `cd`s now and looks there first. As VS Code fixed in

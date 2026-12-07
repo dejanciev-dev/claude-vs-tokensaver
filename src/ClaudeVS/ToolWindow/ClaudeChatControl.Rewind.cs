@@ -115,15 +115,21 @@ namespace ClaudeVS.ToolWindow
             Jtf.RunAsync(async () =>
             {
                 var dry = await session.RewindFilesAsync(messageId, dryRun: true);
+                // What happened since that prompt that rewind doesn't undo, or deletes (Phase 121), from the session file
+                string sessionFile = session.SessionId == null ? null : SessionHistory.SessionFile(null, dir, session.SessionId);
+                var scope = await System.Threading.Tasks.Task.Run(() => RewindScope.Since(
+                    sessionFile != null && System.IO.File.Exists(sessionFile) ? SessionTranscript.Read(sessionFile, maxItems: int.MaxValue) : null, messageId));
                 await Jtf.SwitchToMainThreadAsync();
                 if (session != _session) return;
                 if (!dry.Ok) { AppendError("[rewind] ", RewindError(dry.Error)); return; }
-                if (dry.FilesChanged.Count == 0) { Append($"Nothing to rewind: Claude has not changed any files since \"{shortPrompt}\"."); return; }
+                if (dry.FilesChanged.Count == 0) { Append(scope.NothingToRewind(shortPrompt)); return; }
 
                 string files = string.Join("\n", dry.FilesChanged.Take(15).Select(f => "  " + PromptContextBuilder.Relative(dir, f)))
                              + (dry.FilesChanged.Count > 15 ? $"\n  … and {dry.FilesChanged.Count - 15} more" : "");
+                string warnings = scope.Warnings(dry.FilesChanged, f => PromptContextBuilder.Relative(dir, f));
                 int answer = VsShellUtilities.ShowMessageBox(ClaudeVSPackage.Instance ?? (IServiceProvider)ServiceProvider.GlobalProvider,
                     $"Put these files back the way they were before \"{shortPrompt}\"?\n\n{files}\n\n({dry.Summary()}). Later changes to them, also your own, are undone too. "
+                    + (warnings != null ? warnings + " " : "")
                     + "The conversation is not changed, so tell Claude what you rewound.",
                     "Rewind file changes",
                     Microsoft.VisualStudio.Shell.Interop.OLEMSGICON.OLEMSGICON_QUERY,
@@ -134,7 +140,8 @@ namespace ClaudeVS.ToolWindow
                 var done = await session.RewindFilesAsync(messageId, dryRun: false);
                 await Jtf.SwitchToMainThreadAsync();
                 if (!done.Ok) { AppendError("[rewind] ", RewindError(done.Error)); return; }
-                Append($"↶ Rewound {dry.Summary()} to before \"{shortPrompt}\". Claude still remembers its edits; tell it what you rewound.");
+                Append($"↶ Rewound {dry.Summary()} to before \"{shortPrompt}\". Claude still remembers its edits; tell it what you rewound."
+                    + (done.SkippedLinks > 0 ? $" {done.SkippedLinks} symbolic link{(done.SkippedLinks == 1 ? " was" : "s were")} left as {(done.SkippedLinks == 1 ? "it was" : "they were")}." : ""));
                 ClaudeOutputPane.WriteLine("Rewound: " + string.Join(", ", dry.FilesChanged));
             }).FileAndForget("ClaudeVS/ChatControl/Rewind");
         }

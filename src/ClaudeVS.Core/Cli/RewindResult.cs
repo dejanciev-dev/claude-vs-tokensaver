@@ -16,6 +16,8 @@ namespace ClaudeVS.Core.Cli
         public List<string> FilesChanged { get; } = new List<string>();
         public int Insertions { get; set; }
         public int Deletions { get; set; }
+        /// <summary>Real rewind: symbolic links it left as they were (<c>skippedLinks</c>, seen with 2.1.337).</summary>
+        public int SkippedLinks { get; set; }
 
         public bool Ok => CanRewind && string.IsNullOrEmpty(Error);
 
@@ -27,6 +29,7 @@ namespace ClaudeVS.Core.Cli
                 Error = (string)r?["error"],
                 Insertions = r?["insertions"]?.Type == JTokenType.Integer ? (int)r["insertions"] : 0,
                 Deletions = r?["deletions"]?.Type == JTokenType.Integer ? (int)r["deletions"] : 0,
+                SkippedLinks = r?["skippedLinks"]?.Type == JTokenType.Integer ? (int)r["skippedLinks"] : 0,
             };
             if (r?["filesChanged"] is JArray files) result.FilesChanged.AddRange(files.Select(f => (string)f).Where(f => !string.IsNullOrEmpty(f)));
             return result;
