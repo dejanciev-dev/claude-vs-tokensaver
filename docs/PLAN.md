@@ -3526,6 +3526,63 @@ have waited for since Phase 5 can come from the same run.
       changelog becomes `## [0.19.0]` with highlights; `--live-all` and `ui-smoke.ps1` run in full, with their count,
       cost and time in CONTRIBUTING. Tagging after the merge, when asked
 
+## Phase 120 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.335–2.1.337)
+
+Planned on 2026-12-07 with 2.1.337 installed, while Phase 119's screenshots and release wait; if 0.19.0 hasn't shipped
+by the end of this phase, it ships this phase too. Read as Phase 118 was: what the extension sends or reads, the
+`[VSCode]` entries too; mods, Code Mode, self-hosted runner, gateway, Enterprise Admin Console, terminal, voice, Vim,
+computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are left out.
+
+- [ ] **A selection that an edit moved or replaced.** VS Code 2.1.337 fixed "a chat in an editor tab sending old line
+      numbers for a selection after an edit had moved the selected lines", and 2.1.336 one "keeping a selection after
+      an edit had replaced the selected text". Here too: `EditorSelection` keeps the line numbers and text from when it
+      was attached, so after Claude edits that file before Send, the chip and the `L12-18` reference are stale. Track
+      the selection with an `ITrackingSpan` on the editor's buffer; at Send, take its lines and text as they are now,
+      and drop the chip (with a note in the chip line) when the edit replaced the whole span or the file was closed.
+      The line arithmetic in Core with tests; the span in the VS project
+- [ ] **"Accept edits", and edits that may delete.** VS Code 2.1.335 renamed the mode "Edit automatically" to "Accept
+      edits", as Desktop and the terminal call it; 2.1.336 has "allow all edits" say that it also allows deletes. The
+      extension still says "Edit automatically" (`ClaudeOptions.cs`, the Shift+Tab hint in
+      `ClaudeChatControl.Activity.cs`, the Marketplace overview, the CLI tests). Rename it everywhere it is shown
+      (the saved setting's value stays, so nobody's choice changes), and check the permission bar's "for the session"
+      answer for edits: if it allows deletes too, say so. Tests where the labels are tested
+- [ ] **Auto mode that couldn't check an action.** 2.1.337: "`claude -p` and SDK runs end with `is_error: true` and
+      exit 1 when auto mode could not check an action; set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` to opt out",
+      and in VS Code "Claude now asks you to approve most of them". Probe in auto mode with the check made to fail (if
+      it can be done offline; otherwise from the changelog's words) whether the request comes through
+      `--permission-prompt-tool stdio` as an ordinary permission request, and what the `result` line says when it
+      doesn't. A `SessionNotices` hint under such a failed turn: what happened, that switching to Manual asks instead,
+      and the variable. Test from a captured or shape-built line. Also check whether 2.1.337's "∷" mark at the start of
+      warnings and errors reaches stream-json (`result` text, `system` lines): the hints match error text, so the same
+      probe shows whether they still match
+- [ ] **What crashed VS Code's panel, as tests here.** One offline test each, with a fix where one fails: a reply with
+      very deeply nested quotes and lists (2.1.335; `MarkdownParser`, and `MarkdownHtml.List`, which recurses once per
+      level), an `AskUserQuestion` whose question has no options or an empty `options` array (2.1.336; the question
+      card must draw and be answerable with Other), a malformed `TodoWrite` list (2.1.336: `todos` not an array, items
+      without `content` or `status`), and rejecting one change that swaps one emoji for another (2.1.335: a surrogate
+      pair must not be split in the diff or the rejected text)
+- [ ] **Keystrokes, by hand.** Two VS Code 2.1.337 fixes to check in MANUAL-CHECKS.md, since the UI test sends no
+      keys: the caret staying where it was in an unsent message after answering a permission prompt, clicking in the
+      conversation, using Find or closing a dialog; and the last character kept on Windows when Enter follows a dead
+      key (the US International keyboard's quote). New rows in §3, with a fix if the WPF input box loses either
+- [ ] **Verify with 2.1.337 and raise `CliVersion.Tested`.** All live tests with 2.1.337 (watch `links`, whose wording
+      Haiku changed last time); README, the Marketplace overview and the changelog's Unreleased section say so;
+      CONTRIBUTING gets the measured cost and time
+
+Checked, nothing to change:
+- `--allowedTools` with an old tool name or a bare `*` stopping the launch (regression in 2.1.333, fixed in 2.1.337):
+  the extension passes one comma-joined list of the session's rules and its own MCP tools
+- The status line's `used_percentage` now counts against the auto-compact window (2.1.336), and VS Code's context
+  indicator showing full after a session went from the 400K window back to 1M (2.1.335): the extension reads no
+  status line, and the meter takes `autoCompactThreshold` from each `get_context_usage`
+- Shortened command output ending in part of a color code (2.1.336) and color codes in the git status Claude sees with
+  `color.ui=always` (2.1.335): fixed in Claude Code
+- A message stopped right after sending lost from SDK sessions, a command running on after Stop right after Send now
+  (2.1.336), a running command's result missing after SIGTERM (2.1.335), typed `/mcp__server__prompt` going out as
+  plain text while the server connects (2.1.336): fixed in Claude Code; the extension gets them with the update
+- The `Interrupt` hook event, `claude mcp add --web`, `/access` (2.1.335), `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS`
+  (2.1.336): nothing the extension sends or reads
+
 ---
 
 ## Working in Visual Studio — daily loop
