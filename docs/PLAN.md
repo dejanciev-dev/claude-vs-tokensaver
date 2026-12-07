@@ -3603,9 +3603,11 @@ computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are le
       dead key's character when the next key is translated, so the `'` may arrive after the message has gone and
       land in the empty box. If it does, the fix is to send from a `Dispatcher.BeginInvoke` at Input priority, after
       the characters already posted
-- [ ] **Verify with 2.1.337 and raise `CliVersion.Tested`.** All live tests with 2.1.337 (watch `links`, whose wording
+- [x] **Verify with 2.1.337 and raise `CliVersion.Tested`.** All live tests with 2.1.337 (watch `links`, whose wording
       Haiku changed last time); README, the Marketplace overview and the changelog's Unreleased section say so;
-      CONTRIBUTING gets the measured cost and time
+      CONTRIBUTING gets the measured cost and time.
+      `--live-all`: 24 of 24 on the first run, `links` included ($0.23, 8.2 min). `CliVersion.Tested` is 2.1.337
+      (`Required` stays 2.1.318); README, the overview (2.1.318–2.1.337), CONTRIBUTING and the changelog say so
 
 Checked, nothing to change:
 - `--allowedTools` with an old tool name or a bare `*` stopping the launch (regression in 2.1.333, fixed in 2.1.337):
