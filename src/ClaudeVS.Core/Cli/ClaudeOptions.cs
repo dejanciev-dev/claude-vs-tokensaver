@@ -36,6 +36,27 @@ namespace ClaudeVS.Core.Cli
             }
         }
 
+        private static readonly System.Text.RegularExpressions.Regex SetModelAnswer =
+            new System.Text.RegularExpressions.Regex(@"^\s*Set model to `?(?<name>[^`\r\n]+?)`?(?:\s+for this session only)?\s*\.?\s*$", System.Text.RegularExpressions.RegexOptions.Multiline);
+
+        /// <summary>
+        /// The model a typed <c>/model</c> switched to, from Claude Code's answer (Phase 123; probed with 2.1.337:
+        /// "Set model to `Sonnet 5.5` for this session only", as a <c>&lt;synthetic&gt;</c> message and the turn's
+        /// result): its family, also for a model ID not in the chat's list (<c>claude-opus-4-1</c> is Opus). Null for
+        /// other answers, or a model of no family the chat knows (the default, a gateway's own name).
+        /// </summary>
+        public static ModelChoice? SetByCommand(string answer)
+        {
+            var m = SetModelAnswer.Match(answer ?? "");
+            if (!m.Success) return null;
+            string name = m.Groups["name"].Value.ToLowerInvariant();
+            if (name.Contains("haiku")) return ModelChoice.Haiku;
+            if (name.Contains("sonnet")) return ModelChoice.Sonnet;
+            if (name.Contains("opus")) return ModelChoice.Opus;
+            if (name.Contains("fable")) return ModelChoice.Fable;
+            return null;
+        }
+
         public static string ToCli(this EffortChoice e)
         {
             switch (e)

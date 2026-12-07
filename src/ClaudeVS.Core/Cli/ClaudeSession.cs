@@ -230,6 +230,17 @@ namespace ClaudeVS.Core.Cli
         }
 
         /// <summary>Switch model on the running process (no restart). NOTE: a model switch starts a new prompt cache.</summary>
+        /// <summary>
+        /// A typed <c>/model</c> already switched Claude Code (Phase 123): the session takes that model as its own, so
+        /// the next <see cref="SetModelAsync"/> switches only when another is asked for, and a restart keeps it.
+        /// </summary>
+        public void TookModel(ModelChoice model)
+        {
+            if (model == ModelChoice.Auto) return;
+            CurrentModel = model;
+            Options.Model = model;
+        }
+
         public async Task SetModelAsync(ModelChoice model)
         {
             if (model == ModelChoice.Auto || model == CurrentModel) return;

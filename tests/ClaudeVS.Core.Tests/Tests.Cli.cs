@@ -847,6 +847,27 @@ namespace ClaudeVS.Core.Tests
             Eq(null, TerminalText.Strip(null), "null");
         }
 
+        private static void Test_ModelSetByCommand()
+        {
+            // Phase 123: a typed /model, as 2.1.337 answered it (probed)
+            Eq(ModelChoice.Sonnet, ChoiceNames.SetByCommand("Set model to `Sonnet 5.5` for this session only"), "the probed answer");
+            Eq(ModelChoice.Opus, ChoiceNames.SetByCommand("Set model to `claude-opus-4-1`"), "an ID not in the chat's list: its family");
+            Eq(ModelChoice.Haiku, ChoiceNames.SetByCommand("Set model to Haiku 5.5."), "without backticks");
+            Eq(ModelChoice.Fable, ChoiceNames.SetByCommand("Set model to `Fable 5.2` for this session only\n"), "Fable");
+            Eq(null, ChoiceNames.SetByCommand("Set model to `Default (recommended)`"), "the default: no family to show");
+            Eq(null, ChoiceNames.SetByCommand("Set model to `my-gateway-model`"), "a gateway's own name");
+            Eq(null, ChoiceNames.SetByCommand("I would set the model to Sonnet."), "other text");
+            Eq(null, ChoiceNames.SetByCommand(null));
+
+            // The session takes it: the next request for that model sends nothing, another one switches
+            var session = new ClaudeSession(new ClaudeLaunchOptions { Model = ModelChoice.Haiku });
+            session.TookModel(ModelChoice.Sonnet);
+            Eq(ModelChoice.Sonnet, session.CurrentModel, "current");
+            Eq(ModelChoice.Sonnet, session.Options.Model, "kept for a restart");
+            session.TookModel(ModelChoice.Auto);
+            Eq(ModelChoice.Sonnet, session.CurrentModel, "Auto isn't a model");
+        }
+
         private static void Test_TerminalText_Utf16Output()
         {
             // Phase 122: wsl.exe --status through Bash with 2.1.337, as the stream had it (the start of it)

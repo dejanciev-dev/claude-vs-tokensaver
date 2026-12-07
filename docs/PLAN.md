@@ -3718,13 +3718,18 @@ test. Four more from the 2.1.335–2.1.337 changelog, each checked here first (t
 Planned on 2026-12-07 on the same branch, after another "continue" with the PC still not free for the UI test.
 Three more from the 2.1.335–2.1.337 changelog, checked here first (the first probed with 2.1.337).
 
-- [ ] **A model set by typing /model.** VS Code 2.1.336 fixed "the model button and menu naming the earlier model after
+- [x] **A model set by typing /model.** VS Code 2.1.336 fixed "the model button and menu naming the earlier model after
       `/model` switched to a model ID that is not in the list". Probed: `/model claude-sonnet-5-5` typed in a
       stream-json session answers "Set model to `Sonnet 5.5` for this session only" (a `<synthetic>` message), and the
       next turn runs on Sonnet. Here the model chip keeps the old model; worse, the session still thinks it is on that
       one, so the next prompt doesn't switch back, Sonnet answers, and the chat blames "plan mode or your Claude Code
       settings". Read that answer: the chip and the session take the model (its family), so what the chat shows and
-      asks for is what answers. Tests from the probed text
+      asks for is what answers. Tests from the probed text.
+      `ChoiceNames.SetByCommand` reads the family from "Set model to `…`" (a model ID not in the list too, as
+      `claude-opus-4-1`; the default or a gateway's own name gives none). Only for a turn whose prompt was `/model …`,
+      and not a failed one. `ClaudeSession.TookModel` makes it the session's model (and the one a restart launches
+      with), and the chip shows it; the Default model option doesn't take it back, as with a model picked in the chat.
+      `Test_ModelSetByCommand`; 333 offline tests pass
 - [ ] **Diff lines that start with ++ or --.** 2.1.335 fixed "added and removed line counts … leaving out changed lines
       that begin with `++` or `--`". Here a diff block takes any line starting `--- ` or `+++ ` for a file header: a
       removed SQL comment (`-- note`, written `--- note`) is colored as a header, not as removed, and Insert's new side
