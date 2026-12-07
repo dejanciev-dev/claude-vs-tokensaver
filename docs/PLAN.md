@@ -3703,10 +3703,15 @@ test. Four more from the 2.1.335–2.1.337 changelog, each checked here first (t
       test fails so without the fix: "Can not convert Object to String"). `SessionHistory.Str` reads `type`,
       `summary`, `customTitle`, `aiTitle` and a prompt's text blocks only when they are text.
       `Test_SessionHistory_NamesThatArentText`; 331 offline tests pass
-- [ ] **A message that never reached Claude Code.** VS Code 2.1.336 fixed "the open file or selection missing from the
+- [x] **A message that never reached Claude Code.** VS Code 2.1.336 fixed "the open file or selection missing from the
       next message after one that was never sent, such as … after a failed start". Here the box and the attachments
       are cleared before Claude Code is started; when starting it or sending fails, the message is gone. Put its
-      text, selection, files, errors and images back, with the error, so Send tries again
+      text, selection, files, errors and images back, with the error, so Send tries again.
+      `SendText` keeps an `UnsentMessage` before it clears the box and the chips; its body (start Claude Code, set the
+      model and effort, send) runs as `SendTurnAsync`, and when that throws (`claude` not found, a process that won't
+      start: `ClaudeSession.Start` throws from the first write) `PutBack` restores it and Fire then shows the error.
+      The text goes before anything typed since (`UnsentText.Merge`), attachments join what is attached now. Its
+      bubble stays in the conversation, above the error. Not run in VS yet. `Test_UnsentText`; 332 offline tests pass
 
 ---
 
