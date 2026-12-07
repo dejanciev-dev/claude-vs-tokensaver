@@ -29,7 +29,7 @@ namespace ClaudeVS.ToolWindow
         private static readonly string[] Tips =
         {
             "@ attaches a file as a path only, so Claude reads just what it needs",
-            "Shift+Tab switches mode: Manual, Edit automatically, Plan, Auto",
+            "Shift+Tab switches mode: Manual, Accept edits, Plan, Auto",
             "a new session is the cheapest context; /compact when the meter turns amber",
             "Ctrl+Alt+K, S asks about the selection; large selections go as line ranges",
             "click the meter to see what fills the context window",

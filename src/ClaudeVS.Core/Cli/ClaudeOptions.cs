@@ -87,7 +87,7 @@ namespace ClaudeVS.Core.Cli
         {
             switch (p)
             {
-                case PermissionModeChoice.AcceptEdits: return ("Edit automatically", "Claude edits files without asking; shell commands still ask");
+                case PermissionModeChoice.AcceptEdits: return ("Accept edits", "Claude edits, creates and deletes files without asking (rm too); other commands still ask");
                 case PermissionModeChoice.Plan: return ("Plan", "Claude explores the code and presents a plan before editing");
                 case PermissionModeChoice.Auto: return ("Auto", "Claude approves actions that pass a safety check and pauses for anything risky");
                 case PermissionModeChoice.BypassPermissions: return ("Bypass permissions", "Claude never asks. Use only in a sandbox");

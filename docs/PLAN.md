@@ -3546,12 +3546,18 @@ computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are le
       line endings compared alike), the place nearest to the old lines when there are several. Moved: sent with its
       new lines (a line in the Output pane). Changed or gone: not sent, and the chat says so; unreadable: sent as
       attached. `Test_SelectionTracker`; 324 offline tests pass
-- [ ] **"Accept edits", and edits that may delete.** VS Code 2.1.335 renamed the mode "Edit automatically" to "Accept
+- [x] **"Accept edits", and edits that may delete.** VS Code 2.1.335 renamed the mode "Edit automatically" to "Accept
       edits", as Desktop and the terminal call it; 2.1.336 has "allow all edits" say that it also allows deletes. The
       extension still says "Edit automatically" (`ClaudeOptions.cs`, the Shift+Tab hint in
       `ClaudeChatControl.Activity.cs`, the Marketplace overview, the CLI tests). Rename it everywhere it is shown
       (the saved setting's value stays, so nobody's choice changes), and check the permission bar's "for the session"
-      answer for edits: if it allows deletes too, say so. Tests where the labels are tested
+      answer for edits: if it allows deletes too, say so. Tests where the labels are tested.
+      Renamed in the mode picker, the Shift+Tab tip and the overview; the option keeps `AcceptEdits`, and its help
+      names the chat's label. The permission bar has no "allow all edits" answer: it offers only the CLI's `addRules`
+      suggestions, not `setMode`. But the mode's own description was wrong: probed with 2.1.337 (Haiku, `-p
+      --permission-mode acceptEdits`, "rm old.txt"), the file was deleted with no prompt and no `permission_denials`,
+      where the picker said "shell commands still ask". It now says that files are edited, created and deleted
+      without asking, `rm` too, and the option's help the same. `Test_PermissionModes`
 - [ ] **Auto mode that couldn't check an action.** 2.1.337: "`claude -p` and SDK runs end with `is_error: true` and
       exit 1 when auto mode could not check an action; set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` to opt out",
       and in VS Code "Claude now asks you to approve most of them". Probe in auto mode with the check made to fail (if
