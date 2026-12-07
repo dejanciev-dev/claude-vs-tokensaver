@@ -63,7 +63,7 @@ namespace ClaudeVS.Core.Chat
         public static string Shorten(string text, int max)
         {
             if (string.IsNullOrEmpty(text) || text.Length <= max) return text ?? "";
-            string cut = text.Substring(0, max);
+            string cut = ClaudeVS.Core.TextCut.Head(text, max);
             int sentence = cut.LastIndexOfAny(new[] { '.', '!', '?' });
             if (sentence >= max / 2) return cut.Substring(0, sentence + 1);
             int space = cut.LastIndexOf(' ');

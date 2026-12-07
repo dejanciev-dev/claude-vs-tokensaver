@@ -934,6 +934,39 @@ namespace ClaudeVS.Core.Tests
             finally { Directory.Delete(root, true); }
         }
 
+        private static void Test_TextCut()
+        {
+            // Phase 123: shortened text never ends inside a character (as 2.1.337 fixed for session names)
+            string rocket = char.ConvertFromUtf32(0x1F680);                       // one emoji, two chars
+            Eq("ab", ClaudeVS.Core.TextCut.Head("ab" + rocket + "c", 3), "not half an emoji");
+            Eq("ab" + rocket, ClaudeVS.Core.TextCut.Head("ab" + rocket + "c", 4), "the whole emoji when it fits");
+            string family = char.ConvertFromUtf32(0x1F468) + (char)0x200D + char.ConvertFromUtf32(0x1F469) + (char)0x200D + char.ConvertFromUtf32(0x1F467); // man ZWJ woman ZWJ girl: one emoji
+            Eq("x", ClaudeVS.Core.TextCut.Head("x" + family + " y", 4), "not inside a joined emoji");
+            Eq("x" + family, ClaudeVS.Core.TextCut.Head("x" + family + " y", 9), "all of it");
+            string persian = "" + (char)0x0645 + (char)0x06CC + (char)0x200C + (char)0x062E + (char)0x0648 + (char)0x0627 + (char)0x0647 + (char)0x0645; // a Persian word with a ZWNJ inside
+            Eq("م", ClaudeVS.Core.TextCut.Head(persian, 3), "not at a zero-width non-joiner");
+            string hindi = "" + (char)0x0915 + (char)0x094D + (char)0x0937;     // ksha: ka, virama, ssa
+            Eq("", ClaudeVS.Core.TextCut.Head(hindi, 1), "Hindi: not between ka and its virama");
+            Eq("", ClaudeVS.Core.TextCut.Head(hindi, 2), "not inside a conjunct: after a virama");
+            Eq(hindi, ClaudeVS.Core.TextCut.Head(hindi + " x", 3), "the conjunct whole");
+            string accent = "cafe" + (char)0x0301 + "s";
+            Eq("caf", ClaudeVS.Core.TextCut.Head(accent, 4), "not between a letter and its accent");
+            Eq(accent.Substring(0, 5), ClaudeVS.Core.TextCut.Head(accent, 5), "the accent with its letter");
+            string thumbs = char.ConvertFromUtf32(0x1F44D) + char.ConvertFromUtf32(0x1F3FD); // thumbs up, medium skin tone
+            Eq("a", ClaudeVS.Core.TextCut.Head("a" + thumbs, 3), "a skin tone stays with its emoji");
+            string heart = "" + (char)0x2764 + (char)0xFE0F + "!";
+            Eq("", ClaudeVS.Core.TextCut.Head(heart, 1), "a variation selector goes with its emoji");
+            Eq(heart.Substring(0, 2), ClaudeVS.Core.TextCut.Head(heart, 2), "both");
+            Eq("abc", ClaudeVS.Core.TextCut.Head("abcdef", 3), "plain text as before");
+            Eq("ab", ClaudeVS.Core.TextCut.Head("ab", 10), "shorter: as it is");
+            Eq(null, ClaudeVS.Core.TextCut.Head(null, 3));
+            string marks = "a" + new string('́', 100);
+            Eq(50, ClaudeVS.Core.TextCut.Head(marks, 50).Length, "a long run of marks: cut where asked rather than at nothing");
+            Eq("ab…", ClaudeVS.Core.TextCut.Shorten("ab" + rocket + "cd", 4), "Shorten: the ellipsis within max, the emoji not split");
+            Eq("abc", ClaudeVS.Core.TextCut.Shorten("abc", 3), "fits");
+            Eq("Fix the login…", ClaudeVS.Core.TextCut.Shorten("Fix the login" + rocket + "x", 15), "a title whose cut fell inside the emoji");
+        }
+
         private static void Test_UnsentText()
         {
             // Phase 122: a message that never reached Claude Code goes back in the box, before what was typed since

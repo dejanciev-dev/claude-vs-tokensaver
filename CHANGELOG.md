@@ -33,6 +33,10 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Text cut mid-character:** a shortened title, session name, prompt or line could end in half an emoji (drawn as a
+  broken character), inside a joined emoji or a Persian word at its zero-width non-joiner, or take a letter from its
+  accent or a Hindi conjunct apart. Text is shortened between whole characters now. As Claude Code fixed for session
+  names in 2.1.337.
 - **Diff lines that start with ++ or --:** in a diff block, a removed SQL comment (`--- note`) was colored as a file
   header, not as removed, and Insert left out an added line starting with `++`. A `---` line is a file header only
   with its `+++` line after it now. As Claude Code fixed for its line counts in 2.1.335.

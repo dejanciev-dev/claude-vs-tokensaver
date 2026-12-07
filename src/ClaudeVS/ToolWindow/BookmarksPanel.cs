@@ -129,7 +129,7 @@ namespace ClaudeVS.ToolWindow
         private static string Preview(string answer)
         {
             string s = string.Join(" ", (answer ?? "").Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Replace("**", "").Replace("`", "").Trim();
-            return s.Length <= 120 ? s : s.Substring(0, 119) + "…";
+            return s.Length <= 120 ? s : ClaudeVS.Core.TextCut.Head(s, 119) + "…";
         }
     }
 }

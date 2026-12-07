@@ -209,7 +209,7 @@ namespace ClaudeVS.Core.Tokens
         private static string Shorten(string s)
         {
             s = (s ?? "").Replace('\n', ' ').Trim();
-            return s.Length <= 60 ? s : s.Substring(0, 57) + "…";
+            return s.Length <= 60 ? s : ClaudeVS.Core.TextCut.Head(s, 57) + "…";
         }
 
         /// <summary>

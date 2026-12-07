@@ -280,7 +280,7 @@ namespace ClaudeVS.ToolWindow
         private static string StatusWord(AgentTaskStatus s) =>
             s == AgentTaskStatus.Running ? "Running" : s == AgentTaskStatus.Completed ? "Done" : s == AgentTaskStatus.Failed ? "Failed" : "Stopped";
 
-        private static string Shorten(string s, int max) => s.Length <= max ? s.Trim() : s.Substring(0, max - 1).Trim() + "…";
+        private static string Shorten(string s, int max) => s.Length <= max ? s.Trim() : ClaudeVS.Core.TextCut.Head(s, max - 1).Trim() + "…";
 
         /// <summary>
         /// A background command's description can be the whole command, heredoc and all: keep its first line

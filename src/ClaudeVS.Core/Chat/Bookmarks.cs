@@ -24,7 +24,7 @@ namespace ClaudeVS.Core.Chat
         public static Bookmark Create(string solution, string sessionId, string prompt, string answer, DateTime nowUtc)
         {
             answer = (answer ?? "").Trim();
-            if (answer.Length > MaxAnswerChars) answer = answer.Substring(0, MaxAnswerChars) + "\n\n… (cut)";
+            if (answer.Length > MaxAnswerChars) answer = ClaudeVS.Core.TextCut.Head(answer, MaxAnswerChars) + "\n\n… (cut)";
             return new Bookmark
             {
                 Id = Guid.NewGuid().ToString("N"),
@@ -43,7 +43,7 @@ namespace ClaudeVS.Core.Chat
             string line = FirstLine(prompt) ?? FirstLine((answer ?? "").Replace("```", "")) ?? "Bookmark";
             line = line.TrimStart('#', '>', '-', '*', ' ').Trim();
             if (line.Length == 0) line = "Bookmark";
-            return line.Length <= 80 ? line : line.Substring(0, 79) + "…";
+            return line.Length <= 80 ? line : ClaudeVS.Core.TextCut.Head(line, 79) + "…";
         }
 
         private static string FirstLine(string s) =>

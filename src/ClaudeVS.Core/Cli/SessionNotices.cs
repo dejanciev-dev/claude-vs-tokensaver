@@ -487,7 +487,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public static string WaitingOutOfView(string chat, string toolName)
         {
-            string name = string.IsNullOrWhiteSpace(chat) ? "a Claude Code chat" : "“" + (chat.Trim().Length > 60 ? chat.Trim().Substring(0, 59) + "…" : chat.Trim()) + "”";
+            string name = string.IsNullOrWhiteSpace(chat) ? "a Claude Code chat" : "“" + (chat.Trim().Length > 60 ? ClaudeVS.Core.TextCut.Head(chat.Trim(), 59) + "…" : chat.Trim()) + "”";
             string what;
             switch (toolName)
             {

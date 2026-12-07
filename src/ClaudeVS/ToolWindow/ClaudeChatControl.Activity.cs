@@ -310,7 +310,7 @@ namespace ClaudeVS.ToolWindow
             if (string.IsNullOrWhiteSpace(text)) return tool;
             text = text.Replace('\r', ' ').Replace('\n', ' ').Trim();
             if (tool != null && text.StartsWith(tool + " ", StringComparison.Ordinal)) text = text.Substring(tool.Length + 1).TrimStart();
-            return text.Length > 70 ? text.Substring(0, 69) + "…" : text;
+            return text.Length > 70 ? ClaudeVS.Core.TextCut.Head(text, 69) + "…" : text;
         }
 
         // ---------------- Colored meter ----------------

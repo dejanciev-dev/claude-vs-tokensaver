@@ -158,6 +158,6 @@ namespace ClaudeVS.Core.Chat
             catch (Exception) { return ""; }
         }
 
-        private static string Trim(string s) => s.Length <= 80 ? s : s.Substring(0, 79) + "…";
+        private static string Trim(string s) => s.Length <= 80 ? s : ClaudeVS.Core.TextCut.Head(s, 79) + "…";
     }
 }

@@ -1352,7 +1352,7 @@ namespace ClaudeVS.Core.Tokens
         private static string OneLine(string s, int max)
         {
             string one = string.Join(" ", (s ?? "").Split(new[] { '\r', '\n', '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries));
-            return one.Length <= max ? one : one.Substring(0, max - 1) + "…";
+            return one.Length <= max ? one : ClaudeVS.Core.TextCut.Head(one, max - 1) + "…";
         }
 
         public string ToText()
