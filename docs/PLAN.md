@@ -3675,6 +3675,29 @@ the extension's code, picked by the user.
       a second Enter in between finds the box empty and sends nothing. Not yet checked with the keyboard: MANUAL-CHECKS
       §3's row (Phase 120) does that. 329 offline tests pass
 
+## Phase 122 — Command output, PowerShell's folder, session names and an unsent message
+
+Planned on 2026-12-07 on the same branch, after "continue" with Phase 121 done and the PC still not free for the UI
+test. Four more from the 2.1.335–2.1.337 changelog, each checked here first (three probed with 2.1.337).
+
+- [ ] **Text a command wrote as UTF-16.** VS Code 2.1.337 fixed "ordinary text showing as codes or marked as unusual in
+      command output … `wsl.exe` text". Probed: `wsl.exe --status` through Bash reaches the stream as
+      `D\u0000e\u0000f\u0000a\u0000u\u0000l\u0000t…` with `\r\0\r\0\n\0` line ends, and the chat shows it so. Output
+      that is mostly every-other-character NUL is read as the UTF-16 it was: the NULs dropped, `\r\r\n` a line break.
+      In the result text the parser keeps, so the row, its summary, Copy, the export and a resumed session all get it.
+      Tests from the probed shape
+- [ ] **PowerShell's folder.** Phase 121 follows Bash's `cd`s only. Probed: PowerShell keeps a `Set-Location` from one
+      call to the next, and it is the same folder Bash sees (after `Set-Location sub` in PowerShell, Bash's `pwd`
+      printed …/sub). Follow PowerShell calls into the same `ShellFolder`, with `Push-Location`/`Pop-Location`
+- [ ] **A session whose saved name isn't text.** 2.1.336 fixed "`claude -p --resume` and `--continue` failing when the
+      session's saved name in its file isn't text". The session list reads `customTitle` and `aiTitle` with a cast
+      that throws for an object or a number, and catches only file errors. Such a name is skipped (the next title
+      rule applies) instead of failing the list. Test with such a file
+- [ ] **A message that never reached Claude Code.** VS Code 2.1.336 fixed "the open file or selection missing from the
+      next message after one that was never sent, such as … after a failed start". Here the box and the attachments
+      are cleared before Claude Code is started; when starting it or sending fails, the message is gone. Put its
+      text, selection, files, errors and images back, with the error, so Send tries again
+
 ---
 
 ## Working in Visual Studio — daily loop
