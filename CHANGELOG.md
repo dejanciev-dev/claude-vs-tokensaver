@@ -33,6 +33,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Diff lines that start with ++ or --:** in a diff block, a removed SQL comment (`--- note`) was colored as a file
+  header, not as removed, and Insert left out an added line starting with `++`. A `---` line is a file header only
+  with its `+++` line after it now. As Claude Code fixed for its line counts in 2.1.335.
 - **A model set by typing /model:** `/model sonnet` typed in the chat switched Claude Code, but the model chip kept
   the old model, the next prompt didn't switch back, and the chat then said the CLI had changed the model on its own.
   The chip and the chat take the model `/model` set now (a model ID not in the list by its family). As VS Code fixed

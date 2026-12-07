@@ -48,6 +48,22 @@ namespace ClaudeVS.Core.Markdown
         }
 
         /// <summary>
+        /// Whether a diff's line is a header, not a changed line (Phase 123, as 2.1.335 fixed counting "changed lines that
+        /// begin with <c>++</c> or <c>--</c>"): <c>@@</c>, <c>diff </c> and <c>index </c> lines are; a <c>--- </c> line
+        /// only when a <c>+++ </c> line follows it, and a <c>+++ </c> line only right after such a one
+        /// (<paramref name="afterFileHeader"/>), as <c>diff -u</c> and <c>git diff</c> write a file's two names. A removed
+        /// <c>-- note</c> (an SQL comment) is <c>--- note</c>, and an added <c>++ x</c> is <c>+++ x</c>: changed lines.
+        /// </summary>
+        public static bool IsDiffHeader(string line, string next, bool afterFileHeader)
+        {
+            if (line == null) return false;
+            if (line.StartsWith("@@", StringComparison.Ordinal) || line.StartsWith("diff ", StringComparison.Ordinal) || line.StartsWith("index ", StringComparison.Ordinal)) return true;
+            if (line.StartsWith("--- ", StringComparison.Ordinal)) return next != null && next.StartsWith("+++ ", StringComparison.Ordinal);
+            if (line.StartsWith("+++ ", StringComparison.Ordinal)) return afterFileHeader;
+            return false;
+        }
+
+        /// <summary>
         /// A diff block's new side (Phase 103), for <c>Insert</c>: context and added lines without their marker; removed
         /// lines, file lines and <c>@@</c> headers left out. Null when <paramref name="language"/> isn't a diff or the
         /// diff adds and removes nothing.
@@ -57,11 +73,14 @@ namespace ClaudeVS.Core.Markdown
             string lang = (language ?? "").Trim().ToLowerInvariant();
             if (lang != "diff" && lang != "patch" && lang != "udiff") return null;
             var kept = new List<string>();
-            bool changes = false;
-            foreach (string line in SplitLines(code))
+            bool changes = false, fileHeader = false;
+            var lines = SplitLines(code).ToList();
+            for (int k = 0; k < lines.Count; k++)
             {
-                if (line.StartsWith("@@") || line.StartsWith("+++ ") || line.StartsWith("--- ") || line.StartsWith("diff ")
-                    || line.StartsWith("index ") || line.StartsWith("\\ No newline")) continue;
+                string line = lines[k];
+                bool header = IsDiffHeader(line, k + 1 < lines.Count ? lines[k + 1] : null, fileHeader);
+                fileHeader = header && line.StartsWith("--- ", StringComparison.Ordinal);
+                if (header || line.StartsWith("\\ No newline")) continue;
                 if (line.StartsWith("+")) { kept.Add(line.Substring(1)); changes = true; }
                 else if (line.StartsWith("-")) changes = true;
                 else if (line.StartsWith(" ")) kept.Add(line.Substring(1));

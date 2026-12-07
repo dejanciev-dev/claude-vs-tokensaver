@@ -322,6 +322,19 @@ namespace ClaudeVS.Core.Tests
             Eq(null, ClaudeVS.Core.Markdown.CodeText.DiffNewSide(d, "csharp"), "not a diff block");
             Eq(null, ClaudeVS.Core.Markdown.CodeText.DiffNewSide(" a\n b", "diff"), "nothing added or removed");
             Eq("x", ClaudeVS.Core.Markdown.CodeText.DiffNewSide("-y\n+x", "PATCH"), "patch, any case");
+
+            // Phase 123: changed lines that start with ++ or -- aren't file headers (as 2.1.335)
+            string sql = "--- a/q.sql\n+++ b/q.sql\n@@ -1,3 +1,3 @@\n SELECT 1;\n--- old note\n+-- new note\n+++ counter\n";
+            Eq("SELECT 1;\n-- new note\n++ counter\n", ClaudeVS.Core.Markdown.CodeText.DiffNewSide(sql, "diff"), "an added -- comment and ++ line kept, the removed one left out");
+            var spans = ClaudeVS.Core.Markdown.SyntaxHighlighter.Tokenize(sql, "diff");
+            string KindAt(string text) => spans.Single(s => sql.Substring(s.Start, s.Length) == text).Kind.ToString();
+            Eq("Hunk", KindAt("--- a/q.sql"), "the file's old name");
+            Eq("Hunk", KindAt("+++ b/q.sql"), "its new name");
+            Eq("Deleted", KindAt("--- old note"), "a removed SQL comment is removed, not a header");
+            Eq("Inserted", KindAt("+++ counter"), "an added ++ line is added");
+            Eq("Deleted", ClaudeVS.Core.Markdown.SyntaxHighlighter.Tokenize("--- only\n", "diff").Single().Kind.ToString(), "--- with no +++ after it");
+            Eq("Hunk", ClaudeVS.Core.Markdown.SyntaxHighlighter.Tokenize("--- a/x\r\n+++ b/x\r\n", "diff")[1].Kind.ToString(), "CRLF lines");
+            True(ClaudeVS.Core.Markdown.CodeText.IsDiffHeader("@@ -1 +1 @@", null, false) && ClaudeVS.Core.Markdown.CodeText.IsDiffHeader("diff --git a/x b/x", null, false), "@@ and diff lines");
         }
 
         private static void Test_CodeText_Gutter()

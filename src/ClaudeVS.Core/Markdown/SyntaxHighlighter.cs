@@ -181,20 +181,30 @@ namespace ClaudeVS.Core.Markdown
         /// </summary>
         private static void TokenizeDiff(string code, List<SyntaxSpan> spans)
         {
-            int i = 0, n = code.Length;
-            while (i < n)
+            // Each line's start and length (without \r), so a line can look at the next one
+            var lines = new List<(int Start, int Length)>();
+            for (int i = 0, n = code.Length; i < n;)
             {
                 int end = code.IndexOf('\n', i);
                 if (end < 0) end = n;
                 int len = end - i;
                 if (len > 0 && code[end - 1] == '\r') len--;
-                SyntaxKind? kind =
-                    At(code, i, "@@") || At(code, i, "+++ ") || At(code, i, "--- ") || At(code, i, "diff ") || At(code, i, "index ") ? SyntaxKind.Hunk
-                    : len > 0 && code[i] == '+' ? SyntaxKind.Inserted
-                    : len > 0 && code[i] == '-' ? SyntaxKind.Deleted
-                    : (SyntaxKind?)null;
-                if (kind.HasValue && len > 0) spans.Add(new SyntaxSpan { Start = i, Length = len, Kind = kind.Value });
+                lines.Add((i, len));
                 i = end + 1;
+            }
+            bool fileHeader = false;
+            for (int k = 0; k < lines.Count; k++)
+            {
+                var (start, len) = lines[k];
+                string line = code.Substring(start, len);
+                string next = k + 1 < lines.Count ? code.Substring(lines[k + 1].Start, lines[k + 1].Length) : null;
+                bool header = CodeText.IsDiffHeader(line, next, fileHeader);
+                fileHeader = header && line.StartsWith("--- ", System.StringComparison.Ordinal);
+                SyntaxKind? kind = header ? SyntaxKind.Hunk
+                    : len > 0 && line[0] == '+' ? SyntaxKind.Inserted
+                    : len > 0 && line[0] == '-' ? SyntaxKind.Deleted
+                    : (SyntaxKind?)null;
+                if (kind.HasValue && len > 0) spans.Add(new SyntaxSpan { Start = start, Length = len, Kind = kind.Value });
             }
         }
 

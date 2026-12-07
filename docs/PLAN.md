@@ -3730,11 +3730,14 @@ Three more from the 2.1.335–2.1.337 changelog, checked here first (the first p
       and not a failed one. `ClaudeSession.TookModel` makes it the session's model (and the one a restart launches
       with), and the chip shows it; the Default model option doesn't take it back, as with a model picked in the chat.
       `Test_ModelSetByCommand`; 333 offline tests pass
-- [ ] **Diff lines that start with ++ or --.** 2.1.335 fixed "added and removed line counts … leaving out changed lines
+- [x] **Diff lines that start with ++ or --.** 2.1.335 fixed "added and removed line counts … leaving out changed lines
       that begin with `++` or `--`". Here a diff block takes any line starting `--- ` or `+++ ` for a file header: a
       removed SQL comment (`-- note`, written `--- note`) is colored as a header, not as removed, and Insert's new side
       drops an added `++ x` line. A `--- ` line is a header only when a `+++ ` line follows it (and that `+++ ` one only
-      after it), as `diff -u` and `git diff` write them. Both the colors and Insert. Tests
+      after it), as `diff -u` and `git diff` write them. Both the colors and Insert. Tests.
+      `CodeText.IsDiffHeader`, used by `SyntaxHighlighter`'s diff colors (so the chat and the web-page export) and by
+      `CodeText.DiffNewSide` (Insert). `@@`, `diff ` and `index ` lines stay headers. `Test_CodeText_DiffNewSide`;
+      333 offline tests pass
 - [ ] **Text cut mid-character.** 2.1.337 fixed "session names splitting Persian, Urdu or Hindi words and joined emoji
       at a zero-width joiner or non-joiner". The extension shortens titles, prompts and lines in 21 places with
       `Substring(0, n) + "…"`, which can split an emoji's surrogate pair (drawn as a broken character), a joined emoji
