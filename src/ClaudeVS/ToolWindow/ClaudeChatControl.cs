@@ -413,7 +413,7 @@ namespace ClaudeVS.ToolWindow
         {
             string t = (text ?? "").Trim().Replace("\r", " ").Replace("\n", " ");
             _fullTitle = t.Length == 0 ? null : t;
-            _title.Text = t.Length == 0 ? DefaultTitle : t.Length > 70 ? t.Substring(0, 69) + "…" : t;
+            _title.Text = t.Length == 0 ? DefaultTitle : t.Length > 70 ? ClaudeVS.Core.TextCut.Head(t, 69) + "…" : t;
             _title.ToolTip = (t.Length > 70 ? t + "\n" : "") + "Click to rename";
         }
 

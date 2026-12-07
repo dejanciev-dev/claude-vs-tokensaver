@@ -110,7 +110,7 @@ namespace ClaudeVS.ToolWindow
             EnsureSession(dir); // a resumed conversation has no process yet; starting one makes no model call
             var session = _session;
             string shortPrompt = SessionMetaStore.Clean(prompt) ?? "";
-            if (shortPrompt.Length > 60) shortPrompt = shortPrompt.Substring(0, 59) + "…";
+            if (shortPrompt.Length > 60) shortPrompt = ClaudeVS.Core.TextCut.Head(shortPrompt, 59) + "…";
 
             Jtf.RunAsync(async () =>
             {

@@ -91,7 +91,7 @@ namespace ClaudeVS.Core.Tokens
         private static string Shorten(string s, int max)
         {
             s = (s ?? "").Replace("\r", " ").Replace("\n", " ");
-            return s.Length <= max ? s : s.Substring(0, max - 1) + "…";
+            return s.Length <= max ? s : ClaudeVS.Core.TextCut.Head(s, max - 1) + "…";
         }
     }
 }

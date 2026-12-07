@@ -411,7 +411,7 @@ namespace ClaudeVS.Core.Cli
             string text = content == null ? null : content.Type == JTokenType.String ? (string)content
                 : content is JArray parts ? string.Join("\n", parts.OfType<JObject>().Where(p => (string)p["type"] == "text").Select(p => (string)p["text"])) : null;
             text = TerminalText.WithoutNuls(text); // UTF-16 output such as wsl.exe's (Phase 122)
-            return text != null && text.Length > MaxResultText ? text.Substring(0, MaxResultText) : text;
+            return text != null && text.Length > MaxResultText ? ClaudeVS.Core.TextCut.Head(text, MaxResultText) : text;
         }
 
         /// <summary>One short line per tool call for the transcript (never the whole payload).</summary>
@@ -428,7 +428,7 @@ namespace ClaudeVS.Core.Cli
             string detail = Arg("file_path") ?? Arg("command") ?? Arg("pattern") ?? Arg("url") ?? Arg("description") ?? Arg("query");
             if (detail == null) return name;
             detail = detail.Replace('\n', ' ');
-            if (detail.Length > 120) detail = detail.Substring(0, 117) + "...";
+            if (detail.Length > 120) detail = ClaudeVS.Core.TextCut.Head(detail, 117) + "...";
             return $"{name}: {detail}";
         }
     }

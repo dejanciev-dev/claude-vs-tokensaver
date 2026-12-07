@@ -76,7 +76,7 @@ namespace ClaudeVS.Core.Tokens
         public static string BuildRequest(RouteRequest r)
         {
             string p = (r?.Prompt ?? "").Trim();
-            if (p.Length > MaxPromptChars) p = p.Substring(0, MaxPromptChars) + " …(cut)";
+            if (p.Length > MaxPromptChars) p = ClaudeVS.Core.TextCut.Head(p, MaxPromptChars) + " …(cut)";
             string attached = r == null ? "" : (r.AttachedFiles > 0 ? $" {r.AttachedFiles} file(s) attached." : "") + (r.AttachedCodeLines > 0 ? $" {r.AttachedCodeLines} lines of code attached." : "");
             return "Request:" + attached + "\n" + p;
         }

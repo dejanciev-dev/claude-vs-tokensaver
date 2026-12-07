@@ -533,7 +533,7 @@ namespace ClaudeVS.Core.Cli
         private static ToolResultSummary One(string line) => new ToolResultSummary { Lines = new[] { line } };
         private static string Lines(int n) => n == 1 ? "1 line" : $"{n} lines";
         private static string FileName(string path) => string.IsNullOrEmpty(path) ? "the file" : System.IO.Path.GetFileName(path.TrimEnd('/', '\\'));
-        private static string Cut(string s) => s.Length > MaxLineChars ? s.Substring(0, MaxLineChars - 1) + "…" : s;
+        private static string Cut(string s) => s.Length > MaxLineChars ? ClaudeVS.Core.TextCut.Head(s, MaxLineChars - 1) + "…" : s;
 
         // A compiler's ": error CS0103", "error:", "error[E0425]", "Error:", "FAIL", "fatal:", "npm ERR!", an exception
         private static readonly System.Text.RegularExpressions.Regex ErrorLine = new System.Text.RegularExpressions.Regex(

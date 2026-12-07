@@ -141,7 +141,7 @@ namespace ClaudeVS.Core.Chat
                 string first = OneLine((prompts[i] ?? "").Trim().Split('\n')[0]);
                 // Marks that would end the link or change its text go; a long line is cut
                 first = new string(first.Where(c => "[]`*_<>|\\".IndexOf(c) < 0).ToArray()).Trim();
-                if (first.Length > 80) first = first.Substring(0, 79).TrimEnd() + "…";
+                if (first.Length > 80) first = ClaudeVS.Core.TextCut.Head(first, 79).TrimEnd() + "…";
                 if (first.Length == 0) first = "(an image or an empty prompt)";
                 sb.Append(i + 1).Append(". [").Append(first).Append("](#").Append(anchors[i]).Append(")\n");
             }
@@ -272,7 +272,7 @@ namespace ClaudeVS.Core.Chat
             var pick = blocks.FirstOrDefault(b => b.Kind == Markdown.MdBlockKind.Heading)
                     ?? blocks.FirstOrDefault(b => (b.Kind == Markdown.MdBlockKind.Paragraph || b.Kind == Markdown.MdBlockKind.ListItem) && b.Inlines.Count > 0);
             string text = pick == null ? "" : OneLine(Markdown.AnswerText.Inline(pick.Inlines)).TrimEnd(':', '.', ' ');
-            if (text.Length > 60) text = text.Substring(0, 59).TrimEnd() + "…";
+            if (text.Length > 60) text = ClaudeVS.Core.TextCut.Head(text, 59).TrimEnd() + "…";
             return text.Length == 0 ? "Claude's answer" : text;
         }
 
@@ -290,7 +290,7 @@ namespace ClaudeVS.Core.Chat
         {
             var invalid = Path.GetInvalidFileNameChars();
             string s = new string(OneLine(title ?? "").Select(c => invalid.Contains(c) ? '-' : c).ToArray()).Trim(' ', '.', '-');
-            if (s.Length > 60) s = s.Substring(0, 60).TrimEnd(' ', '.', '-');
+            if (s.Length > 60) s = ClaudeVS.Core.TextCut.Head(s, 60).TrimEnd(' ', '.', '-');
             return (s.Length == 0 ? "claude-conversation" : s) + ".md";
         }
 

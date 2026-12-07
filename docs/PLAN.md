@@ -3738,11 +3738,17 @@ Three more from the 2.1.335–2.1.337 changelog, checked here first (the first p
       `CodeText.IsDiffHeader`, used by `SyntaxHighlighter`'s diff colors (so the chat and the web-page export) and by
       `CodeText.DiffNewSide` (Insert). `@@`, `diff ` and `index ` lines stay headers. `Test_CodeText_DiffNewSide`;
       333 offline tests pass
-- [ ] **Text cut mid-character.** 2.1.337 fixed "session names splitting Persian, Urdu or Hindi words and joined emoji
+- [x] **Text cut mid-character.** 2.1.337 fixed "session names splitting Persian, Urdu or Hindi words and joined emoji
       at a zero-width joiner or non-joiner". The extension shortens titles, prompts and lines in 21 places with
       `Substring(0, n) + "…"`, which can split an emoji's surrogate pair (drawn as a broken character), a joined emoji
       or a letter from its mark. One helper cuts at the last whole character before `n` (not inside a surrogate pair,
-      before a joiner, a combining mark or a variation selector), and those places use it. Tests
+      before a joiner, a combining mark or a variation selector), and those places use it. Tests.
+      `TextCut.Head` and `TextCut.Shorten` (in Core's root): not inside a surrogate pair, at or after a ZWJ or ZWNJ,
+      before a variation selector, a skin tone or a combining mark, nor right after an Indic virama (क्|ष would
+      split the conjunct क्ष); a first character longer than the room gives nothing, and a run of more than 32 marks
+      is cut where asked. 23 cuts use it: titles, session names (`SessionMetaStore.Clean`), the rewind prompt,
+      bookmarks, tool summaries, reports, the notices, the router's prompt and the 20,000-character result text.
+      `Test_TextCut`; 334 offline tests pass
 
 ---
 

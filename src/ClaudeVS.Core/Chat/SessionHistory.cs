@@ -167,7 +167,7 @@ namespace ClaudeVS.Core.Chat
         private static string Clean(string s)
         {
             s = string.Join(" ", s.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
-            return s.Length <= 80 ? s : s.Substring(0, 79) + "…";
+            return s.Length <= 80 ? s : ClaudeVS.Core.TextCut.Head(s, 79) + "…";
         }
     }
 }

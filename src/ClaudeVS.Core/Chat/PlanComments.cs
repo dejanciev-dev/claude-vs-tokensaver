@@ -78,6 +78,6 @@ namespace ClaudeVS.Core.Chat
         private static List<string> Lines(string s) =>
             (s ?? "").Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).ToList();
 
-        private static string Short(string line) => line.Length <= 80 ? line : line.Substring(0, 79) + "…";
+        private static string Short(string line) => line.Length <= 80 ? line : ClaudeVS.Core.TextCut.Head(line, 79) + "…";
     }
 }

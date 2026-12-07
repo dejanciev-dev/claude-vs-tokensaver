@@ -68,7 +68,7 @@ namespace ClaudeVS.Core.Context
         private static string Quote(string s)
         {
             s = (s ?? "").Replace("\r", "").Replace("\n", "\\n");
-            return "\"" + (s.Length <= 120 ? s : s.Substring(0, 117) + "…") + "\"";
+            return "\"" + (s.Length <= 120 ? s : ClaudeVS.Core.TextCut.Head(s, 117) + "…") + "\"";
         }
     }
 }
