@@ -177,6 +177,15 @@ namespace ClaudeVS.ToolWindow
                     case ClaudeEventKind.TurnCompleted:
                         FlushText();
                         SetBusy(_pendingUsages.Count > 1); // still busy if more prompts were queued
+                        // A typed /model switched Claude Code (Phase 123): the chip and the session take it, so what the
+                        // chat shows and asks for is what answers
+                        if (!ev.IsError && _turnPrompts.Count > 0 && (_turnPrompts.Peek().Prompt ?? "").TrimStart().StartsWith("/model", StringComparison.OrdinalIgnoreCase)
+                            && ChoiceNames.SetByCommand(ev.Text) is ModelChoice typedModel)
+                        {
+                            _session?.TookModel(typedModel);
+                            SetModel(typedModel);
+                            ClaudeOutputPane.WriteLine("Model set by /model: " + typedModel.ToCli());
+                        }
                         // 2.1.337: auto mode couldn't check some actions; the result's text is the answer already shown
                         if (SessionNotices.AutoModeUnchecked(ev.ResultErrors) is string uncheckedNote) Notice(uncheckedNote, important: true);
                         else if (ev.IsError && !string.IsNullOrEmpty(ev.Text)) AppendError("[error] ", ev.Text);

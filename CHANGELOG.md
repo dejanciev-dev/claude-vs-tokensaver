@@ -33,6 +33,10 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **A model set by typing /model:** `/model sonnet` typed in the chat switched Claude Code, but the model chip kept
+  the old model, the next prompt didn't switch back, and the chat then said the CLI had changed the model on its own.
+  The chip and the chat take the model `/model` set now (a model ID not in the list by its family). As VS Code fixed
+  in Claude Code 2.1.336.
 - **A message that never reached Claude Code:** when Claude Code couldn't be started (not found, or a process that
   wouldn't run), the message and its attached selection, files, errors and images were gone with the error. They go
   back in the box now, so Send tries again. As VS Code fixed in Claude Code 2.1.336.
