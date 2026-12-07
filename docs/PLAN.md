@@ -3623,6 +3623,34 @@ Checked, nothing to change:
 - The `Interrupt` hook event, `claude mcp add --web`, `/access` (2.1.335), `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS`
   (2.1.336): nothing the extension sends or reads
 
+## Phase 121 — More of VS Code's 2.1.335–2.1.337 fixes that were bugs here too
+
+Planned on 2026-12-07 on Phase 120's branch, while the PC isn't free for the UI test (Phase 117's rerun, Phase 119's
+screenshots and the keystroke rows wait for it). Four `[VSCode]` entries from the same changelog, each checked against
+the extension's code, picked by the user.
+
+- [ ] **A resumed session in its own mode.** VS Code 2.1.335: "sessions you put in plan mode reopen in plan mode after a
+      reload, a restart or from session history". Here a resumed session starts in the chat's current mode. Claude
+      Code writes the mode on each user entry of the session file (`"permissionMode": "plan"`, seen in the live tests'
+      sessions with 2.1.337); `SessionTranscript` reads the last one, and resuming starts in it, with a line in the
+      chat when it differs from the mode the chat was in. `bypassPermissions` is never taken over by itself. Tests
+      from session lines
+- [ ] **Links after Claude changed folder.** 2.1.337: "clicking a file path in a reply showing 'File could not be read'
+      after Claude had changed folder". The chat resolves a relative path against the folder Claude Code started in,
+      but Claude's shell keeps a `cd` from one command to the next, and then writes paths relative to where it is.
+      Follow the shell's folder from the Bash commands (`cd`, `pushd`, `popd`, in `&&` and `;` chains) and Claude
+      Code's "Shell cwd was reset to …" line; a link is looked for there first, then in the starting folder. The
+      folder arithmetic in Core with tests
+- [ ] **Rewind after commands and agents.** VS Code 2.1.336: "Rewind saying the code had not changed after commands or
+      agents changed it; its warning now says that files can be deleted". Here: "Nothing to rewind: Claude has not
+      changed any files since …" when commands or agents changed them, as checkpoints keep only what Claude's edit
+      tools wrote; and the confirmation doesn't say that files created since then are deleted. Say which changes
+      rewind can't undo (when commands or agents ran since that prompt) and that new files go
+- [ ] **A dead key before Enter.** VS Code 2.1.337: "the last character of a message being lost on Windows when Enter
+      follows a dead key". Phase 120 left it to the hand check; the user chose to fix it now: Enter sends from a
+      `Dispatcher.BeginInvoke` at Input priority, after the characters Windows has already posted. MANUAL-CHECKS'
+      row stays, to confirm it
+
 ---
 
 ## Working in Visual Studio — daily loop
