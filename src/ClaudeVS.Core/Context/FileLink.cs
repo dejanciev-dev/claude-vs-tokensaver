@@ -26,9 +26,11 @@ namespace ClaudeVS.Core.Context
         public string Describe(string baseDir)
         {
             string shown = Path;
-            if (!string.IsNullOrEmpty(baseDir))
+            // With several folders (Bases), relative to the last: the one Claude Code started in
+            var dirs = SplitBases(baseDir);
+            if (dirs.Length > 0)
             {
-                string root = System.IO.Path.GetFullPath(baseDir).TrimEnd('\\', '/') + System.IO.Path.DirectorySeparatorChar;
+                string root = System.IO.Path.GetFullPath(dirs[dirs.Length - 1]).TrimEnd('\\', '/') + System.IO.Path.DirectorySeparatorChar;
                 if (shown.StartsWith(root, StringComparison.OrdinalIgnoreCase)) shown = shown.Substring(root.Length);
             }
             if (IsFolder) return "Open folder " + shown;
@@ -230,8 +232,19 @@ namespace ClaudeVS.Core.Context
         private static int? Int(Group g) =>
             g.Success && int.TryParse(g.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int v) ? v : (int?)null;
 
+        /// <summary>
+        /// Several folders to resolve relative paths against, in order, as one <c>baseDir</c> (Phase 121): the folder
+        /// Claude's shell is in, then the one Claude Code started in. Joined by <c>|</c>, which no Windows path holds.
+        /// </summary>
+        public static string Bases(params string[] dirs) =>
+            string.Join("|", (dirs ?? new string[0]).Where(d => !string.IsNullOrEmpty(d)).Distinct(StringComparer.OrdinalIgnoreCase));
+
+        private static string[] SplitBases(string baseDir) =>
+            string.IsNullOrEmpty(baseDir) ? new string[0] : baseDir.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
+
         // The path as written, then percent-decoded (a link's spaces are often %20); relative ones under the solution.
-        // "/src/a.cs" is the solution's src first, as Claude Code writes paths from the project root.
+        // "/src/a.cs" is the solution's src first, as Claude Code writes paths from the project root. With several
+        // folders (Bases), a relative path is looked for under each in turn.
         private static System.Collections.Generic.IEnumerable<string> Candidates(string t, string baseDir)
         {
             var seen = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -241,8 +254,9 @@ namespace ClaudeVS.Core.Context
                 if (p == null) continue;
                 string slashed = p.Replace('/', System.IO.Path.DirectorySeparatorChar);
                 bool driveless = (slashed.StartsWith("\\", StringComparison.Ordinal) && !slashed.StartsWith("\\\\", StringComparison.Ordinal));
-                if (!string.IsNullOrEmpty(baseDir) && (driveless || !System.IO.Path.IsPathRooted(slashed)))
-                    if (Full(System.IO.Path.Combine(baseDir, slashed.TrimStart('\\'))) is string under && seen.Add(under)) yield return under;
+                if (driveless || !System.IO.Path.IsPathRooted(slashed))
+                    foreach (string dir in SplitBases(baseDir))
+                        if (Full(System.IO.Path.Combine(dir, slashed.TrimStart('\\'))) is string under && seen.Add(under)) yield return under;
                 if (System.IO.Path.IsPathRooted(slashed) && !driveless && Full(slashed) is string rooted && seen.Add(rooted)) yield return rooted;
             }
         }

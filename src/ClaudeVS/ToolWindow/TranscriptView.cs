@@ -1009,7 +1009,7 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             var color = ChatTheme.Accents(Box).Link;
             var links = new List<(int, int, Func<Inline, Inline>)>();
-            foreach (var m in Core.Context.FileLink.FindInOutput(clean, BaseDirectory?.Invoke(), _linkDisk.FileExists))
+            foreach (var m in Core.Context.FileLink.FindInOutput(clean, LinkBase(), _linkDisk.FileExists))
             {
                 var link = m.Link;
                 links.Add((m.Start, m.Length, run => FileLinkTo(run, link, color)));
@@ -2162,7 +2162,7 @@ namespace ClaudeVS.ToolWindow
                         var code = new Run(i.Text) { FontFamily = Mono, Foreground = a.Code, Background = a.CodeBack };
                         // `src/Login.cs:42`, as Claude Code writes references: a link to the file (Phase 90); "`src/Login.cs` at
                         // line 42" goes to that line too (Phase 118)
-                        if (Core.Context.FileLink.FromCode(i.Text, BaseDirectory?.Invoke(), _linkDisk.FileExists) is Core.Context.FileLink file)
+                        if (Core.Context.FileLink.FromCode(i.Text, LinkBase(), _linkDisk.FileExists) is Core.Context.FileLink file)
                             target.Add(FileLinkTo(code, file.AtLine(k + 1 < list.Count && list[k + 1].Kind == MdInlineKind.Text
                                 ? Core.Context.FileLink.LineInWords(list[k + 1].Text) : null), a.Link));
                         else target.Add(code);
@@ -2228,7 +2228,7 @@ namespace ClaudeVS.ToolWindow
         private void AddTextWithFileLinks(InlineCollection target, string text, Brush color)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            var found = Core.Context.FileLink.FindInText(text, BaseDirectory?.Invoke(), _linkDisk.FileExists);
+            var found = Core.Context.FileLink.FindInText(text, LinkBase(), _linkDisk.FileExists);
             int pos = 0;
             foreach (var f in found)
             {
@@ -2251,6 +2251,12 @@ namespace ClaudeVS.ToolWindow
 
         /// <summary>The solution's folder, for links to files in Claude's answers (relative paths are under it).</summary>
         public Func<string> BaseDirectory { get; set; }
+
+        /// <summary>The folder Claude's shell is in when it isn't the solution's (Phase 121); null otherwise.</summary>
+        public Func<string> ShellDirectory { get; set; }
+
+        /// <summary>Where a link's relative path is looked for: the shell's folder first, then the solution's.</summary>
+        private string LinkBase() => Core.Context.FileLink.Bases(ShellDirectory?.Invoke(), BaseDirectory?.Invoke());
 
         // What link targets resolved to while an answer streams: it is drawn again for every piece, and each drawing
         // would look at the disk again (Phase 94). Forgotten when the answer ends, so a file written later links.
@@ -2342,7 +2348,7 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             if (i.Url != null && i.Url.StartsWith("#", StringComparison.Ordinal) && i.Url.Length > 1) return AnchorLink(i, color);
             // A file or folder on disk (Phase 90): opens it, at the line when the link names one
-            if (Core.Context.FileLink.Parse(i.Url, BaseDirectory?.Invoke(), _linkDisk.FileExists, _linkDisk.DirExists) is Core.Context.FileLink file)
+            if (Core.Context.FileLink.Parse(i.Url, LinkBase(), _linkDisk.FileExists, _linkDisk.DirExists) is Core.Context.FileLink file)
                 return FileLinkTo(new Run(i.Text), file, color);
             if (!Uri.TryCreate(i.Url, UriKind.Absolute, out Uri uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                 return new Run(i.Text); // only open web links and files; anything else is shown as text

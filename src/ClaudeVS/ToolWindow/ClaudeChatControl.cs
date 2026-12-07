@@ -341,6 +341,7 @@ namespace ClaudeVS.ToolWindow
             root.Children.Add(bottom);
             _view.Box.Margin = new Thickness(10, 0, 6, 0);
             _view.BaseDirectory = () => { ThreadHelper.ThrowIfNotOnUIThread(); return _sessionDir ?? VsContext.GetSolutionDirectory(); }; // file links in answers (Phase 90)
+            _view.ShellDirectory = () => _shell?.Current; // …looked for where Claude's shell is first (Phase 121)
             var transcript = new Grid();
             transcript.Children.Add(_view.Box);
             transcript.Children.Add(_emptyState); // shown over the transcript until the first message
@@ -1154,6 +1155,11 @@ namespace ClaudeVS.ToolWindow
 
         private readonly Dictionary<string, FileCall> _fileCalls = new Dictionary<string, FileCall>(StringComparer.Ordinal);
 
+        /// <summary>Where Claude's shell is (Phase 121), for links Claude writes relative to it; new with each process.</summary>
+        private ShellFolder _shell;
+        /// <summary>The main agent's Bash commands until their results, by tool call: a cd counts once it ran.</summary>
+        private readonly Dictionary<string, string> _shellCommands = new Dictionary<string, string>(StringComparer.Ordinal);
+
         /// <summary>
         /// When an Edit / Write result carries the CLI's copy of the file before the change (2.1.319), it replaces
         /// ours, which a fast tool can beat: for the Diff button, for Files changed, and for the lines under the row
@@ -1270,6 +1276,8 @@ namespace ClaudeVS.ToolWindow
         private void DisposeSession()
         {
             if (_session == null) return;
+            _shell = null; // the next process's shell starts in its folder
+            _shellCommands.Clear();
             LogUnbilledSuggestion(_sessionDir); // no later turn of this process will bill it
             var old = _session;
             old.EventReceived -= OnEvent;

@@ -3639,12 +3639,20 @@ the extension's code, picked by the user.
       `SessionTranscript.ResumeMode`; when the resumed session is drawn, before its process starts, the chat takes the
       mode and says "Resumed in Plan mode, as the session was left". A mode it doesn't know, or none (older sessions),
       keeps the chat's. `Test_SessionTranscript_ResumeMode`; 327 offline tests pass
-- [ ] **Links after Claude changed folder.** 2.1.337: "clicking a file path in a reply showing 'File could not be read'
+- [x] **Links after Claude changed folder.** 2.1.337: "clicking a file path in a reply showing 'File could not be read'
       after Claude had changed folder". The chat resolves a relative path against the folder Claude Code started in,
       but Claude's shell keeps a `cd` from one command to the next, and then writes paths relative to where it is.
       Follow the shell's folder from the Bash commands (`cd`, `pushd`, `popd`, in `&&` and `;` chains) and Claude
       Code's "Shell cwd was reset to …" line; a link is looked for there first, then in the starting folder. The
-      folder arithmetic in Core with tests
+      folder arithmetic in Core with tests.
+      Probed with 2.1.337 (Haiku, three Bash calls: `cd sub`, `pwd`, `ls deeper`): `pwd` printed …/sub, and the answer
+      named `deeper/a.txt`. `ShellFolder` follows the main agent's Bash calls once their result says they ran
+      (`ShellFolder.Ran`: not when denied or blocked; a failed command still ran its `cd`): `cd`, `cd -`, `cd ~`,
+      `pushd`/`popd`, `Set-Location`, Git Bash's `/c/…`, quoted Windows paths; not in a pipe or a `( … )`
+      subshell, not into a folder that doesn't exist, and not into Git Bash's own `/tmp/…`. A new one with each
+      process (the CLI's shell starts over). `FileLink.Bases` gives links both folders (`|`-joined, as no Windows path
+      holds one); the tooltip stays relative to the start. PowerShell calls aren't followed (not probed).
+      `Test_ShellFolder`; 328 offline tests pass
 - [ ] **Rewind after commands and agents.** VS Code 2.1.336: "Rewind saying the code had not changed after commands or
       agents changed it; its warning now says that files can be deleted". Here: "Nothing to rewind: Claude has not
       changed any files since …" when commands or agents changed them, as checkpoints keep only what Claude's edit
