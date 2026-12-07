@@ -851,7 +851,15 @@ namespace ClaudeVS.ToolWindow
             if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
             {
                 e.Handled = true;
-                SendFromBox();
+                // After the characters Windows has already posted (Phase 121, as VS Code 2.1.337): a dead key followed
+                // by Enter (the quote on the US International keyboard) posts its character when Enter is translated,
+                // which arrived after the message had gone and was left in the empty box.
+                Jtf.RunAsync(async () =>
+                {
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                    await Jtf.SwitchToMainThreadAsync();
+                    SendFromBox();
+                }).FileAndForget("ClaudeVS/ChatControl/SendOnEnter");
             }
             else if ((e.Key == Key.Up || e.Key == Key.Down) && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
             {

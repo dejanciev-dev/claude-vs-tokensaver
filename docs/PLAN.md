@@ -3666,10 +3666,14 @@ the extension's code, picked by the user.
       changed any files since …", plus what ran that rewind can't undo. The confirmation names the files that are
       deleted (or says it generally when the session file can't tell) and that commands' and agents' changes stay.
       `RewindResult.SkippedLinks`, said after the rewind. `Test_RewindScope`; 329 offline tests pass
-- [ ] **A dead key before Enter.** VS Code 2.1.337: "the last character of a message being lost on Windows when Enter
+- [x] **A dead key before Enter.** VS Code 2.1.337: "the last character of a message being lost on Windows when Enter
       follows a dead key". Phase 120 left it to the hand check; the user chose to fix it now: Enter sends from a
       `Dispatcher.BeginInvoke` at Input priority, after the characters Windows has already posted. MANUAL-CHECKS'
-      row stays, to confirm it
+      row stays, to confirm it.
+      `Dispatcher.BeginInvoke` is refused by the threading analyzers (VSTHRD001), so Enter starts `Jtf.RunAsync`, which
+      awaits `Dispatcher.Yield` at Background priority, then sends; Send and the other ways to send are unchanged, and
+      a second Enter in between finds the box empty and sends nothing. Not yet checked with the keyboard: MANUAL-CHECKS
+      §3's row (Phase 120) does that. 329 offline tests pass
 
 ---
 
