@@ -3596,7 +3596,13 @@ computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are le
 - [ ] **Keystrokes, by hand.** Two VS Code 2.1.337 fixes to check in MANUAL-CHECKS.md, since the UI test sends no
       keys: the caret staying where it was in an unsent message after answering a permission prompt, clicking in the
       conversation, using Find or closing a dialog; and the last character kept on Windows when Enter follows a dead
-      key (the US International keyboard's quote). New rows in §3, with a fix if the WPF input box loses either
+      key (the US International keyboard's quote). New rows in §3, with a fix if the WPF input box loses either.
+      The rows are in §3; not run yet (they need the keys pressed in VS). From the code: nothing moves the caret when
+      the box gets focus back (`_prompt.Focus()` after a permission answer, Find, a dialog; a WPF `TextBox` keeps its
+      caret), so the first should pass. The second may not: Enter sends in `PreviewKeyDown`, and Windows posts a
+      dead key's character when the next key is translated, so the `'` may arrive after the message has gone and
+      land in the empty box. If it does, the fix is to send from a `Dispatcher.BeginInvoke` at Input priority, after
+      the characters already posted
 - [ ] **Verify with 2.1.337 and raise `CliVersion.Tested`.** All live tests with 2.1.337 (watch `links`, whose wording
       Haiku changed last time); README, the Marketplace overview and the changelog's Unreleased section say so;
       CONTRIBUTING gets the measured cost and time

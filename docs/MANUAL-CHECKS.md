@@ -50,6 +50,8 @@ Tip: set the model to **Haiku** while checking, so the prompts cost cents.
 | **UI test `selection`** · Select 5 lines → **Ask Claude About Selection** | The prompt gets the 5 lines in a code block, with the file and line range |
 | **UI test `selection`** · The same with 500 lines, a whole file, and an unsaved file | Large selections go as a reference, not pasted. The unsaved file's current text is used |
 | **UI test `setup`** · **Install Token-Saving Settings and Hooks** on the solution | `.claude/settings.json` and the hook are written. Afterwards Claude can't read `bin/` or `obj/` |
+| Type a message without sending it and put the caret in its middle. Then, one at a time: answer a permission prompt (Allow), click in the conversation, use Find (Ctrl+F, then Esc), open and close a dialog (`/status`) | After each, the caret is back where you left it, not at the start of the message (as VS Code fixed in Claude Code 2.1.337) |
+| With the **US International** keyboard (Windows), type `it is` then the quote key `'` (a dead key), and press **Enter** at once | The message sent ends in `'`, and the box is left empty: the quote is neither lost nor left behind (as VS Code fixed in 2.1.337) |
 
 ## 4. Themes (Phase 3)
 
