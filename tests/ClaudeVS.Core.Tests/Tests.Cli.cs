@@ -659,7 +659,9 @@ namespace ClaudeVS.Core.Tests
             True(ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { PermissionMode = PermissionModeChoice.Default }).Contains("--permission-mode default"), "Manual launch flag");
             Eq("default", PermissionModeChoice.Default.ToControl(), "control needs 'default'");
             Eq("plan", PermissionModeChoice.Plan.ToControl(), "plan");
-            Eq("Edit automatically", PermissionModeChoice.AcceptEdits.Describe().Label, "label");
+            // Phase 120: named as VS Code 2.1.335, Desktop and the terminal name it; 2.1.337 ran `rm` in it without asking
+            Eq("Accept edits", PermissionModeChoice.AcceptEdits.Describe().Label, "label");
+            True(PermissionModeChoice.AcceptEdits.Describe().Description.Contains("deletes"), "says that it deletes too");
             Eq(PermissionModeChoice.AcceptEdits, PermissionModeChoice.Default.Next(), "cycle 1");
             Eq(PermissionModeChoice.Default, PermissionModeChoice.Auto.Next(), "cycle wraps");
             Eq(PermissionModeChoice.Default, PermissionModeChoice.BypassPermissions.Next(), "bypass is not in the cycle");

@@ -38,6 +38,10 @@ All notable changes to this project are listed here. The format follows
   an edit changed it, the old text was sent as if it were still there. At Send its text is now looked for in the file
   as it is then: moved, it goes with its new lines; changed, it isn't sent, and the chat says so. As VS Code fixed in
   Claude Code 2.1.336 and 2.1.337.
+- **"Accept edits", and what it allows:** the mode called *Edit automatically* is *Accept edits* now, as Claude Code
+  names it in VS Code (since 2.1.335), Desktop and the terminal; your choice is kept. Its description said shell
+  commands still ask, but in this mode Claude Code deletes files with `rm` without asking (checked with 2.1.337); the
+  mode picker and the option's help say so now.
 - **Colors written with colons in command output:** a tool row's *Output* showed `ESC[38:2::255:0:0m` (true color
   with the color space left empty, as some tools write it) in green instead of red, and took an underline's color
   (`58;2;…`) for a reset. Each part of a color code is now read as its own group, as Claude Code 2.1.334 does.
