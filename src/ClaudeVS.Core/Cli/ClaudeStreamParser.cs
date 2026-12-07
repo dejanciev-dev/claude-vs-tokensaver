@@ -330,6 +330,8 @@ namespace ClaudeVS.Core.Cli
             }
 
             bool isError = json.Value<bool?>("is_error") ?? ((string)json["subtype"] != "success");
+            var resultErrors = Strings(json["errors"]);
+            if (isError && resultErrors != null && resultErrors.Any(s => s.Contains("[" + AutoModeUnchecked + "]"))) errorKind = AutoModeUnchecked;
             return new[] { new ClaudeEvent
             {
                 Kind = ClaudeEventKind.TurnCompleted,
@@ -347,6 +349,7 @@ namespace ClaudeVS.Core.Cli
                 ErrorKind = isError ? errorKind : null,
                 ApiErrorStatus = json["api_error_status"]?.Type == JTokenType.Integer ? (int?)(int)json["api_error_status"] : null,
                 ResultSubtype = (string)json["subtype"],
+                ResultErrors = resultErrors,
                 Subagents = SubagentStats.Parse(json["subagent_stats"]),
                 ModelUsage = ModelUsageEntry.Parse(json["modelUsage"]),
                 ModelUsageSinceLastResult = ModelUsageEntry.Parse(json["model_usage_since_last_result"]),
@@ -374,6 +377,17 @@ namespace ClaudeVS.Core.Cli
         }
 
         public const string SubagentToolPrefix = "↳ ";
+
+        /// <summary>
+        /// The error kind of a turn that Claude Code 2.1.337 ended as failed because auto mode couldn't check some
+        /// actions Claude tried, so they didn't run (read from the 2.1.337 binary): the result keeps its subtype and
+        /// answer, gets <c>is_error: true</c>, and its <c>errors</c> end with "Auto mode could not check some actions
+        /// Claude tried, so they did not run: Bash (2 calls). To run them, try again or use another permission mode.
+        /// [auto_mode_unchecked]"; each such call is in <c>permission_denials</c> with <c>auto_mode_unchecked</c>
+        /// (<c>no_verdict</c> or <c>no_check_in_session</c>). <c>CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1</c>
+        /// leaves the result as it was.
+        /// </summary>
+        public const string AutoModeUnchecked = "auto_mode_unchecked";
 
         /// <summary>What a tool call with no name is called: a custom endpoint or gateway can send one (2.1.331 fails the call with an error and goes on).</summary>
         public const string UnnamedTool = "Tool";

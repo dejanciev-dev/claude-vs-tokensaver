@@ -169,7 +169,9 @@ namespace ClaudeVS.ToolWindow
                     case ClaudeEventKind.TurnCompleted:
                         FlushText();
                         SetBusy(_pendingUsages.Count > 1); // still busy if more prompts were queued
-                        if (ev.IsError && !string.IsNullOrEmpty(ev.Text)) AppendError("[error] ", ev.Text);
+                        // 2.1.337: auto mode couldn't check some actions; the result's text is the answer already shown
+                        if (SessionNotices.AutoModeUnchecked(ev.ResultErrors) is string uncheckedNote) Notice(uncheckedNote, important: true);
+                        else if (ev.IsError && !string.IsNullOrEmpty(ev.Text)) AppendError("[error] ", ev.Text);
                         if (ev.TerminalReason != null && ev.TerminalReason != "completed") ClaudeOutputPane.WriteLine("Turn ended: " + ev.TerminalReason);
                         OnSignInExpiry(ev);
                         // The model as Claude Code names it ("Haiku 5.5"); its ID goes in the tooltip
