@@ -3695,10 +3695,14 @@ test. Four more from the 2.1.335–2.1.337 changelog, each checked here first (t
       The chat keeps the main agent's PowerShell commands as it does Bash's; `ShellFolder` takes `Push-Location` and
       `Pop-Location` and reads command names in any case. Its `-Path`/`-LiteralPath`, quotes, `;` and line breaks
       were already handled. `Test_ShellFolder`; 330 offline tests pass
-- [ ] **A session whose saved name isn't text.** 2.1.336 fixed "`claude -p --resume` and `--continue` failing when the
+- [x] **A session whose saved name isn't text.** 2.1.336 fixed "`claude -p --resume` and `--continue` failing when the
       session's saved name in its file isn't text". The session list reads `customTitle` and `aiTitle` with a cast
       that throws for an object or a number, and catches only file errors. Such a name is skipped (the next title
-      rule applies) instead of failing the list. Test with such a file
+      rule applies) instead of failing the list. Test with such a file.
+      Worse than one title: the throw left `SessionHistory.List`, so one such file emptied the whole session list (the
+      test fails so without the fix: "Can not convert Object to String"). `SessionHistory.Str` reads `type`,
+      `summary`, `customTitle`, `aiTitle` and a prompt's text blocks only when they are text.
+      `Test_SessionHistory_NamesThatArentText`; 331 offline tests pass
 - [ ] **A message that never reached Claude Code.** VS Code 2.1.336 fixed "the open file or selection missing from the
       next message after one that was never sent, such as … after a failed start". Here the box and the attachments
       are cleared before Claude Code is started; when starting it or sending fails, the message is gone. Put its
