@@ -651,6 +651,25 @@ namespace ClaudeVS.ToolWindow
             UpdateAttachments(focus: selection != null);
         }
 
+        /// <summary>
+        /// Before Send (Phase 120): the attached selection's text looked for in its file as it is now. Moved by an edit
+        /// above it, it goes with its new lines; changed or replaced, it isn't sent, and the chat says so.
+        /// </summary>
+        private void RecheckSelection(string dir)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_selection == null) return;
+            var was = _selection;
+            var state = SelectionTracker.Check(was, VsContext.GetDocumentText(was.FilePath), out var now);
+            if (state == SelectionState.Unchanged) return;
+            _selection = now;
+            string where = $"{PromptContextBuilder.Relative(dir, was.FilePath)}:L{was.StartLine}-{was.EndLine}";
+            if (state == SelectionState.Moved)
+                ClaudeOutputPane.WriteLine($"The attached selection {where} moved to L{now.StartLine}-{now.EndLine} after an edit; sent from there");
+            else
+                Append($"The selection {where} changed after it was attached, so it wasn't sent. Select it again to send what is there now.");
+        }
+
         /// <summary>Attach a file as a path reference only (Claude reads what it needs).</summary>
         public void AttachFile(string path)
         {
@@ -914,6 +933,7 @@ namespace ClaudeVS.ToolWindow
             if (hidden > 0) ClaudeOutputPane.WriteLine($"Removed {hidden} invisible characters from the prompt");
             // A command goes out from its '/': space left in front once invisible characters are gone is dropped
             if (!routed) { userText = userText.TrimStart(); forClaude = forClaude.TrimStart(); }
+            if (routed) RecheckSelection(dir);
 
             var built = routed
                 ? new PromptContextBuilder(opts?.ToContextSettings()).Build(forClaude, dir, _selection, _attachedFiles, _attachedErrors)

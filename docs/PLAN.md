@@ -3533,13 +3533,19 @@ by the end of this phase, it ships this phase too. Read as Phase 118 was: what t
 `[VSCode]` entries too; mods, Code Mode, self-hosted runner, gateway, Enterprise Admin Console, terminal, voice, Vim,
 computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are left out.
 
-- [ ] **A selection that an edit moved or replaced.** VS Code 2.1.337 fixed "a chat in an editor tab sending old line
+- [x] **A selection that an edit moved or replaced.** VS Code 2.1.337 fixed "a chat in an editor tab sending old line
       numbers for a selection after an edit had moved the selected lines", and 2.1.336 one "keeping a selection after
       an edit had replaced the selected text". Here too: `EditorSelection` keeps the line numbers and text from when it
       was attached, so after Claude edits that file before Send, the chip and the `L12-18` reference are stale. Track
       the selection with an `ITrackingSpan` on the editor's buffer; at Send, take its lines and text as they are now,
       and drop the chip (with a note in the chip line) when the edit replaced the whole span or the file was closed.
-      The line arithmetic in Core with tests; the span in the VS project
+      The line arithmetic in Core with tests; the span in the VS project.
+      Done without a tracking span: Claude edits the file on disk, and whether a span survives VS reloading it isn't
+      ours to count on; the file needn't be open either. `SelectionTracker.Check` looks for the attached text in the
+      file as it is at Send (`VsContext.GetDocumentText`: the open document, unsaved changes included, else the disk;
+      line endings compared alike), the place nearest to the old lines when there are several. Moved: sent with its
+      new lines (a line in the Output pane). Changed or gone: not sent, and the chat says so; unreadable: sent as
+      attached. `Test_SelectionTracker`; 324 offline tests pass
 - [ ] **"Accept edits", and edits that may delete.** VS Code 2.1.335 renamed the mode "Edit automatically" to "Accept
       edits", as Desktop and the terminal call it; 2.1.336 has "allow all edits" say that it also allows deletes. The
       extension still says "Edit automatically" (`ClaudeOptions.cs`, the Shift+Tab hint in
