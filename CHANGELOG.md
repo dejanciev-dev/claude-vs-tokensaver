@@ -33,6 +33,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **A message that never reached Claude Code:** when Claude Code couldn't be started (not found, or a process that
+  wouldn't run), the message and its attached selection, files, errors and images were gone with the error. They go
+  back in the box now, so Send tries again. As VS Code fixed in Claude Code 2.1.336.
 - **A session whose saved name isn't text:** one such session file left the session list empty. Its name is skipped
   now, and the session is listed by its first prompt. Claude Code 2.1.336 fixed `--resume` failing on such a file.
 - **Output a command wrote as UTF-16:** `wsl.exe` and some other Windows tools write UTF-16, which reached the chat with

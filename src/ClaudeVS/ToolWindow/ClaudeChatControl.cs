@@ -958,6 +958,8 @@ namespace ClaudeVS.ToolWindow
             long refCeiling = refSizes.Sum(sz => (long)sz.Tokens);
             // Still being measured (a large folder): their sizes land in the cache later and count when the turn is logged
             var refPending = refPaths.Where(p => !_referenceSizes.TryGetValue(p, out var sz) || sz == null).ToList();
+            // Put back if it never reaches Claude Code (Phase 122, as VS Code 2.1.336): its text and what was attached
+            var unsent = new UnsentMessage { Text = userText, Selection = routed ? _selection : null, Files = refPaths, Errors = routed ? _attachedErrors : null, Images = images };
             ClearAttachments();
             foreach (var p in refPending) _referenceSizes[p] = null; // keep the slot, so the background measurement is kept
             SetEmptyState(false);
@@ -967,6 +969,17 @@ namespace ClaudeVS.ToolWindow
             ForgetFinishedTasks();
 
             Fire(async () =>
+            {
+                try { await SendTurnAsync(); }
+                catch (Exception)
+                {
+                    await Jtf.SwitchToMainThreadAsync();
+                    PutBack(unsent); // then Fire says what went wrong
+                    throw;
+                }
+            });
+
+            async System.Threading.Tasks.Task SendTurnAsync()
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 EnsureSession(dir);
@@ -1055,7 +1068,7 @@ namespace ClaudeVS.ToolWindow
                 // would be measured against another request)
                 if (!queued && routed && images.Count == 0) _meterModel?.Learner.PromptSent(built.Text.Length);
                 await _session.SendPromptAsync(built.Text, messageId, images.Select(i => i.Image).ToList());
-            });
+            }
         }
 
         // ---------------- Helpers ----------------
@@ -1162,6 +1175,36 @@ namespace ClaudeVS.ToolWindow
         }
 
         private readonly Dictionary<string, FileCall> _fileCalls = new Dictionary<string, FileCall>(StringComparer.Ordinal);
+
+        /// <summary>A message as it was sent, to put back when it never reaches Claude Code (Phase 122).</summary>
+        private sealed class UnsentMessage
+        {
+            public string Text;
+            public EditorSelection Selection;
+            public List<string> Files;
+            public System.Collections.Generic.IReadOnlyList<BuildError> Errors;
+            public List<ImageAttachment> Images;
+        }
+
+        /// <summary>
+        /// Starting Claude Code or sending failed: the message's text goes back in the box (before anything typed since)
+        /// and its attachments back on the chip line, so Send tries again (as VS Code 2.1.336 kept the open file and the
+        /// selection for the next message after one that was never sent).
+        /// </summary>
+        private void PutBack(UnsentMessage m)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (m == null) return;
+            _prompt.Text = UnsentText.Merge(m.Text, _prompt.Text);
+            _prompt.CaretIndex = _prompt.Text.Length;
+            if (_selection == null) _selection = m.Selection;
+            foreach (var f in m.Files ?? new List<string>()) if (!_attachedFiles.Contains(f, StringComparer.OrdinalIgnoreCase)) _attachedFiles.Add(f);
+            if (_attachedErrors == null) _attachedErrors = m.Errors;
+            foreach (var i in m.Images ?? new List<ImageAttachment>()) if (!_images.Contains(i)) _images.Add(i);
+            RefreshImageStrip();
+            UpdateAttachments(focus: true);
+            Append("Not sent: the message and what was attached to it are back in the box, so Send tries again.");
+        }
 
         /// <summary>Where Claude's shell is (Phase 121), for links Claude writes relative to it; new with each process.</summary>
         private ShellFolder _shell;

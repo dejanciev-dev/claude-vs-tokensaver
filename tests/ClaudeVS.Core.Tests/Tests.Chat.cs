@@ -921,6 +921,16 @@ namespace ClaudeVS.Core.Tests
             finally { Directory.Delete(root, true); }
         }
 
+        private static void Test_UnsentText()
+        {
+            // Phase 122: a message that never reached Claude Code goes back in the box, before what was typed since
+            Eq("Fix the login", UnsentText.Merge("Fix the login", ""), "an empty box");
+            Eq("Fix the login", UnsentText.Merge("Fix the login ", null), "trimmed");
+            Eq("Fix the login\r\n\r\nand the logout", UnsentText.Merge("Fix the login", "and the logout"), "typed since: below it");
+            Eq("Fix the login", UnsentText.Merge("Fix the login", "Fix the login"), "not twice");
+            Eq("typed", UnsentText.Merge("", "typed"), "an image alone had no text");
+        }
+
         private static void Test_SessionHistory_NamesThatArentText()
         {
             // Phase 122: a saved name that isn't text (2.1.336 fixed --resume failing on one) skips to the next title rule
