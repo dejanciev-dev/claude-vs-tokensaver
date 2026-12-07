@@ -3629,12 +3629,16 @@ Planned on 2026-12-07 on Phase 120's branch, while the PC isn't free for the UI 
 screenshots and the keystroke rows wait for it). Four `[VSCode]` entries from the same changelog, each checked against
 the extension's code, picked by the user.
 
-- [ ] **A resumed session in its own mode.** VS Code 2.1.335: "sessions you put in plan mode reopen in plan mode after a
+- [x] **A resumed session in its own mode.** VS Code 2.1.335: "sessions you put in plan mode reopen in plan mode after a
       reload, a restart or from session history". Here a resumed session starts in the chat's current mode. Claude
       Code writes the mode on each user entry of the session file (`"permissionMode": "plan"`, seen in the live tests'
       sessions with 2.1.337); `SessionTranscript` reads the last one, and resuming starts in it, with a line in the
       chat when it differs from the mode the chat was in. `bypassPermissions` is never taken over by itself. Tests
-      from session lines
+      from session lines.
+      `SessionTranscript.LastPermissionMode` (a subagent's entries left out, as everything of theirs) and
+      `SessionTranscript.ResumeMode`; when the resumed session is drawn, before its process starts, the chat takes the
+      mode and says "Resumed in Plan mode, as the session was left". A mode it doesn't know, or none (older sessions),
+      keeps the chat's. `Test_SessionTranscript_ResumeMode`; 327 offline tests pass
 - [ ] **Links after Claude changed folder.** 2.1.337: "clicking a file path in a reply showing 'File could not be read'
       after Claude had changed folder". The chat resolves a relative path against the folder Claude Code started in,
       but Claude's shell keeps a `cd` from one command to the next, and then writes paths relative to where it is.

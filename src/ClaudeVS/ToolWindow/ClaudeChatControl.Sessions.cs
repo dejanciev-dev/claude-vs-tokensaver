@@ -354,6 +354,12 @@ namespace ClaudeVS.ToolWindow
                 await Jtf.SwitchToMainThreadAsync();
                 if (generation != _resumeGeneration || _session != null) return; // another session was opened, or a prompt already sent
                 RenderTranscript(transcript);
+                // In the mode it was left in, as VS Code 2.1.335 (Phase 121); set before its process starts
+                if (SessionTranscript.ResumeMode(transcript.LastPermissionMode, _mode) is PermissionModeChoice resumed)
+                {
+                    SetMode(resumed);
+                    Append($"Resumed in {resumed.Describe().Label} mode, as the session was left (Shift+Tab changes it).");
+                }
                 var now = DateTime.UtcNow;
                 Tip(CacheWindow.ResumeNote(s.LastWriteUtc, transcript.LastContextTokens, now)); // a cold cache costs the first prompt
                 // …and a /compact button by the meter, until the conversation's first turn redraws the advice

@@ -46,6 +46,23 @@ namespace ClaudeVS.Core.Chat
         /// prompt sends again; 0 when unknown or right after a compaction.
         /// </summary>
         public long LastContextTokens { get; set; }
+        /// <summary>
+        /// The mode the session was in at its last prompt, as Claude Code writes it on each user entry
+        /// (<c>"permissionMode": "plan"</c>, seen with 2.1.337); null when no entry has one.
+        /// </summary>
+        public string LastPermissionMode { get; set; }
+
+        /// <summary>
+        /// The mode a resumed session starts in (Phase 121, as VS Code 2.1.335 reopens a session in plan mode): its own
+        /// last mode when that differs from the chat's <paramref name="current"/> one; null to keep the chat's.
+        /// Bypass permissions is never taken over by itself.
+        /// </summary>
+        public static Cli.PermissionModeChoice? ResumeMode(string saved, Cli.PermissionModeChoice current)
+        {
+            var mode = Cli.ChoiceNames.FromCli(saved);
+            if (mode == null || mode == current || mode == Cli.PermissionModeChoice.BypassPermissions) return null;
+            return mode;
+        }
 
         /// <summary>
         /// Reads a CLI session file (~/.claude/projects/&lt;folder&gt;/&lt;id&gt;.jsonl) into prompts, answers and tool calls,
@@ -72,7 +89,10 @@ namespace ClaudeVS.Core.Chat
                         if (uuid != null && !seen.Add(uuid)) continue;
                         switch ((string)o["type"])
                         {
-                            case "user": ReadUser(o, t.Items, tools); break;
+                            case "user":
+                                if (o["permissionMode"]?.Type == JTokenType.String) t.LastPermissionMode = (string)o["permissionMode"];
+                                ReadUser(o, t.Items, tools);
+                                break;
                             case "assistant":
                                 ReadAssistant(o, t.Items, tools);
                                 var usage = Cli.TokenUsage.From(o.SelectToken("message.usage"));
