@@ -361,6 +361,48 @@ namespace ClaudeVS.Core.Tests
             finally { Directory.Delete(root, true); }
         }
 
+        private static void Test_SelectionTracker()
+        {
+            // Phase 120, as VS Code 2.1.336–2.1.337: a selection an edit moved goes with its new lines; one it replaced isn't sent
+            string file = "using System;\r\n\r\nclass A\r\n{\r\n    void M()\r\n    {\r\n        Run();\r\n    }\r\n}\r\n";
+            var sel = new EditorSelection { FilePath = "A.cs", StartLine = 5, EndLine = 8, Text = "    void M()\r\n    {\r\n        Run();\r\n    }\r\n", Language = "csharp" };
+
+            Eq(SelectionState.Unchanged, SelectionTracker.Check(sel, file, out var now), "as attached");
+            True(ReferenceEquals(sel, now), "the same selection");
+
+            string moved = "using System;\r\nusing System.IO;\r\nusing System.Linq;\r\n\r\nclass A\r\n{\r\n    void M()\r\n    {\r\n        Run();\r\n    }\r\n}\r\n";
+            Eq(SelectionState.Moved, SelectionTracker.Check(sel, moved, out now), "two lines added above");
+            Eq(7, now.StartLine, "start moved");
+            Eq(10, now.EndLine, "end moved");
+            Eq(sel.Text, now.Text, "text kept");
+            Eq("csharp", now.Language, "language kept");
+            Eq(5, sel.StartLine, "the attached one isn't changed");
+
+            Eq(SelectionState.Moved, SelectionTracker.Check(sel, moved.Replace("\r\n", "\n"), out now), "line endings changed by the edit");
+            Eq(7, now.StartLine, "found with LF");
+
+            string replaced = file.Replace("Run();", "RunAsync();");
+            Eq(SelectionState.Replaced, SelectionTracker.Check(sel, replaced, out now), "a line inside it changed");
+            Eq(null, now, "nothing to send");
+
+            // The same text twice: the place nearest to where it was
+            var one = new EditorSelection { FilePath = "B.cs", StartLine = 4, EndLine = 4, Text = "x++;" };
+            string twice = "x++;\na\nb\nc\nd\nx++;\n";
+            Eq(SelectionState.Moved, SelectionTracker.Check(one, twice, out now), "nearest of two");
+            Eq(6, now.StartLine, "line 6 is nearer to 4 than line 1");
+            Eq(SelectionState.Unchanged, SelectionTracker.Check(new EditorSelection { StartLine = 1, EndLine = 1, Text = "x++;" }, twice, out _), "the first, where it was");
+
+            // Part of a line: found where its text starts
+            var part = new EditorSelection { FilePath = "C.cs", StartLine = 2, EndLine = 2, Text = "Run()" };
+            Eq(SelectionState.Moved, SelectionTracker.Check(part, "// one\n// two\n    Run();\n", out now), "inside a line");
+            Eq(3, now.StartLine, "its line");
+
+            Eq(SelectionState.Unchanged, SelectionTracker.Check(sel, null, out now), "file unreadable: sent as attached");
+            True(ReferenceEquals(sel, now), "kept");
+            Eq(SelectionState.Unchanged, SelectionTracker.Check(null, file, out now), "no selection");
+            Eq(SelectionState.Unchanged, SelectionTracker.Check(new EditorSelection { StartLine = 1, EndLine = 1, Text = "  " }, file, out _), "whitespace only");
+        }
+
         private static void Test_FileLink_LineInWords()
         {
             // Phase 118: Haiku 5.5 with 2.1.334 wrote "`src\Login.cs` at line 12, as …" instead of `src\Login.cs:12`

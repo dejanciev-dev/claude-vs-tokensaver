@@ -33,6 +33,11 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **A selection that an edit moved or replaced:** a selection attached to the prompt kept the lines it had when it was
+  attached, so after Claude (or you) added lines above it before Send, Claude was pointed at the wrong lines, and after
+  an edit changed it, the old text was sent as if it were still there. At Send its text is now looked for in the file
+  as it is then: moved, it goes with its new lines; changed, it isn't sent, and the chat says so. As VS Code fixed in
+  Claude Code 2.1.336 and 2.1.337.
 - **Colors written with colons in command output:** a tool row's *Output* showed `ESC[38:2::255:0:0m` (true color
   with the color space left empty, as some tools write it) in green instead of red, and took an underline's color
   (`58;2;…`) for a reset. Each part of a color code is now read as its own group, as Claude Code 2.1.334 does.

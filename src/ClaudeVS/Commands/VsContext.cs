@@ -99,6 +99,25 @@ namespace ClaudeVS.Commands
             catch (Exception) { } // best effort: the file on disk is used as it is
         }
 
+        /// <summary>
+        /// A file's text as it is now: an open document's, unsaved changes included, else the file on disk. Null when it
+        /// can't be read.
+        /// </summary>
+        public static string GetDocumentText(string path)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (string.IsNullOrEmpty(path)) return null;
+            try
+            {
+                foreach (Document d in Dte.Documents)
+                    if (string.Equals(d.FullName, path, StringComparison.OrdinalIgnoreCase) && d.Object("TextDocument") is TextDocument td)
+                        return td.StartPoint.CreateEditPoint().GetText(td.EndPoint);
+            }
+            catch (Exception) { } // fall back to the file on disk
+            try { return File.Exists(path) ? File.ReadAllText(path) : null; }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>Folder of the open .sln, or the open folder (Open Folder mode), or null.</summary>
         public static string GetSolutionDirectory()
         {
