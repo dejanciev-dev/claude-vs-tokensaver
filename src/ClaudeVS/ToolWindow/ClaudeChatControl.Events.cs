@@ -127,7 +127,7 @@ namespace ClaudeVS.ToolWindow
                         var inline = change?.IsWrite == true && writeSnapshot == null ? null
                             : InlineDiff.FromToolUse(ev.ToolName, ev.ToolInput, writeSnapshot == "" ? null : writeSnapshot);
                         _view.AppendTool(ev.ToolUseId, ev.Text, ev.ToolInput?.ToString(), diff, inline, ev.ToolName, ev.ToolInput, _sessionDir, changedPath);
-                        if (ev.ToolName == "Bash" && !ev.IsSubagent && !string.IsNullOrEmpty(ev.ToolUseId) && ev.ToolInput?["command"]?.Type == JTokenType.String)
+                        if ((ev.ToolName == "Bash" || ev.ToolName == "PowerShell") && !ev.IsSubagent && !string.IsNullOrEmpty(ev.ToolUseId) && ev.ToolInput?["command"]?.Type == JTokenType.String)
                             _shellCommands[ev.ToolUseId] = (string)ev.ToolInput["command"];
                         break;
                     case ClaudeEventKind.ToolResult:

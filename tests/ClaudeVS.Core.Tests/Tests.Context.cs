@@ -449,6 +449,19 @@ namespace ClaudeVS.Core.Tests
             s.After("Set-Location -Path D:\\other");
             Eq(@"D:\other", s.Current, "Set-Location, its -Path left out");
 
+            // Phase 122: PowerShell calls move the same folder (2.1.337), its names in any case
+            s = New();
+            s.After("Set-Location sub");
+            Eq(@"C:\repo\sub", s.Current, "Set-Location, as the probe ran it");
+            s.After("set-location ..; Push-Location src");
+            Eq(@"C:\repo\src", s.Current, "lower case, then Push-Location");
+            s.After("Pop-Location");
+            Eq(@"C:\repo", s.Current, "Pop-Location");
+            s.After("Set-Location -LiteralPath 'C:\\repo\\my dir'");
+            Eq(@"C:\repo\my dir", s.Current, "-LiteralPath and single quotes");
+            s.After("sl ..\r\nGet-ChildItem");
+            Eq(@"C:\repo", s.Current, "sl, and a CRLF between statements");
+
             s = New();
             s.After("cd sub && rm -rf build", "Shell cwd was reset to C:\\repo\n");
             Eq(@"C:\repo", s.Current, "Claude Code's reset line wins");

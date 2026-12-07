@@ -14,6 +14,8 @@ namespace ClaudeVS.Core.Context
     /// <c>popd</c> and <c>Set-Location</c> in a command's <c>&amp;&amp;</c>, <c>||</c>, <c>;</c> and line chains (not in a
     /// subshell or a pipe, which don't move the shell), only into folders that exist, and Claude Code's own
     /// "Shell cwd was reset to …" line, which it adds when it moves the shell back.
+    /// PowerShell calls move the same folder (Phase 122, probed with 2.1.337: after <c>Set-Location sub</c> in PowerShell,
+    /// Bash's <c>pwd</c> printed …/sub), with <c>Push-Location</c> and <c>Pop-Location</c>; their names in any case.
     /// </summary>
     public sealed class ShellFolder
     {
@@ -64,20 +66,20 @@ namespace ClaudeVS.Core.Context
         {
             var words = Words(segment);
             if (words.Count == 0) return;
-            string verb = words[0];
+            string verb = words[0].ToLowerInvariant(); // PowerShell's names in any case (Set-Location, set-location)
             var args = words.GetRange(1, words.Count - 1);
             args.RemoveAll(a => a.StartsWith("-", StringComparison.Ordinal) && a != "-"); // cd -P, Set-Location -Path
             string arg = args.Count > 0 ? args[0] : null;
             switch (verb)
             {
-                case "cd": case "chdir": case "Set-Location": case "sl":
+                case "cd": case "chdir": case "set-location": case "sl":
                     string target = arg == null || arg == "~" ? _home : arg == "-" ? _previous : Resolve(arg);
                     if (target != null && _dirExists(target)) Move(target);
                     break;
-                case "pushd":
+                case "pushd": case "push-location":
                     if (arg != null && Resolve(arg) is string pushed && _dirExists(pushed)) { _pushed.Push(Current); Move(pushed); }
                     break;
-                case "popd":
+                case "popd": case "pop-location":
                     if (_pushed.Count > 0) Move(_pushed.Pop());
                     break;
             }

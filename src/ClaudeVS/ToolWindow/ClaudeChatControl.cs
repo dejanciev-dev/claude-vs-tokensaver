@@ -1165,7 +1165,7 @@ namespace ClaudeVS.ToolWindow
 
         /// <summary>Where Claude's shell is (Phase 121), for links Claude writes relative to it; new with each process.</summary>
         private ShellFolder _shell;
-        /// <summary>The main agent's Bash commands until their results, by tool call: a cd counts once it ran.</summary>
+        /// <summary>The main agent's Bash and PowerShell commands until their results, by tool call: a cd counts once it ran.</summary>
         private readonly Dictionary<string, string> _shellCommands = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>
