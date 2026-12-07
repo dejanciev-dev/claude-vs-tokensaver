@@ -288,6 +288,12 @@ namespace ClaudeVS.Core.Cli
         public int? ApiErrorStatus { get; set; }
         /// <summary>TurnCompleted: the result's <c>subtype</c> ("success", "error_during_execution", "error_max_turns"…).</summary>
         public string ResultSubtype { get; set; }
+        /// <summary>
+        /// TurnCompleted: the result's <c>errors</c>, as Claude Code wrote them; null when it sent none. 2.1.337 adds one
+        /// ending in <c>[auto_mode_unchecked]</c> when auto mode couldn't check some actions (see
+        /// <see cref="ClaudeStreamParser.AutoModeUnchecked"/>).
+        /// </summary>
+        public IReadOnlyList<string> ResultErrors { get; set; }
         /// <summary>The turn's subagents (<c>subagent_stats</c>, 2.1.319); null when not sent.</summary>
         public SubagentStats Subagents { get; set; }
         /// <summary>TurnCompleted: the result's <c>modelUsage</c>, cumulative per model for the process (subagents included).</summary>

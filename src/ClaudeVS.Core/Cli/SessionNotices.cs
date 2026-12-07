@@ -557,6 +557,20 @@ namespace ClaudeVS.Core.Cli
         }
 
         /// <summary>
+        /// Under a turn that Claude Code 2.1.337 ended as failed because auto mode couldn't check some actions (Phase
+        /// 120): Claude Code's own words, which name the tools, and what to do. Null when the result says nothing of it.
+        /// </summary>
+        public static string AutoModeUnchecked(IReadOnlyList<string> resultErrors)
+        {
+            string tag = "[" + ClaudeStreamParser.AutoModeUnchecked + "]";
+            string cli = resultErrors?.LastOrDefault(s => s != null && s.Contains(tag));
+            if (cli == null) return null;
+            cli = cli.Replace(tag, "").Trim();
+            return cli + " Switch to Manual (Shift+Tab) to approve each one yourself. Claude Code 2.1.337 and newer end such a turn as failed;"
+                + " CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1 in its environment stops that, though the actions still don't run.";
+        }
+
+        /// <summary>
         /// A note under a turn that another model answered (2.1.333's <c>fallback</c> block, as VS Code's note):
         /// "Answered by Sonnet 5.5: Opus 5.5 declined this request." The refusal's category, when the block gives a short
         /// one, in brackets. Null without both models.

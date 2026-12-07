@@ -3558,7 +3558,7 @@ computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are le
       --permission-mode acceptEdits`, "rm old.txt"), the file was deleted with no prompt and no `permission_denials`,
       where the picker said "shell commands still ask". It now says that files are edited, created and deleted
       without asking, `rm` too, and the option's help the same. `Test_PermissionModes`
-- [ ] **Auto mode that couldn't check an action.** 2.1.337: "`claude -p` and SDK runs end with `is_error: true` and
+- [x] **Auto mode that couldn't check an action.** 2.1.337: "`claude -p` and SDK runs end with `is_error: true` and
       exit 1 when auto mode could not check an action; set `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` to opt out",
       and in VS Code "Claude now asks you to approve most of them". Probe in auto mode with the check made to fail (if
       it can be done offline; otherwise from the changelog's words) whether the request comes through
@@ -3566,7 +3566,19 @@ computer use, `/plugin`, `/design-sync`, cloud and Remote Control entries are le
       doesn't. A `SessionNotices` hint under such a failed turn: what happened, that switching to Manual asks instead,
       and the variable. Test from a captured or shape-built line. Also check whether 2.1.337's "∷" mark at the start of
       warnings and errors reaches stream-json (`result` text, `system` lines): the hints match error text, so the same
-      probe shows whether they still match
+      probe shows whether they still match.
+      The check can't be made to fail without a gateway, so the shape was read from the 2.1.337 binary: the result
+      keeps its subtype (`success`) and answer, gets `is_error: true`, and `errors` ends with "Auto mode could not check
+      some actions Claude tried, so they did not run: Bash (2 calls). To run them, try again or use another permission
+      mode. [auto_mode_unchecked]"; each call is in `permission_denials` with `auto_mode_unchecked` (`no_verdict` or
+      `no_check_in_session`). A stream-json run is spared it only when its host is attended (`CLAUDE_CODE_ENTRYPOINT`
+      `claude-vscode`, Desktop, Remote Control and the like: that is VS Code's "asks you to approve"); the extension
+      sets no entrypoint, so its turns get it. Before, the chat showed Claude's answer again as `[error]`, and the
+      empty box said "The request failed". Now: `ClaudeEvent.ResultErrors`, an error kind of its own
+      (`ClaudeStreamParser.AutoModeUnchecked`), `SessionNotices.AutoModeUnchecked` (Claude Code's words, then Shift+Tab
+      to Manual and the variable) in place of the `[error]` line, and a next step that says to switch to Manual.
+      The "∷" mark is the terminal's: the binary draws it (`∷`, with the spinner marks), and no error text in the
+      stream has it; the hints match with `Contains` anyway. `Test_AutoModeUnchecked_2_1_337`; 325 offline tests pass
 - [ ] **What crashed VS Code's panel, as tests here.** One offline test each, with a fix where one fails: a reply with
       very deeply nested quotes and lists (2.1.335; `MarkdownParser`, and `MarkdownHtml.List`, which recurses once per
       level), an `AskUserQuestion` whose question has no options or an empty `options` array (2.1.336; the question

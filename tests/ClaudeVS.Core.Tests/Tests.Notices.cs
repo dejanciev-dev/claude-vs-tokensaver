@@ -89,6 +89,35 @@ namespace ClaudeVS.Core.Tests
             Eq(null, p2.Parse("{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"x\"}").Single().ErrorKind, "a subagent's error");
         }
 
+        private static void Test_AutoModeUnchecked_2_1_337()
+        {
+            // Phase 120: the result as the 2.1.337 binary builds it (not captured: needs auto mode's check to fail)
+            const string line = "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"I tried to build it.\","
+                + "\"errors\":[\"Auto mode could not check some actions Claude tried, so they did not run: Bash (2 calls), Write. To run them, try again or use another permission mode. [auto_mode_unchecked]\"],"
+                + "\"permission_denials\":[{\"tool_name\":\"Bash\",\"tool_use_id\":\"t1\",\"tool_input\":{},\"auto_mode_unchecked\":\"no_verdict\"}],\"terminal_reason\":\"completed\"}";
+            var done = new ClaudeStreamParser().Parse(line).Single();
+            True(done.IsError, "failed");
+            Eq("success", done.ResultSubtype, "subtype kept");
+            Eq(ClaudeStreamParser.AutoModeUnchecked, done.ErrorKind, "its own kind");
+            Eq(1, done.ResultErrors.Count, "errors read");
+
+            string note = SessionNotices.AutoModeUnchecked(done.ResultErrors);
+            True(note.StartsWith("Auto mode could not check some actions Claude tried, so they did not run: Bash (2 calls), Write."), note);
+            True(!note.Contains("[auto_mode_unchecked]"), "the tag left out");
+            True(note.Contains("Shift+Tab") && note.Contains("CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1"), "what to do");
+
+            var step = ClaudeErrorHints.NextStep(done.IsError, UsageRecord.EndOf(done.IsError, done.TerminalReason, done.ResultSubtype), done.ErrorKind, null, done.Text, "build it");
+            True(step.Hint.StartsWith("Auto mode couldn't check"), step.Hint);
+            Eq("build it", step.Prompt, "send it again");
+
+            Eq(null, SessionNotices.AutoModeUnchecked(new[] { "some other error" }), "other errors");
+            Eq(null, SessionNotices.AutoModeUnchecked(null), "none");
+            var other = new ClaudeStreamParser().Parse("{\"type\":\"result\",\"subtype\":\"error_during_execution\",\"is_error\":true,\"errors\":[\"boom\"]}").Single();
+            Eq(null, other.ErrorKind, "another failure keeps no kind");
+            Eq("boom", other.ResultErrors[0]);
+            Eq(null, new ClaudeStreamParser().Parse("{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"hi\"}").Single().ResultErrors, "no errors");
+        }
+
         /// <summary>get_settings with 2.1.326 in a project whose .claude/settings.json caps the effort (trimmed: the real answer lists every setting).</summary>
         private static void Test_ClaudeSettings_EffortCap()
         {

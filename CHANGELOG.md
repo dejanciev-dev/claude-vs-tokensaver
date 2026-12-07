@@ -33,6 +33,11 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Auto mode that couldn't check an action:** Claude Code 2.1.337 ends a turn as failed when auto mode's safety check
+  couldn't run for some actions Claude tried, so they didn't run. The chat showed Claude's answer a second time as an
+  error and said only "The request failed". It now says which actions didn't run and why, that Manual mode (Shift+Tab)
+  asks you for each one instead, and that `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` keeps such a turn from
+  counting as failed.
 - **A selection that an edit moved or replaced:** a selection attached to the prompt kept the lines it had when it was
   attached, so after Claude (or you) added lines above it before Send, Claude was pointed at the wrong lines, and after
   an edit changed it, the old text was sent as if it were still there. At Send its text is now looked for in the file

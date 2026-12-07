@@ -73,6 +73,8 @@ namespace ClaudeVS.Core.Cli
             if ((endReason ?? "").StartsWith("aborted", StringComparison.Ordinal)) return Step("Stopped", again);
             if (endReason == "max_turns" || endReason == "error_max_turns") return Step("Stopped at the turn limit", "Continue");
             if (endReason == "error_max_budget_usd") return Step("Stopped at the budget limit", null);
+            if (kind == ClaudeStreamParser.AutoModeUnchecked)
+                return Step("Auto mode couldn't check some actions, so they didn't run: switch to Manual (Shift+Tab), then send it again", again);
             if (Has(e, "usage policy", "violate"))
                 return Step("Blocked by the usage policy: rewind your message to change it, or start a New chat", null);
             if (kind == "max_output_tokens" || Has(e, "output token maximum", "max_output_tokens"))
