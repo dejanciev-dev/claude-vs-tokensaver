@@ -410,6 +410,7 @@ namespace ClaudeVS.Core.Cli
         {
             string text = content == null ? null : content.Type == JTokenType.String ? (string)content
                 : content is JArray parts ? string.Join("\n", parts.OfType<JObject>().Where(p => (string)p["type"] == "text").Select(p => (string)p["text"])) : null;
+            text = TerminalText.WithoutNuls(text); // UTF-16 output such as wsl.exe's (Phase 122)
             return text != null && text.Length > MaxResultText ? text.Substring(0, MaxResultText) : text;
         }
 

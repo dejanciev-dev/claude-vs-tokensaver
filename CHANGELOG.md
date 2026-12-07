@@ -33,6 +33,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Output a command wrote as UTF-16:** `wsl.exe` and some other Windows tools write UTF-16, which reached the chat with
+  an invisible character after every letter and doubled line breaks (checked with Claude Code 2.1.337). Such output
+  reads as text now, in the tool row, Copy, the export and a resumed conversation. As VS Code fixed in 2.1.337.
 - **A dead key before Enter:** with a keyboard that has dead keys (US International's quote), typing one and pressing
   Enter at once could send the message without it and leave it in the empty box. Enter now sends after the characters
   already typed have arrived. As VS Code fixed in Claude Code 2.1.337.
