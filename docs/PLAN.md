@@ -3768,10 +3768,15 @@ voice, computer use, `/plugin`, cloud, Claude Tag and Remote Control entries are
       name over `MaxProjectFolderName` (200) with the hash of the folder as Claude Code sees it (no trailing
       separator); it gives the probed names. The session list, resume, rewind's session file and the history all go
       through it. `Test_SessionHistory_RootsAndLongPaths`; 335 offline tests pass
-- [ ] **Spreadsheet cells paste as text.** VS Code 2.1.339 fixed "spreadsheet cells pasting as a picture". Here too:
+- [x] **Spreadsheet cells paste as text.** VS Code 2.1.339 fixed "spreadsheet cells pasting as a picture". Here too:
       Excel puts a bitmap of the cells on the clipboard beside their text, and Ctrl+V attaches an image whenever one is
       there. When the clipboard also holds text and a spreadsheet's own formats (`Csv`, `XML Spreadsheet`, `Biff*`),
-      paste the text. The choice from the format names in Core, with tests
+      paste the text. The choice from the format names in Core, with tests.
+      `ClipboardPaste.IsSpreadsheetText` (text, and one of `Csv`, `XML Spreadsheet`, `Biff5/8/12`, `SYLK`, `DIF`);
+      `ImageAttachments.ClipboardHasImage` says no image then, so the box pastes the text as any other (a long one is
+      marked as a paste). A browser's copied image, which has no spreadsheet format, is still attached. Tested from
+      Excel's format list, not yet with Excel's clipboard in VS. `Test_ClipboardPaste_SpreadsheetCells`; 336 offline
+      tests pass, the Release build is clean
 - [ ] **A session from another sign-in.** 2.1.341: "`claude -p` stops before continuing another account's or API key's
       session (rolling out); `--allow-account-switch` … lets it continue". The chat resumes sessions with `-p`, so
       after a change of login a resumed session answers "Nothing was sent: this session can't continue on your
