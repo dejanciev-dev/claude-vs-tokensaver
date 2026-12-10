@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **An unsent message kept:** text typed in the chat but not sent is kept when the chat window or Visual Studio
+  closes, and comes back in the box the next time a chat opens on that solution (within a week). VS Code keeps it
+  over a window reload since Claude Code 2.1.341.
 - **Session search finds what you asked:** the sessions list's filter also looks in your prompts in each session, not
   only its title; a session found that way shows the prompt around the match. Claude's answers aren't searched. As
   VS Code got in Claude Code 2.1.339.
