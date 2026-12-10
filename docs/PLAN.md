@@ -3872,13 +3872,17 @@ Checked, nothing to change:
 Planned on 2026-12-10 on the same branch, after another "continue on the same branch" with PR #104 open. Four more
 from the 2.1.339–2.1.341 changelog, checked here first (the first probed with 2.1.341).
 
-- [ ] **A typed /effort.** VS Code 2.1.339: "`/effort` without a level opens the model picker, which has the Effort
+- [x] **A typed /effort.** VS Code 2.1.339: "`/effort` without a level opens the model picker, which has the Effort
       slider". Probed with 2.1.341 (`-p`, no model call): `/effort` answers "Usage: /effort
       <low|medium|high|xhigh|max|auto>", `/effort high` "Set effort level to high (this session only): …", a wrong
       level "Unknown option: bogus. …". Here `/effort` alone goes to Claude Code for that usage line, and after
       `/effort high` the effort chip and the session still hold the old level, so the next prompt sets it back, as
       `/model` did before Phase 123. `/effort` alone opens the chat's model menu (its Effort group) without sending;
-      a level that Claude Code took is taken by the chip and the session. Tests from the probed text
+      a level that Claude Code took is taken by the chip and the session. Tests from the probed text.
+      In stream-json the answer is a `<synthetic>` message and the result's text, as `/model`'s. `ChoiceNames.
+      EffortSetByCommand` (`auto` is the chat's Auto) and `IsBareEffortCommand`; `ClaudeSession.TookEffort` keeps it
+      for the next prompt and a restart. `SendFromBox` opens the model menu for a bare `/effort` (the box cleared,
+      nothing sent, not in the history). `Test_EffortSetByCommand`; 341 offline tests pass, the Release build is clean
 - [ ] **Words typed in the permission bar.** VS Code 2.1.339 fixed "permission prompts … losing words typed on them
       when you chose Yes or pressed Esc". Here Esc in the bar's "Tell Claude what to do instead" box clears it, and
       Allow drops what was typed there (it only goes with a Deny). Esc moves the words to the message box, and Allow

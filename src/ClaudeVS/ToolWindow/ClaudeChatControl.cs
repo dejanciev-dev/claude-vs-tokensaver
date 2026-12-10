@@ -937,6 +937,8 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             string text = _prompt.Text.Trim();
             if (text.Length == 0 && _images.Count == 0) return; // an image alone is a valid prompt
+            // /effort alone opens the model menu with its effort levels (Phase 126, as VS Code 2.1.339 opens its picker)
+            if (_images.Count == 0 && ChoiceNames.IsBareEffortCommand(text)) { _prompt.Clear(); ShowModelMenu(); return; }
             if (!SlashCommands.IsCommand(text) && (!PastDailyLimitConfirmed() || !PastConversationLimitConfirmed())) return; // the prompt stays in the box
             string solution = EnsurePromptHistory();
             _promptHistory.Add(text);

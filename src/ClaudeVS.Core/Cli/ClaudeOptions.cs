@@ -57,6 +57,29 @@ namespace ClaudeVS.Core.Cli
             return null;
         }
 
+        private static readonly System.Text.RegularExpressions.Regex SetEffortAnswer =
+            new System.Text.RegularExpressions.Regex(@"^\s*Set effort level to (?<level>low|medium|high|xhigh|max|auto)\b", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// The effort a typed <c>/effort</c> set, from Claude Code's answer (Phase 126; probed with 2.1.341: "Set effort
+        /// level to high (this session only): …"); <c>auto</c> is <see cref="EffortChoice.Auto"/>. Null for other
+        /// answers ("Usage: /effort …", "Unknown option: …").
+        /// </summary>
+        public static EffortChoice? EffortSetByCommand(string answer)
+        {
+            var m = SetEffortAnswer.Match(answer ?? "");
+            if (!m.Success) return null;
+            string level = m.Groups["level"].Value.ToLowerInvariant();
+            return level == "auto" ? EffortChoice.Auto : ClaudeSettings.Effort(level);
+        }
+
+        /// <summary>
+        /// <c>/effort</c> with no level: the chat opens its model menu, which has the effort levels, instead of sending it
+        /// (as VS Code opens its model picker since Claude Code 2.1.339; Claude Code would only answer with its usage).
+        /// </summary>
+        public static bool IsBareEffortCommand(string prompt) =>
+            string.Equals((prompt ?? "").Trim(), "/effort", StringComparison.OrdinalIgnoreCase);
+
         public static string ToCli(this EffortChoice e)
         {
             switch (e)

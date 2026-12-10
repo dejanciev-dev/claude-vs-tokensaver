@@ -241,6 +241,16 @@ namespace ClaudeVS.Core.Cli
             Options.Model = model;
         }
 
+        /// <summary>
+        /// A typed <c>/effort</c> already set Claude Code's effort (Phase 126): the session takes it as its own, so the
+        /// next <see cref="SetEffortAsync"/> changes it only when another is asked for, and a restart keeps it.
+        /// </summary>
+        public void TookEffort(EffortChoice effort)
+        {
+            CurrentEffort = effort;
+            Options.Effort = effort;
+        }
+
         public async Task SetModelAsync(ModelChoice model)
         {
             if (model == ModelChoice.Auto || model == CurrentModel) return;
