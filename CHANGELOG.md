@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **The next and previous prompt:** Alt+Up and Alt+Down, in the box or the conversation, scroll to your prompt above
+  or below what is shown (also in the menu, beside *Go to prompt…*), and a screen reader says which one. As VS Code
+  got in Claude Code 2.1.339.
 - **@ paths outside the solution:** `@../`, `@~/` and a drive (`@D:\`) list that folder's folders and files in the
   @ list; typing on narrows it or goes into a folder, and picking one attaches it. As VS Code's @ list does since
   Claude Code 2.1.339.

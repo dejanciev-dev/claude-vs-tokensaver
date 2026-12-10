@@ -3991,11 +3991,16 @@ from the 2.1.339–2.1.341 changelog, the first probed with 2.1.341.
 Planned on 2026-12-10 on the same branch, after another "continue on the same branch" with PR #104 open: the two gaps
 named at the end of Phase 128.
 
-- [ ] **The next and previous prompt.** VS Code 2.1.339 added commands that "go to your next or previous prompt". Here
+- [x] **The next and previous prompt.** VS Code 2.1.339 added commands that "go to your next or previous prompt". Here
       *Go to prompt…* lists them, but there is no key to step from one to the next while reading a long chat. Alt+Up
       and Alt+Down, in the box or the conversation, scroll to the prompt above or below the top of what is shown, and
       say which one it is to a screen reader; the menu gets the two entries with their keys. Which prompt is next, from
-      where each is, in Core with tests
+      where each is, in Core with tests.
+      `PromptNavigation.Target` from each prompt's top relative to the view (`TranscriptView.TopOf`): Alt+Up the last
+      above the top, Alt+Down the first below it, the one just scrolled to (8 px down, ±4) being neither; one not laid
+      out is skipped. `StepToPrompt` scrolls with `ScrollTo`, as *Go to prompt…* does, and announces "Prompt 3 of 7: …".
+      The keys are read on the whole chat (`Key.System` with Alt). Not pressed in VS yet: a MANUAL-CHECKS §3 row.
+      `Test_PromptNavigation`; 349 offline tests pass, the Release build is clean
 - [ ] **Files dragged from Solution Explorer.** Phase 126 reads Explorer's file list only; Solution Explorer drags its
       items as Visual Studio's own formats (`CF_VSSTGPROJECTITEMS`, `CF_VSREFPROJECTITEMS`: a `DROPFILES` header,
       then `{project guid}|project file|item path` strings). Read the item paths from them when there is no file

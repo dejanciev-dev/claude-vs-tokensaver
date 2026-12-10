@@ -75,6 +75,25 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>
+        /// Alt+Up / Alt+Down (Phase 129, as VS Code 2.1.339's next and previous prompt): scrolls to the prompt above or
+        /// below the top of what is shown, and says which one it is. False when there is none that way.
+        /// </summary>
+        private bool StepToPrompt(bool previous)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var prompts = _view.Prompts;
+            var tops = prompts.Select(p => _view.TopOf(p.Block)).ToList();
+            if (!(PromptNavigation.Target(tops, previous) is int i))
+            {
+                Announce(previous ? "No earlier prompt." : "No later prompt.");
+                return false;
+            }
+            _view.ScrollTo(prompts[i].Block);
+            Announce(PromptNavigation.Spoken(i, prompts.Count, prompts[i].Text));
+            return true;
+        }
+
+        /// <summary>
         /// Continues this conversation in a new session (a copy, <c>--fork-session</c>), leaving the original as it
         /// was, so you can try another direction. Takes effect with the next prompt.
         /// </summary>
