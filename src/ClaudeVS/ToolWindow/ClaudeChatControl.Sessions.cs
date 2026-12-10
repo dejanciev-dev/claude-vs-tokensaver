@@ -387,7 +387,9 @@ namespace ClaudeVS.ToolWindow
         private void RenderTranscript(SessionTranscript t)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (t.Skipped > 0) Append($"{t.Skipped} earlier items are not shown.");
+            if (t.Skipped > 0) Append($"{t.Skipped} earlier items are not shown." + (t.EarlierPrompts.Count > 0 && Options?.FileCheckpoints != false ? " Their prompts are in Rewind's list (Esc Esc)." : ""));
+            // Prompts not drawn can still be rewound to (Phase 127, as VS Code 2.1.339): the list gets them first, oldest first
+            foreach (var earlier in t.EarlierPrompts) RewindAction(earlier.Uuid, earlier.Text, earlier.TimestampUtc);
             // Its prompts are the newest in Ctrl+Up's history (Phase 113), after the solution's saved ones
             EnsurePromptHistory();
             _promptHistory.AddRange(t.Items.Where(i => i.Kind == TranscriptItemKind.User).Select(i => (i.Text ?? "").Trim()));

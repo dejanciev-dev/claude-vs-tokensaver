@@ -44,6 +44,11 @@ namespace ClaudeVS.Core.Chat
         /// <summary>Items left out at the start because the conversation is longer than the limit.</summary>
         public int Skipped { get; set; }
         /// <summary>
+        /// Your prompts among the items left out (<see cref="Skipped"/>), oldest first, with their message ids: not drawn,
+        /// but a rewind can still go back to them (Phase 127, as VS Code 2.1.339 lists them all). Empty when none were cut.
+        /// </summary>
+        public List<TranscriptItem> EarlierPrompts { get; } = new List<TranscriptItem>();
+        /// <summary>
         /// The context the conversation had at its last answer (input + cache of that request's usage), which the next
         /// prompt sends again; 0 when unknown or right after a compaction.
         /// </summary>
@@ -115,6 +120,7 @@ namespace ClaudeVS.Core.Chat
             if (t.Items.Count > maxItems)
             {
                 t.Skipped = t.Items.Count - maxItems;
+                t.EarlierPrompts.AddRange(t.Items.Take(t.Skipped).Where(i => i.Kind == TranscriptItemKind.User && !string.IsNullOrEmpty(i.Uuid)));
                 t.Items.RemoveRange(0, t.Skipped);
             }
             return t;
