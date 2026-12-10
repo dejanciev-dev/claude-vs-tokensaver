@@ -1002,6 +1002,45 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 125: an unsent message kept when the chat closes, back in the next chat on that solution (as VS Code 2.1.341)
+        private static void Test_DraftStore()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "cvs-drafts-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new ClaudeVS.Core.Chat.DraftStore(Path.Combine(dir, "sub", "drafts.json"));
+                var now = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+                Eq(null, store.Take(@"C:\work\app", now), "nothing kept yet, no file");
+
+                store.Save(@"C:\work\app\", "Refactor the login\nand add tests", now);
+                store.Save(@"C:\work\other", "Other solution's", now);
+                Eq("Refactor the login\nand add tests", store.Take(@"c:\WORK\app", now.AddHours(1)), "back, whatever the case or trailing slash");
+                Eq(null, store.Take(@"C:\work\app", now.AddHours(1)), "taken: a second chat window doesn't get it too");
+                Eq("Other solution's", store.Take(@"C:\work\other", now), "each solution its own");
+
+                store.Save(@"C:\work\app", "first", now);
+                store.Save(@"C:\work\app", "second", now.AddMinutes(1));
+                Eq("second", store.Take(@"C:\work\app", now.AddMinutes(2)), "the last one saved");
+
+                store.Save(@"C:\work\app", "cleared later", now);
+                store.Save(@"C:\work\app", "   ", now.AddMinutes(1));
+                Eq(null, store.Take(@"C:\work\app", now.AddMinutes(2)), "a blank box removes the draft");
+
+                store.Save(@"C:\work\app", "old", now);
+                Eq(null, store.Take(@"C:\work\app", now + ClaudeVS.Core.Chat.DraftStore.MaxAge + TimeSpan.FromMinutes(1)), "older than a week: not put back");
+
+                store.Save(@"C:\work\app", new string('x', ClaudeVS.Core.Chat.DraftStore.MaxChars + 10), now);
+                Eq(ClaudeVS.Core.Chat.DraftStore.MaxChars, store.Take(@"C:\work\app", now).Length, "a huge one is cut");
+
+                store.Save(null, "no solution", now);
+                File.WriteAllText(store.Path, "{ damaged");
+                Eq(null, store.Take(@"C:\work\app", now), "a damaged file reads as empty");
+                store.Save(@"C:\work\app", "after damage", now);
+                Eq("after damage", store.Take(@"C:\work\app", now), "and is replaced by the next save");
+            }
+            finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+        }
+
         // Phase 125: the sessions list's filter finds a session by your prompts in it (as VS Code 2.1.339)
         private static void Test_SessionPrompts_Search()
         {

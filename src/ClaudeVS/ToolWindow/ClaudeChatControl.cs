@@ -86,6 +86,47 @@ namespace ClaudeVS.ToolWindow
         internal static readonly PromptHistoryStore PromptHistoryFile = new PromptHistoryStore(PromptHistoryStore.DefaultPath);
         private string _historySolution;
 
+        // A message typed but not sent, kept when the chat closes (Phase 125; as VS Code 2.1.341 keeps it over a reload)
+        internal static readonly DraftStore DraftFile = new DraftStore(DraftStore.DefaultPath);
+        private string _draftSolution; // the solution whose draft was last looked for
+
+        /// <summary>
+        /// Puts the solution's unsent message from last time into the box, when the box is empty: once per solution, the
+        /// first time the chat is shown or the box gets focus with that solution open.
+        /// </summary>
+        private void RestoreDraft()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string solution = VsContext.GetSolutionDirectory();
+            if (solution == null || string.Equals(solution, _draftSolution, StringComparison.OrdinalIgnoreCase)) return;
+            _draftSolution = solution;
+            if (_prompt.Text.Length > 0) return; // what is typed stays; the draft waits for the next chat
+            string text;
+            try { text = DraftFile.Take(solution, DateTime.UtcNow); }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                ClaudeOutputPane.WriteLine("Could not read the unsent message from last time: " + ex.Message);
+                return;
+            }
+            if (string.IsNullOrEmpty(text)) return;
+            _prompt.Text = text;
+            _prompt.CaretIndex = text.Length;
+            Append("Your unsent message from last time is back in the box.\n");
+        }
+
+        /// <summary>When the chat closes (its window, or Visual Studio): keeps the box's text for the solution, if any.</summary>
+        internal void SaveDraft()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (string.IsNullOrWhiteSpace(_prompt.Text)) return; // nothing to keep; another window's draft stays
+            string solution = _draftSolution;
+            try { solution = VsContext.GetSolutionDirectory() ?? solution; }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException || ex is InvalidOperationException) { } // Visual Studio closing
+            if (solution == null) return;
+            try { DraftFile.Save(solution, _prompt.Text, DateTime.UtcNow); }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { ClaudeOutputPane.WriteLine("Could not keep the unsent message: " + ex.Message); }
+        }
+
         /// <summary>The solution's saved prompts in the history, the first time it is used for that solution (Phase 113).</summary>
         private string EnsurePromptHistory()
         {
@@ -146,7 +187,8 @@ namespace ClaudeVS.ToolWindow
         public ClaudeChatControl()
         {
             _modelChoice = _defaultModelTaken = Options?.DefaultModel ?? ModelChoice.Auto;
-            IsVisibleChanged += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); if (IsVisible) FollowDefaultModel(); };
+            IsVisibleChanged += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); if (IsVisible) { FollowDefaultModel(); RestoreDraft(); } };
+            _prompt.GotKeyboardFocus += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); RestoreDraft(); }; // a solution opened since
             _mode = Options?.PermissionMode ?? PermissionModeChoice.AcceptEdits;
             Content = BuildLayout();
             InitTheme();

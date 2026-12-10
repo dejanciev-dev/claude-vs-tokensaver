@@ -52,6 +52,7 @@ Tip: set the model to **Haiku** while checking, so the prompts cost cents.
 | **UI test `setup`** · **Install Token-Saving Settings and Hooks** on the solution | `.claude/settings.json` and the hook are written. Afterwards Claude can't read `bin/` or `obj/` |
 | Type a message without sending it and put the caret in its middle. Then, one at a time: answer a permission prompt (Allow), click in the conversation, use Find (Ctrl+F, then Esc), open and close a dialog (`/status`) | After each, the caret is back where you left it, not at the start of the message (as VS Code fixed in Claude Code 2.1.337) |
 | With the **US International** keyboard (Windows), type `it is` then the quote key `'` (a dead key), and press **Enter** at once | The message sent ends in `'`, and the box is left empty: the quote is neither lost nor left behind (as VS Code fixed in 2.1.337) |
+| Type a message without sending it, close Visual Studio, open it again with the same solution and show the chat. Then the same, closing only the chat window and opening a new one | The message is back in the box, with "Your unsent message from last time is back in the box." It comes back once: a second chat window on the solution opens empty (Phase 125, as VS Code fixed in 2.1.341) |
 
 ## 4. Themes (Phase 3)
 

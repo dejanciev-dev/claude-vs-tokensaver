@@ -32,6 +32,14 @@ namespace ClaudeVS.ToolWindow
             }
         }
 
+        /// <summary>The window closes (by you, or as Visual Studio closes): its unsent message is kept (Phase 125).</summary>
+        protected override void OnClose()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            (Content as ClaudeChatControl)?.SaveDraft();
+            base.OnClose();
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing) (Content as ClaudeChatControl)?.Dispose();

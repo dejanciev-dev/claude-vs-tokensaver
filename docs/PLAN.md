@@ -3836,11 +3836,18 @@ entries from the same changelog, each checked against the extension's code first
       is looked in when the label, note and group don't match, and what it returns replaces the note: the prompt
       around the match in quotes (`SessionPrompts.Snippet`, 70 characters). `Test_SessionPrompts_Search`; 338 offline
       tests pass, the Release build is clean
-- [ ] **An unsent message kept when Visual Studio closes.** VS Code 2.1.341 fixed "text in the message box being lost
+- [x] **An unsent message kept when Visual Studio closes.** VS Code 2.1.341 fixed "text in the message box being lost
       when a session reopens after a window reload", and 2.1.339 queued messages coming back unsent after one. Here the
       box's text is lost when Visual Studio closes or the chat window does. Keep it per solution (beside the prompt
       history, one draft each, a week at most) when the chat is closed, and put it back in an empty box the next time a
-      chat opens on that solution, with a line that says so. The store in Core with tests
+      chat opens on that solution, with a line that says so. The store in Core with tests.
+      `DraftStore` (Core/Chat, `drafts.json` beside `prompt-history.json`): `Save` keeps the last one per solution (a
+      blank one removes it, 100,000 characters at most, 50 solutions), `Take` gives it back once and removes it, so a
+      second chat window doesn't get it too. `ClaudeToolWindow.OnClose` saves the box's text (Visual Studio closes its
+      windows that way too; `Dispose` can't, as the threading analyzers want the UI thread); an empty box saves
+      nothing, so another window's draft stays. `RestoreDraft` runs when the chat is shown or the box gets focus, once
+      per solution, into an empty box only. Attachments aren't kept. Not run in VS yet: a row in MANUAL-CHECKS §3.
+      `Test_DraftStore`; 339 offline tests pass, the Release build is clean
 - [ ] **@ file names with spaces.** VS Code 2.1.339: the @ file list "finds names with spaces". Here typing a space
       after `@My` closes the list, so `My Notes.md` can only be found by typing part of its name without the space.
       Let the query go on past a space (up to three, within 60 characters) while some file's path still contains it;
