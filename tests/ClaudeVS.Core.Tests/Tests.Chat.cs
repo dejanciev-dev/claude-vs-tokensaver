@@ -1002,6 +1002,27 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Folder names probed with Claude Code 2.1.341: a drive root, a network share's root, a 227-character path
+        private static void Test_SessionHistory_RootsAndLongPaths()
+        {
+            Func<string, string> enc = ClaudeVS.Core.Chat.SessionHistory.EncodeProjectPath;
+            Eq("C--", enc(@"C:\"), "a drive root keeps its separator");
+            Eq("C--", enc("C:"), "a drive root written without one");
+            Eq("--localhost-C--", enc(@"\\localhost\C$\"), "a share's root keeps its separator (as VS Code 2.1.341)");
+            Eq("--localhost-C--", enc(@"\\localhost\C$"), "a share's root written without one");
+            Eq("--localhost-C--Users-Dejan-Ciev-AppData-Local-Temp-claude-s-861442377572-scratchpad",
+               enc(@"\\localhost\C$\Users\Dejan Ciev\AppData\Local\Temp\claude\s\861442377572\scratchpad\"), "a folder on a share");
+            Eq("C--work-app", enc(@"C:\work\app\"), "an ordinary folder loses its trailing separator, as before");
+
+            string deep = @"C:\Users\Dejan Ciev\AppData\Local\Temp\claude\s\861442377572\scratchpad\p341-" + new string('y', 150);
+            string name = enc(deep);
+            Eq(207, name.Length, "cut at 200, then '-' and the hash");
+            Eq("C--Users-Dejan-Ciev-AppData-Local-Temp-claude-s-861442377572-scratchpad-p341-" + new string('y', 123) + "-3h0ozr", name, "the probed name");
+            Eq(name, enc(deep + @"\"), "the trailing separator isn't hashed");
+            string exactly200 = "C:" + new string('a', 198);
+            Eq(200, enc(exactly200).Length, "200 characters stay whole, with no hash");
+        }
+
         private static void Test_SessionHistory_ListAndTitles()
         {
             Eq("C--Users-Dejan-Ciev-source-myrepos-claude-vs-tokensaver",

@@ -29,12 +29,49 @@ namespace ClaudeVS.Core.Chat
     /// </summary>
     public static class SessionHistory
     {
-        /// <summary>The CLI's folder name for a project: every character that is not a letter or digit becomes '-'.</summary>
+        /// <summary>Longest folder name the CLI writes whole; a longer one is cut and given a hash (probed with 2.1.341).</summary>
+        public const int MaxProjectFolderName = 200;
+
+        /// <summary>
+        /// The CLI's folder name for a project: every character that is not a letter or digit becomes '-'. A root keeps
+        /// its separator, as the CLI's working folder does (<c>C:\</c> is <c>C--</c>, <c>\\server\share\</c> is
+        /// <c>--server-share-</c>); a name over <see cref="MaxProjectFolderName"/> characters is cut there and ends in
+        /// <c>-</c> and the path's hash, as Claude Code names them (probed with 2.1.341).
+        /// </summary>
         public static string EncodeProjectPath(string dir)
         {
-            string full = (dir ?? "").TrimEnd('\\', '/');
+            string full = WorkingFolder(dir);
             var sb = new StringBuilder(full.Length);
             foreach (char c in full) sb.Append(c < 128 && char.IsLetterOrDigit(c) ? c : '-');
+            if (sb.Length <= MaxProjectFolderName) return sb.ToString();
+            return sb.ToString(0, MaxProjectFolderName) + "-" + PathHash(full);
+        }
+
+        /// <summary>The folder as Claude Code sees its working folder: no trailing separator, except on a root.</summary>
+        private static string WorkingFolder(string dir)
+        {
+            string trimmed = (dir ?? "").TrimEnd('\\', '/');
+            if (trimmed.Length == 2 && trimmed[1] == ':') return trimmed + "\\";                 // C:\
+            if (trimmed.Length > 2 && (trimmed.StartsWith(@"\\") || trimmed.StartsWith("//")))
+            {
+                string[] parts = trimmed.Substring(2).Split('\\', '/');
+                if (parts.Length == 2 && parts[0].Length > 0 && parts[1].Length > 0) return trimmed + "\\"; // \\server\share\
+            }
+            return trimmed;
+        }
+
+        /// <summary>
+        /// Claude Code's hash for a long folder name: the string hash with multiplier 31 over UTF-16 units, in 32 bits,
+        /// its absolute value in base 36 ("3h0ozr").
+        /// </summary>
+        private static string PathHash(string path)
+        {
+            int h = 0;
+            foreach (char c in path) h = unchecked(h * 31 + c);
+            long n = Math.Abs((long)h);
+            const string digits = "0123456789abcdefghijklmnopqrstuvwxyz";
+            var sb = new StringBuilder();
+            do { sb.Insert(0, digits[(int)(n % 36)]); n /= 36; } while (n > 0);
             return sb.ToString();
         }
 

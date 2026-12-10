@@ -3756,14 +3756,18 @@ Planned on 2026-12-10 with 2.1.341 installed (there was no 2.1.338). Read as Pha
 or reads, the `[VSCode]` entries too; mods, Code Mode, self-hosted runner, gateway, Enterprise Admin Console, terminal,
 voice, computer use, `/plugin`, cloud, Claude Tag and Remote Control entries are left out.
 
-- [ ] **Session folders for a root and for long paths.** VS Code 2.1.341 fixed "chats and session history going
+- [x] **Session folders for a root and for long paths.** VS Code 2.1.341 fixed "chats and session history going
       missing when the open folder is the top of a Windows network share". Probed with 2.1.341: the CLI keeps a
       session started in `C:\` under `projects\C--` and one in `\\localhost\C$\` under `--localhost-C--`, where
       `SessionHistory.EncodeProjectPath` trims the separator and looks in `C-` and `--localhost-C-`. And a folder
       whose name comes out longer than 200 characters is cut at 200 and given `-` and a hash
       (`…-yyyy-3h0ozr` for a 227-character path): the 31-multiplier string hash of the path, its absolute value in
       base 36. The extension looks for the whole name, so a deep solution's sessions don't list or resume. Both,
-      with tests from the probed names
+      with tests from the probed names.
+      `EncodeProjectPath` keeps the separator of a drive's or a share's root (with or without one given) and cuts a
+      name over `MaxProjectFolderName` (200) with the hash of the folder as Claude Code sees it (no trailing
+      separator); it gives the probed names. The session list, resume, rewind's session file and the history all go
+      through it. `Test_SessionHistory_RootsAndLongPaths`; 335 offline tests pass
 - [ ] **Spreadsheet cells paste as text.** VS Code 2.1.339 fixed "spreadsheet cells pasting as a picture". Here too:
       Excel puts a bitmap of the cells on the clipboard beside their text, and Ctrl+V attaches an image whenever one is
       there. When the clipboard also holds text and a spreadsheet's own formats (`Csv`, `XML Spreadsheet`, `Biff*`),
