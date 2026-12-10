@@ -1281,6 +1281,7 @@ namespace ClaudeVS.ToolWindow
             if (hint != null && hint != _lastHint) Append("  → " + hint + "\n");
             _lastHint = hint;
             CheckSignInError(text);
+            if (ClaudeErrorHints.IsOtherSignInSession(text)) OfferAccountSwitch();
         }
 
         private static void OnRawLine(object sender, RawLineEventArgs e)

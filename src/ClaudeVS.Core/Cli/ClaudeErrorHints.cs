@@ -29,6 +29,8 @@ namespace ClaudeVS.Core.Cli
             if (string.IsNullOrWhiteSpace(error)) return null;
             string e = error.ToLowerInvariant();
 
+            if (IsOtherSignInSession(error))
+                return "This conversation began on another Claude account or API key, and Claude Code 2.1.341 and newer won't continue it on your current sign-in unless asked. Click Continue on this sign-in below, sign in again with the account it began with, or start a New chat.";
             if (SignInExpiry.IsExpiredError(error))
                 return "Your Claude sign-in has expired. Click Sign in under the meter, or run `claude auth login` in a terminal, then send again.";
             if (Has(e, "external api key") || Has(e, "invalid api key") && !Has(e, "/login"))
@@ -83,6 +85,8 @@ namespace ClaudeVS.Core.Cli
                 return Step($"The model takes at most {most.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} output tokens: set CLAUDE_CODE_MAX_OUTPUT_TOKENS={most.ToString(System.Globalization.CultureInfo.InvariantCulture)} (the link above sets it), then send it again", again);
             if (Has(e, "prompt is too long", "context window", "context_length"))
                 return Step("The conversation is too long for the context window", "/compact");
+            if (IsOtherSignInSession(text))
+                return Step("This conversation began on another sign-in: Continue on this sign-in (above) or start a New chat, then send it again", again);
             // "Invalid API key · Fix external API key" (2.1.326, authentication_failed, 401): a key in the environment, not the sign-in
             if (Has(e, "external api key") || Has(e, "invalid api key") && !Has(e, "/login"))
                 return Step("Invalid API key: fix or unset ANTHROPIC_API_KEY, then send it again", again);
@@ -101,6 +105,18 @@ namespace ClaudeVS.Core.Cli
                 return Step(Has(e, "overloaded") || apiStatus == 529 ? "The API is overloaded: try again" : "The request failed on the way: try again", again);
             if (DiskFull(e)) return Step("The disk is full: free some space, then send it again", again);
             return Step("The request failed", again);
+        }
+
+        /// <summary>
+        /// Claude Code 2.1.341 refusing to resume a session that began on another account or API key ("Nothing was sent:
+        /// this session can't continue on your current sign-in …", and in <c>-p</c> "… add --allow-account-switch";
+        /// read from the binary, as it was not rolled out to the account it was tested with).
+        /// </summary>
+        public static bool IsOtherSignInSession(string error)
+        {
+            if (string.IsNullOrWhiteSpace(error)) return false;
+            string e = error.ToLowerInvariant().Replace('’', '\'');
+            return Has(e, "can't continue on your current sign-in", "this session belongs to another account", "--allow-account-switch");
         }
 
         private static readonly System.Text.RegularExpressions.Regex MaxTokensRefused = new System.Text.RegularExpressions.Regex(

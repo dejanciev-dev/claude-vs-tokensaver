@@ -1377,6 +1377,30 @@ namespace ClaudeVS.Core.Tests
             True(!ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { ForkSession = true }).Contains("--fork-session"), "fork needs a session to resume");
         }
 
+        // Claude Code 2.1.341 won't resume another sign-in's session in -p without the flag; the chat adds it when asked
+        private static void Test_OtherSignInSession_2_1_341()
+        {
+            // The texts as the 2.1.341 binary holds them (not rolled out to the account the probe ran with)
+            const string refused = "Nothing was sent: this session can't continue on your current sign-in. To continue it here, sign in again with the account or API key it began with. To keep your current sign-in, start a new session.";
+            const string print = "To continue on the current sign-in, add --allow-account-switch (same session)";
+            const string dialog = "This session belongs to another account, so nothing was sent. Send a message to choose which account to use.";
+            foreach (var t in new[] { refused, print, dialog, refused.Replace("can't", "can’t") })
+                True(ClaudeErrorHints.IsOtherSignInSession(t), t);
+            True(!ClaudeErrorHints.IsOtherSignInSession("Not logged in · Please run /login"), "an ordinary sign-in error");
+            True(!ClaudeErrorHints.IsOtherSignInSession(null), "nothing");
+
+            string hint = ClaudeErrorHints.Explain(refused);
+            True(hint.Contains("another Claude account or API key") && hint.Contains("Continue on this sign-in"), hint);
+            var step = ClaudeErrorHints.NextStep(true, "error", null, null, refused, "fix the build");
+            True(step.Hint.Contains("another sign-in"), step.Hint);
+            Eq("fix the build", step.Prompt, "send it again after continuing");
+
+            string a = ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { ResumeSessionId = "abc", AllowAccountSwitch = true });
+            True(a.Contains("--resume abc --allow-account-switch"), a);
+            True(!ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { ResumeSessionId = "abc" }).Contains("--allow-account-switch"), "not unless chosen: older versions don't know it");
+            True(!ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { AllowAccountSwitch = true }).Contains("--allow-account-switch"), "only when resuming");
+        }
+
         private static void Test_SkillsAndMcp_FromRealResponses()
         {
             var lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.317-skills-mcp.jsonl")).Where(l => l.Trim().Length > 0).ToList();

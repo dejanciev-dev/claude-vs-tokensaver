@@ -139,6 +139,12 @@ namespace ClaudeVS.Core.Cli
         /// <summary>With <see cref="ResumeSessionId"/>: continue in a new session (a copy), leaving the original as it was (<c>--fork-session</c>).</summary>
         public bool ForkSession { get; set; }
         /// <summary>
+        /// With <see cref="ResumeSessionId"/>: continue a session that began on another account or API key on the current
+        /// sign-in (<c>--allow-account-switch</c>, Claude Code 2.1.341 and newer, which otherwise refuses). Set only after
+        /// that refusal, when you choose to: older versions don't know the flag.
+        /// </summary>
+        public bool AllowAccountSwitch { get; set; }
+        /// <summary>
         /// Lets the CLI keep a copy of each file before Claude changes it, so a prompt's edits can be rewound
         /// (<c>rewind_files</c>). Set through an environment variable; there is no command-line flag.
         /// </summary>
@@ -224,6 +230,7 @@ namespace ClaudeVS.Core.Cli
             {
                 parts.Add("--resume"); parts.Add(o.ResumeSessionId.Trim());
                 if (o.ForkSession) parts.Add("--fork-session");
+                if (o.AllowAccountSwitch) parts.Add("--allow-account-switch");
             }
 
             if (!string.IsNullOrWhiteSpace(o.SessionName)) { parts.Add("--name"); parts.Add(o.SessionName.Trim().Replace('\n', ' ').Replace('\r', ' ')); }
