@@ -53,6 +53,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- **A faster sessions list:** each session's title is kept until its file changes, so opening the list again, or its
+  refresh after a rename, an archive or the costs arriving, no longer reads every session file's start and end.
 - **Accept edits says that moving files asks:** since Claude Code 2.1.340 the mode asks before every `mv`, while
   edits, new files and deletes (`rm` too) still go ahead. The mode picker and the option's help say so.
 

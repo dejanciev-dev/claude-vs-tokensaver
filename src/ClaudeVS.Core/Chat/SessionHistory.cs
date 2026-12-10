@@ -113,7 +113,7 @@ namespace ClaudeVS.Core.Chat
 
             foreach (var (f, worktree) in files.OrderByDescending(x => x.File.LastWriteTimeUtc).Take(max))
             {
-                string title = ReadTitle(f.FullName);
+                string title = CachedTitle(f);
                 if (title == null) continue; // no user prompt: nothing worth resuming
                 result.Add(new SessionInfo
                 {
@@ -132,6 +132,25 @@ namespace ClaudeVS.Core.Chat
         {
             try { return Directory.Exists(root) ? Directory.GetDirectories(root, pattern) : new string[0]; }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return new string[0]; }
+        }
+
+        // Each file's title (null: no prompt), kept until its time or size changes (Phase 128), so opening the sessions list
+        // again, or refreshing it, doesn't read up to 80 files' first 400 lines and last 256 KB each time
+        private sealed class TitleEntry { public DateTime LastWriteUtc; public long Size; public string Title; }
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TitleEntry> Titles =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, TitleEntry>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>How many titles were read from their files rather than kept (for the tests).</summary>
+        internal static int TitleReads;
+
+        /// <summary><see cref="ReadTitle"/>, read again only when the file has changed since (Phase 128, as VS Code 2.1.341 sped up its list).</summary>
+        public static string CachedTitle(FileInfo f)
+        {
+            if (Titles.TryGetValue(f.FullName, out var e) && e.LastWriteUtc == f.LastWriteTimeUtc && e.Size == f.Length) return e.Title;
+            System.Threading.Interlocked.Increment(ref TitleReads);
+            string title = ReadTitle(f.FullName);
+            Titles[f.FullName] = new TitleEntry { LastWriteUtc = f.LastWriteTimeUtc, Size = f.Length, Title = title };
+            return title;
         }
 
         /// <summary>How Claude Code names a worktree's project folder after the repository's (probed with 2.1.341).</summary>

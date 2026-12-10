@@ -3977,10 +3977,14 @@ from the 2.1.339–2.1.341 changelog, the first probed with 2.1.341.
       `FullPath` for them, which `PickFile` attaches; the solution's index isn't needed or built for them. The
       folder's own entries are listed as they are (no noise folders left out: the path was asked for).
       `Test_OutsidePaths`; 347 offline tests pass, the Release build is clean
-- [ ] **A faster sessions list.** VS Code 2.1.341 "improved the speed … of session history with many sessions". Here
+- [x] **A faster sessions list.** VS Code 2.1.341 "improved the speed … of session history with many sessions". Here
       each opening reads every listed session's title again (up to 80 files: their first 400 lines and last 256 KB),
       also on each refresh (rename, archive, the costs arriving). Keep each file's title until its time or size
-      changes, as the costs and prompts are kept. `SessionHistory` with tests
+      changes, as the costs and prompts are kept. `SessionHistory` with tests.
+      `SessionHistory.CachedTitle` keeps each file's title (a file with no prompt too, so it isn't read again either)
+      by full path, time and size; `List` uses it, `ReadTitle` stays as it was. Not timed: how much it saves depends
+      on the files' sizes, and a session written meanwhile (the open one) is read again anyway.
+      `Test_SessionHistory_TitlesKept`; 348 offline tests pass, the Release build is clean
 
 ---
 

@@ -1005,6 +1005,31 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 128: the sessions list reads a title again only when its file changed (as VS Code 2.1.341 sped up its list)
+        private static void Test_SessionHistory_TitlesKept()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "cvs-titles-" + Guid.NewGuid().ToString("N"));
+            string sln = @"C:\work\titles";
+            string folder = Path.Combine(root, ClaudeVS.Core.Chat.SessionHistory.EncodeProjectPath(sln));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string a = Path.Combine(folder, "a.jsonl"), b = Path.Combine(folder, "b.jsonl");
+                File.WriteAllText(a, "{\"type\":\"user\",\"message\":{\"content\":\"First\"}}\n");
+                File.WriteAllText(b, "{\"type\":\"assistant\",\"message\":{\"content\":[]}}\n"); // no prompt: not listed
+                int before = ClaudeVS.Core.Chat.SessionHistory.TitleReads;
+                Eq("First", ClaudeVS.Core.Chat.SessionHistory.List(root, sln).Single().Title, "listed");
+                Eq(before + 2, ClaudeVS.Core.Chat.SessionHistory.TitleReads, "both read the first time");
+                ClaudeVS.Core.Chat.SessionHistory.List(root, sln);
+                Eq(before + 2, ClaudeVS.Core.Chat.SessionHistory.TitleReads, "kept: nothing read again, a file without a prompt neither");
+
+                File.AppendAllText(a, "{\"type\":\"custom-title\",\"customTitle\":\"Renamed\"}\n");
+                Eq("Renamed", ClaudeVS.Core.Chat.SessionHistory.List(root, sln).Single().Title, "a changed file is read again");
+                Eq(before + 3, ClaudeVS.Core.Chat.SessionHistory.TitleReads, "that one only");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
         // Phase 127: a long resumed session draws its last items, but its earlier prompts can still be rewound to
         private static void Test_SessionTranscript_EarlierPrompts()
         {
