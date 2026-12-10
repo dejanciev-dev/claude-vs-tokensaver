@@ -58,6 +58,9 @@ All notable changes to this project are listed here. The format follows
 - **Sessions Claude moved into a worktree:** after Claude's EnterWorktree, Claude Code keeps the session in the
   worktree's own folder, so it was missing from the sessions list, and rewind and the cost couldn't find its file.
   They're listed now ("in worktree wt1") and found. As VS Code fixed in Claude Code 2.1.339.
+- **Links after Claude enters a worktree:** a relative path in a reply was looked for in the repository, not in the
+  worktree Claude was working in, so it opened the old file or none. The chat follows EnterWorktree and
+  ExitWorktree, and a resumed session that Claude left in a worktree. As VS Code fixed in Claude Code 2.1.339.
 - **Words typed in the permission bar:** what you typed in its "what to do instead" box was lost when you pressed
   Esc or chose Allow (an Allow takes no words). It goes to the message box now, after what is there, to send next.
   As VS Code fixed in Claude Code 2.1.339.

@@ -1255,6 +1255,8 @@ namespace ClaudeVS.ToolWindow
         private ShellFolder _shell;
         /// <summary>The main agent's Bash and PowerShell commands until their results, by tool call: a cd counts once it ran.</summary>
         private readonly Dictionary<string, string> _shellCommands = new Dictionary<string, string>(StringComparer.Ordinal);
+        // EnterWorktree and ExitWorktree calls waiting for their result, by tool use id (Phase 127)
+        private readonly Dictionary<string, string> _worktreeCalls = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>
         /// When an Edit / Write result carries the CLI's copy of the file before the change (2.1.319), it replaces
@@ -1375,6 +1377,7 @@ namespace ClaudeVS.ToolWindow
             if (_session == null) return;
             _shell = null; // the next process's shell starts in its folder
             _shellCommands.Clear();
+            _worktreeCalls.Clear();
             LogUnbilledSuggestion(_sessionDir); // no later turn of this process will bill it
             var old = _session;
             old.EventReceived -= OnEvent;

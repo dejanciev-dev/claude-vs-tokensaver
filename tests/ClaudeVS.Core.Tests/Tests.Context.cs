@@ -403,6 +403,44 @@ namespace ClaudeVS.Core.Tests
             Eq(SelectionState.Unchanged, SelectionTracker.Check(new EditorSelection { StartLine = 1, EndLine = 1, Text = "  " }, file, out _), "whitespace only");
         }
 
+        // Phase 127: Claude's folder after EnterWorktree and ExitWorktree, and a resumed session's init cwd (probed with 2.1.341)
+        private static void Test_ShellFolder_Worktrees()
+        {
+            const string repo = @"C:\repo", wt = @"C:\repo\.claude\worktrees\wt1";
+            var dirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { repo, wt, @"C:\repo\sub" };
+            ShellFolder New() => new ShellFolder(repo, d => dirs.Contains(d), @"C:\Users\me");
+
+            var s = New();
+            var entered = JObject.Parse("{\"worktreePath\":\"C:\\\\repo\\\\.claude\\\\worktrees\\\\wt1\",\"worktreeBranch\":\"worktree-wt1\",\"message\":\"Created worktree at …\"}");
+            True(s.AfterTool("EnterWorktree", entered), "moved");
+            Eq(wt, s.Current, "into the worktree: links are looked for there first");
+            Eq(repo, s.Start, "the start stays");
+            s.After("cd sub"); // inside the worktree there is no sub here: unchanged
+            Eq(wt, s.Current, "a cd into a folder that doesn't exist changes nothing");
+            var exited = JObject.Parse("{\"action\":\"keep\",\"originalCwd\":\"C:\\\\repo\",\"worktreePath\":\"C:\\\\repo\\\\.claude\\\\worktrees\\\\wt1\",\"restoredCwd\":\"C:\\\\repo\",\"originalCwdMissing\":false}");
+            True(s.AfterTool("ExitWorktree", exited), "moved back");
+            Eq(repo, s.Current, "back in the repository");
+
+            True(!New().AfterTool("EnterWorktree", JObject.Parse("{\"message\":\"Error: Cannot create a worktree\"}")), "a failed EnterWorktree names no folder");
+            True(!New().AfterTool("Bash", entered), "other tools");
+            True(!New().AfterTool("EnterWorktree", null), "no structured result");
+            True(!New().AfterTool("EnterWorktree", JObject.Parse("{\"worktreePath\":\"C:\\\\gone\"}")), "a folder that isn't there");
+
+            // init's cwd: where Claude Code's session is, each turn
+            var r = New();
+            r.SessionAt(repo);
+            Eq(repo, r.Current, "first init where it was started: nothing to do");
+            r.After("cd sub");
+            r.SessionAt(repo);
+            Eq(@"C:\repo\sub", r.Current, "the same cwd again doesn't undo a cd");
+            var resumed = New();
+            resumed.SessionAt(wt + @"\");
+            Eq(wt, resumed.Current, "a resumed session left in a worktree starts there");
+            resumed.AfterTool("ExitWorktree", exited);
+            resumed.SessionAt(repo);
+            Eq(repo, resumed.Current, "the next init after ExitWorktree agrees");
+        }
+
         private static void Test_ShellFolder()
         {
             // Phase 121: where Claude's shell is (2.1.337 keeps a cd from one Bash call to the next)

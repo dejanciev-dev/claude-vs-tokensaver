@@ -101,6 +101,8 @@ namespace ClaudeVS.ToolWindow
                         CheckCliVersion(ev.CliVersion);
                         OnCliCommands(ev);
                         OnSessionFacts(ev);
+                        // A resumed session Claude left in a worktree starts there (Phase 127): links follow it
+                        if (ev.Payload?["cwd"] is JValue initCwd && initCwd.Value is string cwd) _shell?.SessionAt(cwd);
                         string named = _sessionName;
                         if (named != null && ev.SessionId != null && SessionMeta.Get(ev.SessionId)?.Name != named)
                             SaveSessionMeta(() => SessionMeta.SetName(ev.SessionId, named)); // named before the session had an id
@@ -129,6 +131,8 @@ namespace ClaudeVS.ToolWindow
                         _view.AppendTool(ev.ToolUseId, ev.Text, ev.ToolInput?.ToString(), diff, inline, ev.ToolName, ev.ToolInput, _sessionDir, changedPath);
                         if ((ev.ToolName == "Bash" || ev.ToolName == "PowerShell") && !ev.IsSubagent && !string.IsNullOrEmpty(ev.ToolUseId) && ev.ToolInput?["command"]?.Type == JTokenType.String)
                             _shellCommands[ev.ToolUseId] = (string)ev.ToolInput["command"];
+                        if ((ev.ToolName == "EnterWorktree" || ev.ToolName == "ExitWorktree") && !ev.IsSubagent && !string.IsNullOrEmpty(ev.ToolUseId))
+                            _worktreeCalls[ev.ToolUseId] = ev.ToolName;
                         break;
                     case ClaudeEventKind.ToolResult:
                         // A cd moves the shell for this command's output and what follows (before its output is drawn)
@@ -136,6 +140,12 @@ namespace ClaudeVS.ToolWindow
                         {
                             _shellCommands.Remove(ev.ToolUseId);
                             if (ShellFolder.Ran(ev.IsError, ev.DeniedBy, ev.ResultText)) _shell?.After(shellCommand, ev.ResultText);
+                        }
+                        // EnterWorktree / ExitWorktree move Claude into a worktree and back (Phase 127, as VS Code 2.1.339)
+                        else if (!ev.IsSubagent && !ev.IsError && ev.ToolUseId != null && _worktreeCalls.TryGetValue(ev.ToolUseId, out string worktreeTool))
+                        {
+                            _worktreeCalls.Remove(ev.ToolUseId);
+                            if (_shell?.AfterTool(worktreeTool, ev.ResultData) == true) ClaudeOutputPane.WriteLine($"{worktreeTool}: Claude works in {_shell.Current}");
                         }
                         _view.CompleteTool(ev.ToolUseId, ev.ResultChars, ev.IsError, ev.ResultText, ConfirmFileChange(ev), ev.AllowedBy, ev.ResultData, ev.DeniedBy);
                         if (!ev.IsError && !ev.IsSubagent) LargeReadTip(ev); // a subagent's reads stay out of this context

@@ -3933,12 +3933,17 @@ the session file back.
       transcript, rewind, the model usage and the cost find it. `--resume` itself needs nothing: probed, it finds the
       session from the repository and starts in the worktree. `Test_SessionHistory_Worktrees`; 343 offline tests
       pass, the Release build is clean
-- [ ] **Claude's folder after EnterWorktree and ExitWorktree.** VS Code 2.1.339 fixed "file links … saying a file was
+- [x] **Claude's folder after EnterWorktree and ExitWorktree.** VS Code 2.1.339 fixed "file links … saying a file was
       moved or deleted when it's in an agent's worktree". Here `ShellFolder` follows `cd` and `Set-Location`, not the
       worktree tools, so after EnterWorktree a relative link is looked for in the repository, where the file is the
       old one or missing. Follow EnterWorktree's `worktreePath` and ExitWorktree's `restoredCwd`, and a resumed
       session's `init` `cwd` when it is a folder other than the one Claude Code was started in. Tests from the probed
-      results
+      results.
+      `ShellFolder.AfterTool` reads the folder from the main agent's EnterWorktree (`worktreePath`) and ExitWorktree
+      (`restoredCwd`) results, when it exists (a failed EnterWorktree names none). `ShellFolder.SessionAt` takes each
+      init's `cwd` and moves only when it changes, so the first one where Claude Code was started, or the same one
+      again, doesn't undo a `cd`. Links are looked for there first, then in the starting folder, as in Phase 121.
+      `Test_ShellFolder_Worktrees`; 344 offline tests pass, the Release build is clean
 - [ ] **Rewind in long sessions.** VS Code 2.1.339 fixed "Rewind listing only the latest prompts in long sessions".
       Here a resumed session draws its last 300 items, and Esc Esc's rewind list has only the prompts drawn. Keep the
       earlier prompts' ids when the transcript is cut, and list them too (oldest last), so a rewind can reach the start.
