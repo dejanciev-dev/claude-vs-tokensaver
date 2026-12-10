@@ -3798,10 +3798,14 @@ voice, computer use, `/plugin`, cloud, Claude Tag and Remote Control entries are
       a file (`mv`) asks. `Test_PermissionModes`.
       Both say "moving files (mv) and other commands still ask". In the chat the `mv` comes to the permission bar as
       any other command (`--permission-prompt-tool stdio`). `Test_PermissionModes`; 337 offline tests pass
-- [ ] **Claude's own list numbers in the export.** VS Code 2.1.339 fixed "numbered lists showing other numbers than
+- [x] **Claude's own list numbers in the export.** VS Code 2.1.339 fixed "numbered lists showing other numbers than
       Claude wrote". The chat draws each item's own number, but the web-page export and the formatted copy write
       `<ol start="n">`, so "1. 1. 1." or "1. 3. 4." comes out as 1, 2, 3. Give an item whose number isn't the one
-      before plus one its own `value`. Tests
+      before plus one its own `value`. Tests.
+      Dropped, nothing changed: the premise was wrong. `MarkdownParser.Renumber` (Phase 102) counts a list from its
+      first item, as Markdown does, before either draws it, so the chat and the export already show the same numbers
+      ("1. 1. 1." is 1, 2, 3 in both); a list after a paragraph starts at its own first number. Writing Claude's
+      literal numbers would undo Phase 102's choice, so it is left as it is
 - [ ] **Verify with 2.1.341 and raise `CliVersion.Tested`.** All live tests with 2.1.341; README, the Marketplace
       overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time
 
