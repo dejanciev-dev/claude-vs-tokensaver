@@ -3920,12 +3920,19 @@ and the session file moves to that folder's own project folder (`…-p341-wt--cl
 the repository still finds it, and `init`'s `cwd` is the worktree; ExitWorktree's result has `restoredCwd` and moves
 the session file back.
 
-- [ ] **Sessions Claude moved into a worktree.** VS Code 2.1.339 fixed "sessions missing from the session list: those
+- [x] **Sessions Claude moved into a worktree.** VS Code 2.1.339 fixed "sessions missing from the session list: those
       that Claude moved into a worktree". Here too: the list reads only the solution folder's project folder, and
       resume, rewind and the cost read the session file there, so a session in a worktree is missing and its file
       not found. List the solution's worktrees' project folders as well (`<solution>\.claude\worktrees\*`), marked
       with the worktree's name, and look a session's file up there when it isn't in the solution's. Tests with
-      folders as probed
+      folders as probed.
+      `SessionHistory.ProjectFolders`: the solution's own folder, then the project folders named after it with
+      `--claude-worktrees-<name>` (found by name, so a worktree removed since still counts; none when the solution's
+      own name is cut at 200 characters). `List` reads them all, newest first (`SessionInfo.Worktree`, shown as "in
+      worktree wt1"); `SessionFile` looks in the worktrees' folders when the file isn't in the solution's, so resume's
+      transcript, rewind, the model usage and the cost find it. `--resume` itself needs nothing: probed, it finds the
+      session from the repository and starts in the worktree. `Test_SessionHistory_Worktrees`; 343 offline tests
+      pass, the Release build is clean
 - [ ] **Claude's folder after EnterWorktree and ExitWorktree.** VS Code 2.1.339 fixed "file links … saying a file was
       moved or deleted when it's in an agent's worktree". Here `ShellFolder` follows `cd` and `Set-Location`, not the
       worktree tools, so after EnterWorktree a relative link is looked for in the repository, where the file is the

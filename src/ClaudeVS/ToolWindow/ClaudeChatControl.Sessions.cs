@@ -154,7 +154,11 @@ namespace ClaudeVS.ToolWindow
                     Group = s.Archived ? "Archived" : s.Group,
                     Glyph = elsewhere != null ? ChatTheme.IconOpenRing : null,
                     Label = s.Title,
-                    Description = elsewhere != null ? $"open in {(ourPids.Contains(elsewhere.Pid) ? "another chat window here" : elsewhere.Where)} · {elsewhere.StatusText}" : s.AutoArchived ? $"archived after {Options?.AutoArchiveDays ?? 14} days without use" : null,
+                    Description = string.Join(" · ", new[]
+                    {
+                        elsewhere != null ? $"open in {(ourPids.Contains(elsewhere.Pid) ? "another chat window here" : elsewhere.Where)} · {elsewhere.StatusText}" : s.AutoArchived ? $"archived after {Options?.AutoArchiveDays ?? 14} days without use" : null,
+                        s.Worktree != null ? $"in worktree {s.Worktree}" : null, // Claude moved it there (Phase 127)
+                    }.Where(x => x != null)) is string note && note.Length > 0 ? note : null,
                     Detail = SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes)?.Short() is string cost ? cost + " · " + SessionHistory.TimeAgo(s.LastWriteUtc, now) : SessionHistory.TimeAgo(s.LastWriteUtc, now),
                     Checked = s.Id == currentId,
                     Run = () => ResumeSession(s),

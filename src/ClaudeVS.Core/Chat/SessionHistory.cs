@@ -21,6 +21,8 @@ namespace ClaudeVS.Core.Chat
         public bool AutoArchived { get; set; }
         /// <summary>Your group for it (from <see cref="SessionMetaStore"/>); null when ungrouped.</summary>
         public string Group { get; set; }
+        /// <summary>The worktree Claude moved it into (its name), whose project folder holds it now; null when in the solution's (Phase 127).</summary>
+        public string Worktree { get; set; }
     }
 
     /// <summary>
@@ -77,22 +79,39 @@ namespace ClaudeVS.Core.Chat
 
         public static string DefaultProjectsRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "projects");
 
-        /// <summary>Where the CLI keeps a session's conversation: &lt;projectsRoot&gt;/&lt;encoded folder&gt;/&lt;id&gt;.jsonl.</summary>
-        public static string SessionFile(string projectsRoot, string solutionDir, string sessionId) =>
-            Path.Combine(projectsRoot ?? DefaultProjectsRoot, EncodeProjectPath(solutionDir), sessionId + ".jsonl");
+        /// <summary>
+        /// Where the CLI keeps a session's conversation: &lt;projectsRoot&gt;/&lt;encoded folder&gt;/&lt;id&gt;.jsonl, or the
+        /// same in one of the solution's worktrees' folders when Claude moved it into a worktree (Phase 127). The
+        /// solution's own path when the file is in neither (a new session, not written yet).
+        /// </summary>
+        public static string SessionFile(string projectsRoot, string solutionDir, string sessionId)
+        {
+            string own = Path.Combine(projectsRoot ?? DefaultProjectsRoot, EncodeProjectPath(solutionDir), sessionId + ".jsonl");
+            if (File.Exists(own) || string.IsNullOrEmpty(sessionId)) return own;
+            foreach (var (folder, worktree) in ProjectFolders(projectsRoot, solutionDir))
+            {
+                if (worktree == null) continue;
+                string there = Path.Combine(folder, sessionId + ".jsonl");
+                if (File.Exists(there)) return there;
+            }
+            return own;
+        }
 
         public static List<SessionInfo> List(string projectsRoot, string solutionDir, int max = 15)
         {
             var result = new List<SessionInfo>();
             if (string.IsNullOrEmpty(solutionDir)) return result;
-            string folder = Path.Combine(projectsRoot ?? DefaultProjectsRoot, EncodeProjectPath(solutionDir));
-            if (!Directory.Exists(folder)) return result;
 
-            IEnumerable<FileInfo> files;
-            try { files = new DirectoryInfo(folder).GetFiles("*.jsonl").OrderByDescending(f => f.LastWriteTimeUtc).Take(max).ToList(); }
-            catch (Exception) { return result; }
+            // The solution's own folder, and its worktrees' (Phase 127): a session Claude moved into a worktree is kept
+            // there until it leaves it, as VS Code lists them since 2.1.339
+            var files = new List<(FileInfo File, string Worktree)>();
+            foreach (var (folder, worktree) in ProjectFolders(projectsRoot, solutionDir))
+            {
+                try { files.AddRange(new DirectoryInfo(folder).GetFiles("*.jsonl").Select(f => (f, worktree))); }
+                catch (Exception) { } // one unreadable folder doesn't empty the list
+            }
 
-            foreach (var f in files)
+            foreach (var (f, worktree) in files.OrderByDescending(x => x.File.LastWriteTimeUtc).Take(max))
             {
                 string title = ReadTitle(f.FullName);
                 if (title == null) continue; // no user prompt: nothing worth resuming
@@ -103,9 +122,39 @@ namespace ClaudeVS.Core.Chat
                     LastWriteUtc = f.LastWriteTimeUtc,
                     SizeBytes = f.Length,
                     FilePath = f.FullName,
+                    Worktree = worktree,
                 });
             }
             return result;
+        }
+
+        private static string[] Folders(string root, string pattern)
+        {
+            try { return Directory.Exists(root) ? Directory.GetDirectories(root, pattern) : new string[0]; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return new string[0]; }
+        }
+
+        /// <summary>How Claude Code names a worktree's project folder after the repository's (probed with 2.1.341).</summary>
+        private const string WorktreeInfix = "--claude-worktrees-";
+
+        /// <summary>
+        /// The project folders that hold a solution's sessions: its own, then those of its worktrees
+        /// (<c>&lt;solution&gt;\.claude\worktrees\&lt;name&gt;</c>, whose sessions Claude Code keeps in a folder of their
+        /// own: <c>…-app--claude-worktrees-wt1</c>), each with the worktree's name (null for the solution's own). Only
+        /// folders that exist; a worktree removed since still has its folder, and <c>--resume</c> finds its sessions.
+        /// </summary>
+        public static IEnumerable<(string Folder, string Worktree)> ProjectFolders(string projectsRoot, string solutionDir)
+        {
+            if (string.IsNullOrEmpty(solutionDir)) yield break;
+            string root = projectsRoot ?? DefaultProjectsRoot;
+            string own = EncodeProjectPath(solutionDir);
+            if (Directory.Exists(Path.Combine(root, own))) yield return (Path.Combine(root, own), null);
+            if (own.Length + WorktreeInfix.Length >= MaxProjectFolderName) yield break; // a cut name: its worktrees' can't be told
+            foreach (string w in Folders(root, own + WorktreeInfix + "*").OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                string name = Path.GetFileName(w).Substring(own.Length + WorktreeInfix.Length);
+                if (name.Length > 0) yield return (w, name);
+            }
         }
 
         /// <summary>How much of the end of a session file is searched for its name and AI title.</summary>

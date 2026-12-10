@@ -1005,6 +1005,38 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 127: a session Claude moved into a worktree is kept in that worktree's project folder (probed with 2.1.341)
+        private static void Test_SessionHistory_Worktrees()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "cvs-wt-" + Guid.NewGuid().ToString("N"));
+            string sln = @"C:\work\app";
+            try
+            {
+                string own = Path.Combine(root, "C--work-app");
+                string wt = Path.Combine(root, "C--work-app--claude-worktrees-wt1");
+                string other = Path.Combine(root, "C--work-application"); // another solution whose name starts alike
+                foreach (var d in new[] { own, wt, other }) Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(own, "main.jsonl"), "{\"type\":\"user\",\"message\":{\"content\":\"In the repo\"}}\n");
+                File.WriteAllText(Path.Combine(wt, "moved.jsonl"), "{\"type\":\"user\",\"message\":{\"content\":\"Try it in a worktree\"}}\n");
+                File.WriteAllText(Path.Combine(other, "elsewhere.jsonl"), "{\"type\":\"user\",\"message\":{\"content\":\"Not this solution\"}}\n");
+                // The probed name: <repo>\.claude\worktrees\wt1 encodes as the repo's folder, "--claude-worktrees-", the name
+                Eq("C--work-app--claude-worktrees-wt1", ClaudeVS.Core.Chat.SessionHistory.EncodeProjectPath(@"C:\work\app\.claude\worktrees\wt1"), "the probed naming");
+
+                var list = ClaudeVS.Core.Chat.SessionHistory.List(root, sln);
+                Eq("main,moved", string.Join(",", list.Select(s => s.Id).OrderBy(x => x)), "the solution's and its worktree's, not another solution's");
+                Eq("wt1", list.Single(s => s.Id == "moved").Worktree, "marked with its worktree");
+                Eq(null, list.Single(s => s.Id == "main").Worktree, "the solution's own");
+
+                Eq(Path.Combine(wt, "moved.jsonl"), ClaudeVS.Core.Chat.SessionHistory.SessionFile(root, sln, "moved"), "its file found in the worktree's folder");
+                Eq(Path.Combine(own, "main.jsonl"), ClaudeVS.Core.Chat.SessionHistory.SessionFile(root, sln, "main"), "the solution's own first");
+                Eq(Path.Combine(own, "new.jsonl"), ClaudeVS.Core.Chat.SessionHistory.SessionFile(root, sln, "new"), "not written yet: the solution's path, as before");
+
+                Directory.Delete(own, true);
+                Eq("moved", string.Join(",", ClaudeVS.Core.Chat.SessionHistory.List(root, sln).Select(s => s.Id)), "listed even when the solution's own folder is gone");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
         // Phase 125: an unsent message kept when the chat closes, back in the next chat on that solution (as VS Code 2.1.341)
         private static void Test_DraftStore()
         {
