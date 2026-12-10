@@ -51,6 +51,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Words typed in the permission bar:** what you typed in its "what to do instead" box was lost when you pressed
+  Esc or chose Allow (an Allow takes no words). It goes to the message box now, after what is there, to send next.
+  As VS Code fixed in Claude Code 2.1.339.
 - **A typed /effort:** after `/effort high`, the effort chip kept the old level and the next prompt set it back.
   The chip and the session now take the level Claude Code set. `/effort` alone opens the model menu with its effort
   levels instead of asking Claude Code for its usage line, as VS Code does since Claude Code 2.1.339.

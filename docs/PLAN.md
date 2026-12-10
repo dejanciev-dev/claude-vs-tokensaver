@@ -3883,11 +3883,15 @@ from the 2.1.339–2.1.341 changelog, checked here first (the first probed with 
       EffortSetByCommand` (`auto` is the chat's Auto) and `IsBareEffortCommand`; `ClaudeSession.TookEffort` keeps it
       for the next prompt and a restart. `SendFromBox` opens the model menu for a bare `/effort` (the box cleared,
       nothing sent, not in the history). `Test_EffortSetByCommand`; 341 offline tests pass, the Release build is clean
-- [ ] **Words typed in the permission bar.** VS Code 2.1.339 fixed "permission prompts … losing words typed on them
+- [x] **Words typed in the permission bar.** VS Code 2.1.339 fixed "permission prompts … losing words typed on them
       when you chose Yes or pressed Esc". Here Esc in the bar's "Tell Claude what to do instead" box clears it, and
       Allow drops what was typed there (it only goes with a Deny). Esc moves the words to the message box, and Allow
       with words typed puts them there too, with a line that says so, so they can be sent next. Tests for the merge
-      into what is in the box
+      into what is in the box.
+      `MoveWordsToBox` (`UnsentText.Merge`, the words after the box's text): on Esc in the bar's box, on every Allow
+      (once, Always allow, and the keys), and when a new request finds words left from one dropped unanswered. A
+      Deny still sends them as before. Not run in VS yet. `Test_UnsentText`; 341 offline tests pass, the Release build
+      is clean
 - [ ] **Typing on a question's option.** 2.1.339: "type on any option to answer in your own words, and Esc moves what
       you typed to the prompt". Here a letter typed while an option of a question card has focus does nothing. It goes
       to that question's Other box (picking Other), so you answer in your own words without reaching for it; Esc in
