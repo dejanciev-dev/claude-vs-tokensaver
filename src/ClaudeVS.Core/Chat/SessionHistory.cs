@@ -178,7 +178,7 @@ namespace ClaudeVS.Core.Chat
             try { return JObject.Parse(line); } catch (JsonException) { return null; }
         }
 
-        private static string PromptText(JToken content)
+        internal static string PromptText(JToken content)
         {
             string text = content?.Type == JTokenType.String
                 ? (string)content

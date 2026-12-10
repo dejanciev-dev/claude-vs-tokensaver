@@ -31,6 +31,11 @@ namespace ClaudeVS.ToolWindow
             public bool Checked { get; set; }
             public bool Enabled { get; set; } = true;
             public Action Run { get; set; }
+            /// <summary>
+            /// More to look in when the filter doesn't match the label, description or group (a session's prompts):
+            /// what matched, shown under the label, or null when nothing did.
+            /// </summary>
+            public Func<string, string> Search { get; set; }
             /// <summary>Small icon buttons shown on the right when the row is hovered or selected (archive…).</summary>
             public List<EntryAction> Actions { get; set; }
             /// <summary>When set, a rename button turns the label into a text box; Enter passes the new text here.</summary>
@@ -169,7 +174,7 @@ namespace ClaudeVS.ToolWindow
             string f = _filter.Text.Trim();
             string lastGroup = null;
             var typed = f.Length > 0 ? _fromFilter?.Invoke(f) : null;
-            foreach (var e in (typed != null ? new[] { typed } : Enumerable.Empty<Entry>()).Concat(_entries.Where(e => Matches(e, f))))
+            foreach (var (e, found) in (typed != null ? new[] { (typed, (string)null) } : Enumerable.Empty<(Entry, string)>()).Concat(Matching(f)))
             {
                 if (!string.IsNullOrEmpty(e.Group) && e.Group != lastGroup)
                 {
@@ -180,7 +185,7 @@ namespace ClaudeVS.ToolWindow
                     _list.Items.Add(headerItem);
                     lastGroup = e.Group;
                 }
-                var item = new ListBoxItem { Content = Row(e), Tag = e, IsEnabled = e.Enabled, Padding = new Thickness(6, 4, 8, 4), Cursor = Cursors.Hand };
+                var item = new ListBoxItem { Content = Row(e, found), Tag = e, IsEnabled = e.Enabled, Padding = new Thickness(6, 4, 8, 4), Cursor = Cursors.Hand };
                 // What a screen reader says for the row (else the content's type name), and its muted line as help.
                 System.Windows.Automation.AutomationProperties.SetName(item, e.Label ?? "");
                 if (!string.IsNullOrEmpty(e.Description)) System.Windows.Automation.AutomationProperties.SetHelpText(item, e.Description);
@@ -202,6 +207,16 @@ namespace ClaudeVS.ToolWindow
             SelectFirst(e => typed != null ? e == typed : e.Checked); // Enter on a typed name creates it
         }
 
+        // The entries the filter matches, each with what its Search found when only that matched
+        private IEnumerable<(Entry, string)> Matching(string f)
+        {
+            foreach (var e in _entries)
+            {
+                if (Matches(e, f)) yield return (e, null);
+                else if (e.Search?.Invoke(f) is string found) yield return (e, found);
+            }
+        }
+
         private static bool Matches(Entry e, string f) =>
             f.Length == 0
             || (e.Label ?? "").IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0
@@ -215,8 +230,9 @@ namespace ClaudeVS.ToolWindow
             return false;
         }
 
-        private UIElement Row(Entry e)
+        private UIElement Row(Entry e, string found = null)
         {
+            string description = found ?? e.Description; // what the filter found in the entry's Search, else its own line
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -229,9 +245,9 @@ namespace ClaudeVS.ToolWindow
             var label = new TextBlock { Text = e.Label, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12.5 };
             ChatTheme.Text(label);
             text.Children.Add(label);
-            if (!string.IsNullOrEmpty(e.Description))
+            if (!string.IsNullOrEmpty(description))
             {
-                var d = new TextBlock { Text = e.Description, TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 1, 0, 0) };
+                var d = new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 1, 0, 0) };
                 ChatTheme.Muted(d);
                 text.Children.Add(d);
             }

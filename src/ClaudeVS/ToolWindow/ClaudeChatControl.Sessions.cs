@@ -158,6 +158,8 @@ namespace ClaudeVS.ToolWindow
                     Detail = SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes)?.Short() is string cost ? cost + " · " + SessionHistory.TimeAgo(s.LastWriteUtc, now) : SessionHistory.TimeAgo(s.LastWriteUtc, now),
                     Checked = s.Id == currentId,
                     Run = () => ResumeSession(s),
+                    // The filter finds a session by your prompts in it too (as VS Code 2.1.339), once they are read
+                    Search = q => SessionPrompts.Match(SessionPrompts.Cached(s), q) is string prompt ? "“" + SessionPrompts.Snippet(prompt, q) + "”" : null,
                     Rename = name =>
                     {
                         ThreadHelper.ThrowIfNotOnUIThread();
@@ -256,13 +258,14 @@ namespace ClaudeVS.ToolWindow
         private void LoadSessionCosts(List<SessionInfo> sessions)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            var missing = sessions.Where(s => SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes) == null).ToList();
+            // Their prompts too, for the filter (Phase 125): read in the same pass
+            var missing = sessions.Where(s => SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes) == null || SessionPrompts.Cached(s) == null).ToList();
             if (missing.Count == 0 || _loadingSessionCosts) return;
             _loadingSessionCosts = true;
             var prices = Options?.ToPriceTable();
             Jtf.RunAsync(async () =>
             {
-                try { await System.Threading.Tasks.Task.Run(() => { foreach (var s in missing) SessionCost.Get(s.FilePath, prices); }); }
+                try { await System.Threading.Tasks.Task.Run(() => { foreach (var s in missing) { SessionCost.Get(s.FilePath, prices); SessionPrompts.Get(s.FilePath); } }); }
                 finally
                 {
                     await Jtf.SwitchToMainThreadAsync();

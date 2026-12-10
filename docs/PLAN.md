@@ -3825,11 +3825,17 @@ Checked, nothing to change:
 Planned on 2026-12-10 on Phase 124's branch, after "continue on the same branch" with PR #104 open. Three `[VSCode]`
 entries from the same changelog, each checked against the extension's code first.
 
-- [ ] **Session search finds text in prompts.** VS Code 2.1.339: "search also finds text in messages". Here the
+- [x] **Session search finds text in prompts.** VS Code 2.1.339: "search also finds text in messages". Here the
       sessions list's filter matches only a session's title, its note and its group, so a session can't be found by
       what was asked in it unless the first prompt named it. Read each listed session's prompts (yours, not Claude's
       answers; capped per session) off the UI thread when the list opens, keep them by file and time written, and let
-      the filter match them too; a row found so says which prompt matched. The reading in Core with tests
+      the filter match them too; a row found so says which prompt matched. The reading in Core with tests.
+      `SessionPrompts` (Core/Chat): your prompts as the session list reads titles (no meta, subagent, tool-result or
+      command entries), 100,000 characters a session at most, cached as `SessionCost` is and read in the same
+      background pass when the list opens (the list refreshes, filter kept, when it's done). `ChatPopup.Entry.Search`
+      is looked in when the label, note and group don't match, and what it returns replaces the note: the prompt
+      around the match in quotes (`SessionPrompts.Snippet`, 70 characters). `Test_SessionPrompts_Search`; 338 offline
+      tests pass, the Release build is clean
 - [ ] **An unsent message kept when Visual Studio closes.** VS Code 2.1.341 fixed "text in the message box being lost
       when a session reopens after a window reload", and 2.1.339 queued messages coming back unsent after one. Here the
       box's text is lost when Visual Studio closes or the chat window does. Keep it per solution (beside the prompt
