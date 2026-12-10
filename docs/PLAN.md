@@ -3792,10 +3792,12 @@ voice, computer use, `/plugin`, cloud, Claude Tag and Remote Control entries are
       `--resume`) and **New chat**. The hint is the error's, not a `SessionNotices` one, as for the other sign-in
       errors. Not run against a real refusal. `Test_OtherSignInSession_2_1_341`; 337 offline tests pass, the Release
       build is clean
-- [ ] **Accept edits asks before `mv`.** 2.1.340: "accept edits mode … ask[s] before every `mv`". Probed with 2.1.341
+- [x] **Accept edits asks before `mv`.** 2.1.340: "accept edits mode … ask[s] before every `mv`". Probed with 2.1.341
       (Haiku, `-p --permission-mode acceptEdits`): `mv a.txt b.txt` was refused as needing approval, `rm c.txt` ran.
       The mode picker and the option's help say edits, new files and deletes don't ask, `rm` too; add that moving
-      a file (`mv`) asks. `Test_PermissionModes`
+      a file (`mv`) asks. `Test_PermissionModes`.
+      Both say "moving files (mv) and other commands still ask". In the chat the `mv` comes to the permission bar as
+      any other command (`--permission-prompt-tool stdio`). `Test_PermissionModes`; 337 offline tests pass
 - [ ] **Claude's own list numbers in the export.** VS Code 2.1.339 fixed "numbered lists showing other numbers than
       Claude wrote". The chat draws each item's own number, but the web-page export and the formatted copy write
       `<ol start="n">`, so "1. 1. 1." or "1. 3. 4." comes out as 1, 2, 3. Give an item whose number isn't the one

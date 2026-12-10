@@ -662,6 +662,8 @@ namespace ClaudeVS.Core.Tests
             // Phase 120: named as VS Code 2.1.335, Desktop and the terminal name it; 2.1.337 ran `rm` in it without asking
             Eq("Accept edits", PermissionModeChoice.AcceptEdits.Describe().Label, "label");
             True(PermissionModeChoice.AcceptEdits.Describe().Description.Contains("deletes"), "says that it deletes too");
+            // 2.1.340 asks before every mv in this mode (probed with 2.1.341: mv refused as needing approval, rm ran)
+            True(PermissionModeChoice.AcceptEdits.Describe().Description.Contains("moving files (mv)"), "says that moving asks");
             Eq(PermissionModeChoice.AcceptEdits, PermissionModeChoice.Default.Next(), "cycle 1");
             Eq(PermissionModeChoice.Default, PermissionModeChoice.Auto.Next(), "cycle wraps");
             Eq(PermissionModeChoice.Default, PermissionModeChoice.BypassPermissions.Next(), "bypass is not in the cycle");
