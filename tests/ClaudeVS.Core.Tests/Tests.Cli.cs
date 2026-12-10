@@ -1347,6 +1347,32 @@ namespace ClaudeVS.Core.Tests
             Eq(files.Count, SlashCommands.WithSkills(files, null, null).Count, "older CLIs: unchanged");
         }
 
+        // Phase 128: commands from the folders that Claude Code didn't load (probed with 2.1.341: huge.md, 70 KB of
+        // frontmatter, missing from init's slash_commands; sub/deep.md listed as sub:deep)
+        private static void Test_SlashCommands_NotLoaded()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "cvs-cmds-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string cmds = Path.Combine(root, ".claude", "commands");
+                Directory.CreateDirectory(Path.Combine(cmds, "sub"));
+                File.WriteAllText(Path.Combine(cmds, "hello.md"), "---\ndescription: Say hello\n---\nSay hello.\n");
+                File.WriteAllText(Path.Combine(cmds, "sub", "deep.md"), "---\ndescription: Deep one\n---\nDeep.\n");
+                File.WriteAllText(Path.Combine(cmds, "huge.md"), "---\ndescription: Huge\nnotes: \"" + new string('x', 70000) + "\"\n---\nHuge.\n");
+                var files = SlashCommands.Discover(root, null);
+                Eq("compact,hello,huge,sub:deep", string.Join(",", files.Select(c => c.Name).OrderBy(n => n, StringComparer.Ordinal)), "the folder has all three, named as Claude Code names them");
+
+                var probed = new[] { "bigbody", "hello", "sub:deep", "compact", "anthropic-skills:deep-research" };
+                var all = SlashCommands.WithSkills(files, new[] { "anthropic-skills:deep-research" }, probed);
+                True(!all.Any(c => c.Name == "huge"), "not loaded by Claude Code: not offered");
+                True(all.Any(c => c.Name == "hello") && all.Any(c => c.Name == "sub:deep"), "the loaded ones stay");
+                True(all.Any(c => c.Name == "compact"), "the chat's built-in stays");
+                Eq(4, SlashCommands.WithSkills(files, null, null).Count, "before Claude Code says: all of the folder's");
+                Eq(4, SlashCommands.WithSkills(files, new string[0], new string[0]).Count, "an empty list says nothing");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
         private static void Test_Parser_FullTurn()
         {
             var p = new ClaudeStreamParser();

@@ -3958,12 +3958,16 @@ the session file back.
 Planned on 2026-12-10 on the same branch, after another "continue on the same branch" with PR #104 open. Three more
 from the 2.1.339–2.1.341 changelog, the first probed with 2.1.341.
 
-- [ ] **Commands Claude Code didn't load.** 2.1.340: "skills, commands, and agents from a project or plugin [don't]
+- [x] **Commands Claude Code didn't load.** 2.1.340: "skills, commands, and agents from a project or plugin [don't]
       load if the frontmatter at the top of their file is over 64 KB". Probed with 2.1.341: of `.claude/commands`
       `hello.md`, `sub/deep.md`, `bigbody.md` (a 70 KB body) and `huge.md` (70 KB of frontmatter), `init`'s
       `slash_commands` lists `hello`, `sub:deep` and `bigbody`, not `huge`. The slash picker reads the folders itself,
       so it offers `/huge`, which Claude Code then treats as text. Once Claude Code's list is known, leave out the
-      project and user commands it doesn't list. `SlashCommands` with tests
+      project and user commands it doesn't list. `SlashCommands` with tests.
+      `SlashCommands.WithSkills` drops a project or user command missing from a non-empty `slash_commands` (the
+      chat's own `/compact` and the skills stay); before the first `init`, or with an older Claude Code that sends
+      none, the folders' list is offered as before. The folders already name a nested command as Claude Code does
+      (`sub:deep`). `Test_SlashCommands_NotLoaded`; 346 offline tests pass
 - [ ] **@ paths outside the solution.** VS Code 2.1.339: the @ file list "lists files outside the workspace for paths
       such as `@~/` and `@../`". Phase 125 left it out: here the list is the solution's index only. A query starting
       `~/`, `../` (any number) or a drive (`D:\`) lists that folder's files and folders whose names start with what
