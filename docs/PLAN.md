@@ -3901,10 +3901,15 @@ from the 2.1.339–2.1.341 changelog, checked here first (the first probed with 
       and add the text at its end. The Esc half is left out: the question stays open waiting for its answer, so words
       moved to the message box couldn't be sent until it is answered, and Esc on the card is Stop's. Not run in VS
       yet. `Test_QuestionCardKeys`; 341 offline tests pass, the Release build is clean
-- [ ] **Files dropped on the chat.** 2.1.339 fixed `/add-dir`, `/cd` and `/export` "not accepting a … dragged-in
+- [x] **Files dropped on the chat.** 2.1.339 fixed `/add-dir`, `/cd` and `/export` "not accepting a … dragged-in
       path"; here the chat takes no drop at all: a file dragged from Explorer onto the box lands as nothing (or as its
       path's text). Dropping files attaches them as the @ list does, images as images; a dropped folder is attached
-      as a reference too. The choice from the dropped paths in Core, with tests
+      as a reference too. The choice from the dropped paths in Core, with tests.
+      `DroppedFiles.Sort` (Core/Context): images (by extension, not a folder) and references, each once, in order;
+      paths not on disk are left out and named in the chat. `InitFileDrop` takes Explorer's `FileDrop` on the whole
+      control ahead of the box (dragged text still drops into the box); Attach files uses the same split. Solution
+      Explorer's drag formats (`CF_VSSTGPROJECTITEMS`) aren't read: whether its items carry a file list too is for the
+      new MANUAL-CHECKS §3 row. `Test_DroppedFiles_Sort`; 342 offline tests pass, the Release build is clean
 
 ---
 

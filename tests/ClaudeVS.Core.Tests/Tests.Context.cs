@@ -722,6 +722,28 @@ namespace ClaudeVS.Core.Tests
         }
 
         // Gaps found by running the generator on real solutions (Phase 2.4).
+        // Phase 126: files dropped on the chat (or picked in Attach files): images with the prompt, the rest as references
+        private static void Test_DroppedFiles_Sort()
+        {
+            var there = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\shots\error.PNG", @"C:\src\App.cs", @"C:\src\Data", @"C:\docs\diagram.webp" };
+            var split = DroppedFiles.Sort(new[] { @"C:\src\App.cs", @"C:\shots\error.PNG", @"C:\src\Data", @"C:\tmp\gone.cs", @"C:\src\app.cs", @"C:\docs\diagram.webp", "", null }, there.Contains);
+            Eq(@"C:\shots\error.PNG,C:\docs\diagram.webp", string.Join(",", split.Images), "images, any case, in order");
+            Eq(@"C:\src\App.cs,C:\src\Data", string.Join(",", split.References), "files and folders as references, each once");
+            Eq(@"C:\tmp\gone.cs", string.Join(",", split.Missing), "not on disk: left out, and said");
+            Eq(0, DroppedFiles.Sort(null).References.Count, "nothing dropped");
+
+            // A real folder named like an image is a folder
+            string dir = Path.Combine(Path.GetTempPath(), "cvs-drop-" + Guid.NewGuid().ToString("N"), "photos.png");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var real = DroppedFiles.Sort(new[] { dir });
+                Eq(0, real.Images.Count, "not an image");
+                Eq(1, real.References.Count, "a folder reference");
+            }
+            finally { Directory.Delete(Path.GetDirectoryName(dir), true); }
+        }
+
         // Spreadsheet cells paste as text, not as the picture Excel puts beside them (as VS Code 2.1.339)
         private static void Test_ClipboardPaste_SpreadsheetCells()
         {

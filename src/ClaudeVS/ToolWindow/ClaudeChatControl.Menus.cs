@@ -161,9 +161,7 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Attach files for Claude (images are sent with the prompt, other files as references)", InitialDirectory = VsContext.GetSolutionDirectory() ?? "" };
             if (dlg.ShowDialog() != true) return;
-            var images = dlg.FileNames.Where(f => ImageTokens.MediaTypeFor(f) != null).ToList();
-            foreach (var f in dlg.FileNames.Except(images)) AttachFile(f);
-            if (images.Count > 0) AddImages(() => images.Select(ImageAttachments.FromFile).ToList());
+            AttachDropped(dlg.FileNames);
         }
     }
 }
