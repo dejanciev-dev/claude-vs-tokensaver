@@ -54,7 +54,7 @@ Tip: set the model to **Haiku** while checking, so the prompts cost cents.
 | With the **US International** keyboard (Windows), type `it is` then the quote key `'` (a dead key), and press **Enter** at once | The message sent ends in `'`, and the box is left empty: the quote is neither lost nor left behind (as VS Code fixed in 2.1.337) |
 | Type a message without sending it, close Visual Studio, open it again with the same solution and show the chat. Then the same, closing only the chat window and opening a new one | The message is back in the box, with "Your unsent message from last time is back in the box." It comes back once: a second chat window on the solution opens empty (Phase 125, as VS Code fixed in 2.1.341) |
 | In a chat with five or more prompts, scroll to the middle, then press **Alt+Up** and **Alt+Down** a few times, in the box and in the conversation | Each press scrolls to the prompt above / below the top of what is shown; at the first or last nothing moves. With Narrator on, it says "Prompt 3 of 7: …" (Phase 129) |
-| Drag a `.cs` file, a folder and a `.png` from Windows Explorer onto the chat, then the same from Solution Explorer | From Explorer: the file and the folder are attached as references and the image shows above the box. From Solution Explorer: whether anything is attached (Phase 126 reads only Explorer's file list) |
+| Drag a `.cs` file, a folder and a `.png` from Windows Explorer onto the chat, then the same from Solution Explorer | From Explorer: the file and the folder are attached as references and the image shows above the box. From Solution Explorer: the same (Phase 129 reads its item list, CF_VSSTGPROJECTITEMS, built from its documented shape, not yet seen from VS) |
 
 ## 4. Themes (Phase 3)
 

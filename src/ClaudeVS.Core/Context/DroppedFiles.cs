@@ -40,6 +40,42 @@ namespace ClaudeVS.Core.Context
             return result;
         }
 
+        /// <summary>The formats Solution Explorer drags its items as (Phase 129): items from storage, and references.</summary>
+        public static readonly IReadOnlyList<string> VsProjectItemFormats = new[] { "CF_VSSTGPROJECTITEMS", "CF_VSREFPROJECTITEMS" };
+
+        /// <summary>
+        /// The item paths in Solution Explorer's drag data (Phase 129): a <c>DROPFILES</c> header (the offset of the
+        /// strings at 0, whether they are UTF-16 at 16), then NUL-separated <c>{project guid}|project file|item path</c>
+        /// strings. Each string's last part, when it is a full path; each once. Without a header that makes sense, the
+        /// whole of it is read as UTF-16 strings. Empty for nothing usable.
+        /// </summary>
+        public static List<string> FromVsProjectItems(byte[] data)
+        {
+            var paths = new List<string>();
+            if (data == null || data.Length < 2) return paths;
+            int offset = 0;
+            bool wide = true;
+            if (data.Length >= 20)
+            {
+                int strings = BitConverter.ToInt32(data, 0);
+                if (strings >= 20 && strings < data.Length) { offset = strings; wide = BitConverter.ToInt32(data, 16) != 0; }
+            }
+            int length = data.Length - offset;
+            if (wide) length -= length % 2;
+            string text = wide ? System.Text.Encoding.Unicode.GetString(data, offset, length) : System.Text.Encoding.UTF8.GetString(data, offset, length);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string piece in text.Split('\0'))
+            {
+                string p = piece.Substring(piece.LastIndexOf('|') + 1).Trim();
+                if (p.Length == 0) continue;
+                bool rooted;
+                try { rooted = Path.IsPathRooted(p) && (p.Length > 2 && (p[1] == ':' || p.StartsWith(@"\\", StringComparison.Ordinal))); }
+                catch (ArgumentException) { rooted = false; }
+                if (rooted && seen.Add(p)) paths.Add(p);
+            }
+            return paths;
+        }
+
         private static bool LooksLikeFolder(string p)
         {
             try { return Directory.Exists(p); } catch (Exception) { return false; }

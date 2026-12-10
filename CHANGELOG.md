@@ -14,8 +14,8 @@ All notable changes to this project are listed here. The format follows
 - **@ paths outside the solution:** `@../`, `@~/` and a drive (`@D:\`) list that folder's folders and files in the
   @ list; typing on narrows it or goes into a folder, and picking one attaches it. As VS Code's @ list does since
   Claude Code 2.1.339.
-- **Drop files on the chat:** files and folders dragged from Explorer onto the chat are attached, images with the
-  prompt and the rest as references, as Attach files does. Before, the chat took no drop.
+- **Drop files on the chat:** files and folders dragged from Explorer or Solution Explorer onto the chat are attached,
+  images with the prompt and the rest as references, as Attach files does. Before, the chat took no drop.
 - **Type on a question's option to answer in your own words:** a letter typed while an option of Claude's question
   has focus goes to that question's Other box and picks Other. As Claude Code's questions do since 2.1.339.
 - **@ file names with spaces:** the @ file list stays open past a space while a file's path still holds what you

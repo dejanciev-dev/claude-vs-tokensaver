@@ -4001,11 +4001,16 @@ named at the end of Phase 128.
       out is skipped. `StepToPrompt` scrolls with `ScrollTo`, as *Go to prompt…* does, and announces "Prompt 3 of 7: …".
       The keys are read on the whole chat (`Key.System` with Alt). Not pressed in VS yet: a MANUAL-CHECKS §3 row.
       `Test_PromptNavigation`; 349 offline tests pass, the Release build is clean
-- [ ] **Files dragged from Solution Explorer.** Phase 126 reads Explorer's file list only; Solution Explorer drags its
+- [x] **Files dragged from Solution Explorer.** Phase 126 reads Explorer's file list only; Solution Explorer drags its
       items as Visual Studio's own formats (`CF_VSSTGPROJECTITEMS`, `CF_VSREFPROJECTITEMS`: a `DROPFILES` header,
       then `{project guid}|project file|item path` strings). Read the item paths from them when there is no file
       list, and attach them as a drop from Explorer is. The parsing in Core, with tests from bytes built that way;
-      MANUAL-CHECKS' Phase 126 row checks it in VS
+      MANUAL-CHECKS' Phase 126 row checks it in VS.
+      `DroppedFiles.FromVsProjectItems`: the header's string offset and width when they make sense (else the whole of
+      it as UTF-16), each string's last `|` part when it is a full path (a drive or a share), each once. The drop takes
+      Explorer's `FileDrop` first, then either VS format; what it finds goes through `DroppedFiles.Sort` as before. The
+      shape is the documented one, not captured from Visual Studio: the MANUAL-CHECKS row now says so.
+      `Test_DroppedFiles_FromVsProjectItems`; 350 offline tests pass, the Release build is clean
 
 ---
 

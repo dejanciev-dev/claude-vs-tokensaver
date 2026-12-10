@@ -49,23 +49,44 @@ namespace ClaudeVS.ToolWindow
             AllowDrop = true;
             PreviewDragOver += (s, e) =>
             {
-                if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return; // text: the box's own drop
+                if (!HasFiles(e.Data)) return; // text: the box's own drop
                 e.Effects = DragDropEffects.Copy;
                 e.Handled = true;
             };
             PreviewDragEnter += (s, e) =>
             {
-                if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+                if (!HasFiles(e.Data)) return;
                 e.Effects = DragDropEffects.Copy;
                 e.Handled = true;
             };
             PreviewDrop += (s, e) =>
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
-                if (!(e.Data.GetData(DataFormats.FileDrop) is string[] paths)) return;
+                var paths = DroppedPaths(e.Data);
+                if (paths == null) return;
                 e.Handled = true;
                 AttachDropped(paths);
             };
+        }
+
+        // Explorer's file list, or Solution Explorer's items (Phase 129)
+        private static bool HasFiles(IDataObject data) =>
+            data.GetDataPresent(DataFormats.FileDrop) || DroppedFiles.VsProjectItemFormats.Any(f => data.GetDataPresent(f));
+
+        /// <summary>The dropped paths: Explorer's file list first, else Solution Explorer's items; null for neither.</summary>
+        private static IReadOnlyList<string> DroppedPaths(IDataObject data)
+        {
+            if (data.GetData(DataFormats.FileDrop) is string[] files) return files;
+            foreach (string format in DroppedFiles.VsProjectItemFormats)
+            {
+                object raw;
+                try { raw = data.GetDataPresent(format) ? data.GetData(format) : null; }
+                catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException || ex is OutOfMemoryException) { raw = null; }
+                byte[] bytes = raw is System.IO.MemoryStream ms ? ms.ToArray() : raw as byte[];
+                var items = DroppedFiles.FromVsProjectItems(bytes);
+                if (items.Count > 0) return items;
+            }
+            return null;
         }
 
         /// <summary>Images with the prompt, everything else (folders too) as references; for a drop and for Attach files.</summary>
