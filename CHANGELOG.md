@@ -55,6 +55,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Commands Claude Code didn't load:** the slash list read `.claude/commands` itself, so it offered a command that
+  Claude Code skipped (since 2.1.340, one whose frontmatter is over 64 KB), which then went to Claude as text. Once
+  Claude Code says which it loaded, the others are left out.
 - **Rewind in long sessions:** a resumed session draws its last 300 items, and Rewind's list (Esc Esc) had only the
   prompts drawn. The earlier prompts are listed too now, so a rewind can go back to the start. As VS Code fixed in
   Claude Code 2.1.339.

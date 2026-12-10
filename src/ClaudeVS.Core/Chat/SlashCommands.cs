@@ -53,6 +53,10 @@ namespace ClaudeVS.Core.Chat
         {
             var list = new List<SlashCommand>(commands ?? Enumerable.Empty<SlashCommand>());
             var runnable = new HashSet<string>(slashCommands ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            // A project or user command Claude Code didn't load (Phase 128; 2.1.340 skips one whose frontmatter is over
+            // 64 KB, probed with 2.1.341) would go to Claude as text: left out once Claude Code's list is known
+            if (runnable.Count > 0)
+                list.RemoveAll(c => (c.Source == "project" || c.Source == "user") && !runnable.Contains(c.Name));
             var have = new HashSet<string>(list.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
             foreach (var s in skills ?? Enumerable.Empty<string>())
             {
