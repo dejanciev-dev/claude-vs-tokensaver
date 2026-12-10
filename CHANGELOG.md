@@ -12,7 +12,7 @@ All notable changes to this project are listed here. The format follows
   another account or API key ("this session can't continue on your current sign-in"). The chat says what happened and
   offers **Continue on this sign-in** (Claude Code restarts in the same conversation with `--allow-account-switch`) or
   **New chat**; Tab puts the prompt back to send it again.
-- **Verified with Claude Code 2.1.337:** all 24 live tests pass. Still needs 2.1.318 or newer.
+- **Verified with Claude Code 2.1.341:** all 24 live tests pass. Still needs 2.1.318 or newer.
 - **A file named, then its line in words:** "`src\Login.cs` at line 12" (or ", line 12", "(line 12)") links to line
   12, as `src\Login.cs:12` does. Haiku sometimes writes it so with Claude Code 2.1.334.
 

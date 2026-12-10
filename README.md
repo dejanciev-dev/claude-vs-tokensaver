@@ -35,7 +35,7 @@ Preview (0.15).
 | Layer | State |
 |---|---|
 | Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 323 automated tests, many replaying real CLI output (2.1.316–2.1.332) |
-| Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.337 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
+| Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.341 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
 | Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it into a hive of its own and works the chat through UI Automation with Haiku: the window, its commands and Options; a conversation (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop); Ask Claude About Selection, the attach commands and Add to Chat; the token-saving setup and /compact; every theme, with the text's contrast measured; Markdown as drawn, Insert into the editor, file links, tool rows, find and export. ⚠️ Keystrokes, the spend warnings, the savings report, tips and what needs a special setup (a proxy, a full disk, VS 2022) are still checked by hand: [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) marks which rows the test does |
 
 ## Why this exists
@@ -234,7 +234,7 @@ claude --print --input-format stream-json --output-format stream-json --verbose
 
 Requirements:
 - Visual Studio 2022 (17.x) or 2026 (18.x), x64 or ARM64
-- [Claude Code](https://claude.com/product/claude-code) **2.1.318 or newer** (tested with 2.1.337), installed and
+- [Claude Code](https://claude.com/product/claude-code) **2.1.318 or newer** (tested with 2.1.341), installed and
   logged in, so that `claude` works in a terminal. `claude --version` shows yours; `claude update` updates it.
   Older versions lack control requests the extension uses (Stop for one agent, settings changes, rewind
   checkpoints in headless mode) and resume fixes. On Windows, recent versions also fix tool calls refused on some

@@ -3806,8 +3806,10 @@ voice, computer use, `/plugin`, cloud, Claude Tag and Remote Control entries are
       first item, as Markdown does, before either draws it, so the chat and the export already show the same numbers
       ("1. 1. 1." is 1, 2, 3 in both); a list after a paragraph starts at its own first number. Writing Claude's
       literal numbers would undo Phase 102's choice, so it is left as it is
-- [ ] **Verify with 2.1.341 and raise `CliVersion.Tested`.** All live tests with 2.1.341; README, the Marketplace
-      overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time
+- [x] **Verify with 2.1.341 and raise `CliVersion.Tested`.** All live tests with 2.1.341; README, the Marketplace
+      overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time.
+      `--live-all`: 24 of 24 on the first run, `links` included ($0.23, 7.3 min). `CliVersion.Tested` is 2.1.341
+      (`Required` stays 2.1.318); README, the overview (2.1.318–2.1.341), CONTRIBUTING and the changelog say so
 
 Checked, nothing to change:
 - The Up key keeping the draft (VS Code 2.1.339): Ctrl+Up here keeps it, and searches with it (Phase 113)
