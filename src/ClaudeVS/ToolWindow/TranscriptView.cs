@@ -605,6 +605,18 @@ namespace ClaudeVS.ToolWindow
             return head;
         }
 
+        /// <summary>
+        /// Where <paramref name="block"/>'s top is relative to the top of what is shown (negative: above it), for
+        /// stepping between prompts (Phase 129); NaN when it isn't in the document or has no layout yet.
+        /// </summary>
+        public double TopOf(Block block)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (block == null || !_doc.Blocks.Contains(block)) return double.NaN;
+            var rect = block.ContentStart.GetCharacterRect(LogicalDirection.Forward);
+            return rect.IsEmpty ? double.NaN : rect.Top;
+        }
+
         /// <summary>Scrolls so <paramref name="block"/> is at the top of the transcript, if it is still shown.</summary>
         public bool ScrollTo(Block block)
         {

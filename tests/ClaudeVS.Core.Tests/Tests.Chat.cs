@@ -1005,6 +1005,23 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 129: Alt+Up / Alt+Down step between prompts from where the conversation is scrolled to (as VS Code 2.1.339)
+        private static void Test_PromptNavigation()
+        {
+            // Tops relative to the view: two above it, one just scrolled to (8 px down), two below
+            var tops = new[] { -900.0, -300.0, 8.0, 400.0, 1200.0 };
+            Eq(1, PromptNavigation.Target(tops, previous: true), "Alt+Up: the one above the top, not the one at it");
+            Eq(3, PromptNavigation.Target(tops, previous: false), "Alt+Down: the one below, not the one at it");
+            Eq(null, PromptNavigation.Target(new[] { 8.0, 500.0 }, previous: true), "at the first: none earlier");
+            Eq(null, PromptNavigation.Target(new[] { -500.0, 10.0 }, previous: false), "at the last: none later");
+            Eq(0, PromptNavigation.Target(new[] { 50.0, 400.0 }, previous: false), "the top of the chat: the first prompt below");
+            Eq(0, PromptNavigation.Target(new[] { -100.0, double.NaN, 8.0 }, previous: true), "Alt+Up skips one not laid out");
+            Eq(1, PromptNavigation.Target(new[] { double.NaN, 300.0 }, previous: false), "Alt+Down too");
+            Eq(null, PromptNavigation.Target(new double[0], previous: false), "no prompts");
+            Eq(null, PromptNavigation.Target(null, previous: true), "nothing");
+            Eq("Prompt 3 of 7: Fix the build", PromptNavigation.Spoken(2, 7, "Fix the build"), "what a screen reader says");
+        }
+
         // Phase 128: the sessions list reads a title again only when its file changed (as VS Code 2.1.341 sped up its list)
         private static void Test_SessionHistory_TitlesKept()
         {

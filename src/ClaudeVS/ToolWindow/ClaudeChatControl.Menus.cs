@@ -126,6 +126,8 @@ namespace ClaudeVS.ToolWindow
                 new ChatPopup.Entry { Group = "Context", Label = "Copy session summary", Description = "Turns, cost, tokens, cache and context as text", Run = CopySessionSummary },
                 new ChatPopup.Entry { Group = "Context", Label = "Find in chat…", Detail = "Ctrl+Alt+K, Ctrl+F", Description = "Find text in this conversation", Run = ShowFind },
                 new ChatPopup.Entry { Group = "Context", Label = "Go to prompt…", Description = "Scroll to one of your prompts in this chat", Run = ShowGoToPrompt },
+                new ChatPopup.Entry { Group = "Context", Label = "Previous prompt", Detail = "Alt+Up", Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); StepToPrompt(previous: true); } },
+                new ChatPopup.Entry { Group = "Context", Label = "Next prompt", Detail = "Alt+Down", Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); StepToPrompt(previous: false); } },
                 new ChatPopup.Entry { Group = "Context", Label = "Focus last message", Detail = "Ctrl+Alt+K, M", Description = "Move the keyboard to Claude's last answer (for screen readers)", Run = FocusLastMessage },
                 new ChatPopup.Entry { Group = "Context", Label = "Export conversation…", Description = "Save the conversation as Markdown or a web page; right-click a prompt to start there", Run = ExportConversation },
                 new ChatPopup.Entry { Group = "Context", Label = "Bookmarks", Description = "Answers you starred", Run = ToggleBookmarksPanel },

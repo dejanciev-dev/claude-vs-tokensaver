@@ -36,6 +36,15 @@ namespace ClaudeVS.ToolWindow
             AutomationProperties.SetAutomationId(_meterArea, "ClaudeChat.Meter");
             AutomationProperties.SetAutomationId(_permAllow, "ClaudeChat.Allow");
             AutomationProperties.SetAutomationId(_permDeny, "ClaudeChat.Deny");
+            // Alt+Up / Alt+Down anywhere in the chat: the previous / next prompt (Phase 129). With Alt, WPF reports the
+            // arrow as a system key
+            PreviewKeyDown += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (Keyboard.Modifiers != ModifierKeys.Alt || e.Key != Key.System || (e.SystemKey != Key.Up && e.SystemKey != Key.Down)) return;
+                e.Handled = true;
+                StepToPrompt(previous: e.SystemKey == Key.Up);
+            };
             // Esc in the conversation goes back to the prompt box.
             _view.Box.PreviewKeyDown += (s, e) =>
             {
