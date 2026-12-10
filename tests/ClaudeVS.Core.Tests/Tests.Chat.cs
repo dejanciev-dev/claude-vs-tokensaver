@@ -1137,6 +1137,39 @@ namespace ClaudeVS.Core.Tests
             Eq("src/a", AtMention.Find("x @src/a", 8).Query, "slashes allowed");
         }
 
+        // Phase 125: an @ query goes on past a space while a file's path contains it (as VS Code 2.1.339)
+        private static void Test_AtMention_NamesWithSpaces()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "cvs-idx-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                foreach (var f in new[] { "docs/My Notes.md", "src/Fix the bug.cs", "src/App.cs" })
+                {
+                    string full = Path.Combine(root, f.Replace('/', Path.DirectorySeparatorChar));
+                    Directory.CreateDirectory(Path.GetDirectoryName(full));
+                    File.WriteAllText(full, "");
+                }
+                var idx = FileIndex.Build(root);
+                Func<string, bool> any = idx.AnyContains;
+                True(idx.AnyContains("my no") && idx.AnyContains(@"docs\My") && !idx.AnyContains("my  no"), "contains, case and slash ignored");
+
+                string t = "read @My No";
+                var m = AtMention.Find(t, t.Length, any);
+                Eq("My No", m.Query, "past the space"); Eq(5, m.Start, "from its @"); Eq(6, m.Length, "length: the @ and the query");
+                Eq("My Notes.md", Path.GetFileName(idx.Search(m.Query).First()), "and the list finds it");
+                Eq("My ", AtMention.Find("@My ", 4, any).Query, "a space just typed keeps it open");
+                Eq("Fix the bug", AtMention.Find("@Fix the bug", 12, any).Query, "two spaces");
+                Eq(null, AtMention.Find("@Fix the bug now please", 23, any), "no path contains it: closed, as before");
+                Eq(null, AtMention.Find("@App and then some", 18, any), "a sentence after a name doesn't keep it open");
+                Eq(null, AtMention.Find("@My No", 6), "without the index, as before");
+                Eq("App", AtMention.Find("x @App", 6, any).Query, "no space: the plain mention");
+                Eq(null, AtMention.Find("mail me@My No", 13, any), "an e-mail's @ still ignored");
+                Eq(null, AtMention.Find("@My\nNo", 6, any), "not across lines");
+                Eq(null, AtMention.Find("@ My", 4, any), "not starting with a space");
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
         private static void Test_FileIndex_SkipsNoiseAndRanks()
         {
             string root = Path.Combine(Path.GetTempPath(), "cvs-idx-" + Guid.NewGuid().ToString("N"));

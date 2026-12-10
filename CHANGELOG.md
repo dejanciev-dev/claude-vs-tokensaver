@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **@ file names with spaces:** the @ file list stays open past a space while a file's path still holds what you
+  typed, so `@My No` finds `My Notes.md`; typing on into a sentence closes it as before. As VS Code's @ list finds
+  names with spaces since Claude Code 2.1.339.
 - **An unsent message kept:** text typed in the chat but not sent is kept when the chat window or Visual Studio
   closes, and comes back in the box the next time a chat opens on that solution (within a week). VS Code keeps it
   over a window reload since Claude Code 2.1.341.

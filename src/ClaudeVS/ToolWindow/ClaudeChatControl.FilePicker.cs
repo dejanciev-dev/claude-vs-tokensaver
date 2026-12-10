@@ -39,7 +39,9 @@ namespace ClaudeVS.ToolWindow
         private void UpdateFilePicker()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            _mention = AtMention.Find(_prompt.Text, _prompt.CaretIndex);
+            // Past a space while a file's path still contains what is typed (Phase 125: "@My No" for My Notes.md)
+            var index = _fileIndex;
+            _mention = AtMention.Find(_prompt.Text, _prompt.CaretIndex, index == null ? null : (Func<string, bool>)index.AnyContains);
             if (_mention == null) { _filePopup.IsOpen = false; return; } // common case: no DTE call per keystroke
             string dir = VsContext.GetSolutionDirectory() == null ? null : WorkFolder; // the folder Claude Code runs in
             if (dir == null) { _filePopup.IsOpen = false; return; }

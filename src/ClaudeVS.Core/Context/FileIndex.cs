@@ -28,6 +28,34 @@ namespace ClaudeVS.Core.Context
             if (i > 0 && !char.IsWhiteSpace(text[i - 1])) return null;
             return new AtMention { Start = i, Length = caret - i, Query = text.Substring(i + 1, caret - i - 1) };
         }
+
+        /// <summary>Most spaces a query may hold (Phase 125), and how far back its '@' may be.</summary>
+        public const int MaxSpaces = 3, MaxSpacedLength = 60;
+
+        /// <summary>
+        /// <see cref="Find(string, int)"/>, and past it a query with spaces in it, while some file's path still contains it
+        /// (<paramref name="anyPathContains"/>, as <see cref="FileIndex.AnyContains"/>): "@My No" for <c>My Notes.md</c>,
+        /// as VS Code's @ list finds names with spaces since Claude Code 2.1.339. At most <see cref="MaxSpaces"/> spaces
+        /// within <see cref="MaxSpacedLength"/> characters, on one line, not starting with a space.
+        /// </summary>
+        public static AtMention Find(string text, int caret, Func<string, bool> anyPathContains)
+        {
+            var plain = Find(text, caret);
+            if (plain != null || anyPathContains == null || string.IsNullOrEmpty(text) || caret <= 0 || caret > text.Length) return plain;
+            int spaces = 0;
+            for (int i = caret - 1; i >= 0 && caret - i <= MaxSpacedLength; i--)
+            {
+                char c = text[i];
+                if (c == '\r' || c == '\n') return null;
+                if (c == ' ' || c == '\t') { if (++spaces > MaxSpaces) return null; continue; }
+                if (c != '@' || spaces == 0) continue;
+                if (i > 0 && !char.IsWhiteSpace(text[i - 1])) continue; // an e-mail address's '@'
+                string query = text.Substring(i + 1, caret - i - 1);
+                if (query.Length == 0 || char.IsWhiteSpace(query[0])) return null;
+                return anyPathContains(query) ? new AtMention { Start = i, Length = caret - i, Query = query } : null;
+            }
+            return null;
+        }
     }
 
     /// <summary>A file in the "@" picker: its relative path (what gets inserted) and size.</summary>
@@ -114,6 +142,18 @@ namespace ClaudeVS.Core.Context
                 .Take(max)
                 .Select(x => x.File)
                 .ToList();
+        }
+
+        /// <summary>
+        /// True when some file's relative path contains <paramref name="query"/> as it is written (case ignored, either
+        /// slash): what lets an @ query go on past a space (Phase 125). Stricter than <see cref="Search"/>, whose letters
+        /// in order would let any sentence go on.
+        /// </summary>
+        public bool AnyContains(string query)
+        {
+            if (string.IsNullOrEmpty(query)) return false;
+            string q = query.Replace('\\', '/');
+            return _files.Any(f => f.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         public string FullPath(string relative) => Path.Combine(Root, relative.Replace('/', Path.DirectorySeparatorChar));
