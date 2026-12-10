@@ -1196,6 +1196,40 @@ namespace ClaudeVS.Core.Tests
             Eq("src/a", AtMention.Find("x @src/a", 8).Query, "slashes allowed");
         }
 
+        // Phase 128: @~/, @../ and @D:\ list a folder outside the solution (as VS Code 2.1.339)
+        private static void Test_OutsidePaths()
+        {
+            True(OutsidePaths.IsOutside("~/") && OutsidePaths.IsOutside(@"~\notes") && OutsidePaths.IsOutside("../x") && OutsidePaths.IsOutside(@"..\..\x")
+                 && OutsidePaths.IsOutside(@"D:\") && OutsidePaths.IsOutside("c:/temp"), "outside");
+            True(!OutsidePaths.IsOutside("src/a") && !OutsidePaths.IsOutside("..") && !OutsidePaths.IsOutside("~") && !OutsidePaths.IsOutside("./a")
+                 && !OutsidePaths.IsOutside("") && !OutsidePaths.IsOutside(null), "the solution's own list");
+
+            string root = Path.Combine(Path.GetTempPath(), "cvs-out-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string sln = Path.Combine(root, "sln"), other = Path.Combine(root, "other"), home = Path.Combine(root, "home");
+                foreach (var d in new[] { sln, Path.Combine(other, "Assets"), Path.Combine(other, "bin"), Path.Combine(home, "notes") }) Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(other, "a.cs"), "class A {}");
+                File.WriteAllText(Path.Combine(other, "Zed.md"), "");
+                File.WriteAllText(Path.Combine(home, "notes", "todo.md"), "- x");
+
+                var all = OutsidePaths.List("../other/", sln, home);
+                Eq("../other/Assets/,../other/bin/,../other/a.cs,../other/Zed.md", string.Join(",", all.Select(h => h.Path)), "folders first, then files, A–Z");
+                Eq(Path.Combine(other, "a.cs"), all.Single(h => h.Path.EndsWith("a.cs")).FullPath, "with its full path");
+                True(all.Single(h => h.Path.EndsWith("Assets/")).IsFolder, "a folder");
+                Eq(10L, all.Single(h => h.Path.EndsWith("a.cs")).Bytes, "a file's size");
+                Eq("../other/Assets/,../other/a.cs", string.Join(",", OutsidePaths.List("../other/a", sln, home).Select(h => h.Path)), "names starting with it, any case");
+                Eq(@"..\other\Zed.md", OutsidePaths.List(@"..\other\z", sln, home).Single().Path, "backslashes as typed");
+                Eq("~/notes/todo.md", OutsidePaths.List("~/notes/t", sln, home).Single().Path, "from home");
+                string drive = other + Path.DirectorySeparatorChar;
+                Eq(Path.Combine(other, "Zed.md"), OutsidePaths.List(drive + "Ze", sln, home).Single().FullPath, "a full path from its drive");
+                Eq(2, OutsidePaths.List("../other/", sln, home, max: 2).Count, "at most max");
+                Eq(0, OutsidePaths.List("../nowhere/", sln, home).Count, "no such folder");
+                Eq(0, OutsidePaths.List("~/notes/", sln, null).Count, "no home known");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
         // Phase 125: an @ query goes on past a space while a file's path contains it (as VS Code 2.1.339)
         private static void Test_AtMention_NamesWithSpaces()
         {

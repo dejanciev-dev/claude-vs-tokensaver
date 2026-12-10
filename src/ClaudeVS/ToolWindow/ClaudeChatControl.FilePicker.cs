@@ -46,6 +46,14 @@ namespace ClaudeVS.ToolWindow
             string dir = VsContext.GetSolutionDirectory() == null ? null : WorkFolder; // the folder Claude Code runs in
             if (dir == null) { _filePopup.IsOpen = false; return; }
 
+            // @~/, @../, @D:\ list that folder, outside the solution's index (Phase 128, as VS Code 2.1.339)
+            if (OutsidePaths.IsOutside(_mention.Query))
+            {
+                var outside = OutsidePaths.List(_mention.Query, dir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+                ShowFileHits(outside, "Nothing there");
+                return;
+            }
+
             if (_fileIndex == null || !string.Equals(_fileIndexDir, dir, StringComparison.OrdinalIgnoreCase))
             {
                 StartFileIndex(dir);
@@ -55,9 +63,14 @@ namespace ClaudeVS.ToolWindow
                 return;
             }
 
-            var hits = _fileIndex.SearchWithSizes(_mention.Query, 10); // with "~3.2k tok": what reading it would cost
+            ShowFileHits(_fileIndex.SearchWithSizes(_mention.Query, 10), "No matching file"); // with "~3.2k tok": what reading it would cost
+        }
+
+        private void ShowFileHits(System.Collections.Generic.List<FileHit> hits, string none)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             _fileList.IsEnabled = hits.Count > 0;
-            _fileList.ItemsSource = hits.Count > 0 ? (System.Collections.IEnumerable)hits : new[] { "No matching file" };
+            _fileList.ItemsSource = hits.Count > 0 ? (System.Collections.IEnumerable)hits : new[] { none };
             _fileList.SelectedIndex = hits.Count > 0 ? 0 : -1;
             _filePopup.Width = Math.Max(260, _prompt.ActualWidth);
             _filePopup.IsOpen = true;
@@ -110,13 +123,14 @@ namespace ClaudeVS.ToolWindow
         private void PickFile()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (!(_fileList.SelectedItem is FileHit hit) || _mention == null || _fileIndex == null || !_fileList.IsEnabled) return;
-            string rel = hit.Path;
+            if (!(_fileList.SelectedItem is FileHit hit) || _mention == null || !_fileList.IsEnabled) return;
+            if (hit.FullPath == null && _fileIndex == null) return;
+            string full = hit.FullPath ?? _fileIndex.FullPath(hit.Path); // outside the solution: its own (Phase 128)
             var m = _mention;
             _filePopup.IsOpen = false;
             _prompt.Text = _prompt.Text.Remove(m.Start, m.Length);
             _prompt.CaretIndex = m.Start;
-            AttachFile(_fileIndex.FullPath(rel));
+            AttachFile(full);
         }
     }
 }
