@@ -85,6 +85,42 @@ namespace ClaudeVS.Core.Context
             }
         }
 
+        // The folder Claude Code's session is in, as its init line or a worktree tool last said (Phase 127)
+        private string _sessionFolder;
+
+        /// <summary>
+        /// After a worktree tool ran (Phase 127; probed with 2.1.341): EnterWorktree's result names the worktree
+        /// (<c>worktreePath</c>), where Claude's shell is afterwards; ExitWorktree's the folder it is back in
+        /// (<c>restoredCwd</c>). True when the shell moved; other tools and results without the folder change nothing.
+        /// </summary>
+        public bool AfterTool(string toolName, Newtonsoft.Json.Linq.JObject result)
+        {
+            string key = toolName == "EnterWorktree" ? "worktreePath" : toolName == "ExitWorktree" ? "restoredCwd" : null;
+            if (key == null || !(result?[key] is Newtonsoft.Json.Linq.JValue v) || !(v.Value is string dir) || dir.Length == 0) return false;
+            dir = dir.TrimEnd('\\', '/');
+            if (!_dirExists(dir)) return false;
+            _sessionFolder = dir;
+            string before = Current;
+            Move(dir);
+            return !string.Equals(before, Current, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// The folder a turn's init line says Claude Code is in (<c>cwd</c>): a resumed session that Claude left in a
+        /// worktree starts there (probed with 2.1.341), not where the chat started Claude Code. The shell follows it only
+        /// when it changes, so a <c>cd</c> since the last init still counts.
+        /// </summary>
+        public void SessionAt(string cwd)
+        {
+            if (string.IsNullOrEmpty(cwd)) return;
+            string dir = cwd.TrimEnd('\\', '/');
+            if (string.Equals(dir, _sessionFolder, StringComparison.OrdinalIgnoreCase)) return;
+            bool first = _sessionFolder == null;
+            _sessionFolder = dir;
+            if (first && string.Equals(dir, (Start ?? "").TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)) return; // where it was started
+            if (_dirExists(dir)) Move(dir);
+        }
+
         private void Move(string dir)
         {
             if (string.Equals(dir, Current, StringComparison.OrdinalIgnoreCase)) return;
