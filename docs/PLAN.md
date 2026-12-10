@@ -3968,10 +3968,15 @@ from the 2.1.339–2.1.341 changelog, the first probed with 2.1.341.
       chat's own `/compact` and the skills stay); before the first `init`, or with an older Claude Code that sends
       none, the folders' list is offered as before. The folders already name a nested command as Claude Code does
       (`sub:deep`). `Test_SlashCommands_NotLoaded`; 346 offline tests pass
-- [ ] **@ paths outside the solution.** VS Code 2.1.339: the @ file list "lists files outside the workspace for paths
+- [x] **@ paths outside the solution.** VS Code 2.1.339: the @ file list "lists files outside the workspace for paths
       such as `@~/` and `@../`". Phase 125 left it out: here the list is the solution's index only. A query starting
       `~/`, `../` (any number) or a drive (`D:\`) lists that folder's files and folders whose names start with what
-      follows the last slash; picking a file attaches it, a folder too, and typing on goes into it. In Core with tests
+      follows the last slash; picking a file attaches it, a folder too, and typing on goes into it. In Core with tests.
+      `OutsidePaths` (beside `FileIndex`): `IsOutside` and `List` (folders first with a trailing slash, then files with
+      their size, A–Z, 10 at most; `../` from the chat's working folder, `~/` from the user folder). `FileHit` has a
+      `FullPath` for them, which `PickFile` attaches; the solution's index isn't needed or built for them. The
+      folder's own entries are listed as they are (no noise folders left out: the path was asked for).
+      `Test_OutsidePaths`; 347 offline tests pass, the Release build is clean
 - [ ] **A faster sessions list.** VS Code 2.1.341 "improved the speed … of session history with many sessions". Here
       each opening reads every listed session's title again (up to 80 files: their first 400 lines and last 256 KB),
       also on each refresh (rename, archive, the costs arriving). Keep each file's title until its time or size

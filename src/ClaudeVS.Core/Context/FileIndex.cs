@@ -64,12 +64,72 @@ namespace ClaudeVS.Core.Context
         public string Path { get; set; }
         /// <summary>Size in bytes; null when it could not be read.</summary>
         public long? Bytes { get; set; }
+        /// <summary>The full path, for a file or folder outside the solution (Phase 128); null for one of the index.</summary>
+        public string FullPath { get; set; }
+        /// <summary>A folder, listed outside the solution (Phase 128).</summary>
+        public bool IsFolder { get; set; }
 
         /// <summary>"~3.2k tok" (about 4 bytes per token for text), "" when unknown or empty.</summary>
         public string SizeLabel => Bytes is long b && b > 0 ? "~" + Tokens.TokenMeter.Format(Tokens.TokenEstimate.FromChars(b)) + " tok" : "";
 
         /// <summary>What the list shows: "src/Big.cs   ~3.2k tok".</summary>
         public override string ToString() => SizeLabel.Length == 0 ? Path : Path + "   " + SizeLabel;
+    }
+
+    /// <summary>
+    /// The @ list for a path outside the solution (Phase 128, as VS Code's @ list since Claude Code 2.1.339): a query
+    /// starting <c>~/</c>, <c>../</c> (any number) or a drive (<c>D:\</c>) lists that folder's entries whose names start
+    /// with what follows the last slash: folders first, then files, A–Z each.
+    /// </summary>
+    public static class OutsidePaths
+    {
+        private static readonly System.Text.RegularExpressions.Regex Outside =
+            new System.Text.RegularExpressions.Regex(@"^(?:~[\\/]|(?:\.\.[\\/])+|[A-Za-z]:[\\/])");
+
+        /// <summary>True when an @ query names a place outside the solution's index.</summary>
+        public static bool IsOutside(string query) => query != null && Outside.IsMatch(query);
+
+        /// <summary>
+        /// The entries for <paramref name="query"/>, <paramref name="max"/> at most: <c>../</c> from
+        /// <paramref name="baseDir"/>, <c>~/</c> from <paramref name="home"/>. Each shows the query's folder part and its
+        /// name (a folder with a trailing slash) and carries its full path. Empty when the folder isn't there.
+        /// </summary>
+        public static List<FileHit> List(string query, string baseDir, string home, int max = 10)
+        {
+            var hits = new List<FileHit>();
+            if (!IsOutside(query)) return hits;
+            int slash = query.LastIndexOfAny(new[] { '/', '\\' });
+            string folderPart = query.Substring(0, slash + 1), prefix = query.Substring(slash + 1);
+            string folder;
+            try
+            {
+                folder = folderPart.StartsWith("~", StringComparison.Ordinal)
+                    ? (string.IsNullOrEmpty(home) ? null : System.IO.Path.GetFullPath(System.IO.Path.Combine(home, folderPart.Substring(2))))
+                    : char.IsLetter(folderPart[0]) && folderPart.Length > 1 && folderPart[1] == ':'
+                        ? System.IO.Path.GetFullPath(folderPart)
+                        : string.IsNullOrEmpty(baseDir) ? null : System.IO.Path.GetFullPath(System.IO.Path.Combine(baseDir, folderPart));
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) { return hits; }
+            if (folder == null || !Directory.Exists(folder)) return hits;
+
+            bool Starts(string full) => System.IO.Path.GetFileName(full.TrimEnd('\\', '/')).StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+            string[] dirs, files;
+            try { dirs = Directory.GetDirectories(folder); files = Directory.GetFiles(folder); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return hits; }
+            foreach (string d in dirs.Where(Starts).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                if (hits.Count >= max) return hits;
+                hits.Add(new FileHit { Path = folderPart + System.IO.Path.GetFileName(d) + "/", FullPath = d, IsFolder = true });
+            }
+            foreach (string f in files.Where(Starts).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                if (hits.Count >= max) return hits;
+                long? bytes;
+                try { bytes = new FileInfo(f).Length; } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { bytes = null; }
+                hits.Add(new FileHit { Path = folderPart + System.IO.Path.GetFileName(f), FullPath = f, Bytes = bytes });
+            }
+            return hits;
+        }
     }
 
     /// <summary>
