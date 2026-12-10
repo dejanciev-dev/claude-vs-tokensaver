@@ -722,6 +722,20 @@ namespace ClaudeVS.Core.Tests
         }
 
         // Gaps found by running the generator on real solutions (Phase 2.4).
+        // Spreadsheet cells paste as text, not as the picture Excel puts beside them (as VS Code 2.1.339)
+        private static void Test_ClipboardPaste_SpreadsheetCells()
+        {
+            // What Excel puts on the clipboard for copied cells (WPF's names for them)
+            string[] excel = { "EnhancedMetafile", "MetaFilePict", "Bitmap", "Biff12", "Biff8", "Biff5", "SymbolicLink", "DataInterchangeFormat",
+                               "HTML Format", "Text", "UnicodeText", "OEMText", "Locale", "Csv", "Rich Text Format", "Embed Source", "Link", "PNG" };
+            True(ClipboardPaste.IsSpreadsheetText(excel), "Excel cells: text");
+            True(ClipboardPaste.IsSpreadsheetText(new[] { "XML Spreadsheet", "System.String" }), "a spreadsheet format and text");
+            True(!ClipboardPaste.IsSpreadsheetText(new[] { "Bitmap", "PNG", "DeviceIndependentBitmap" }), "a screenshot: an image");
+            True(!ClipboardPaste.IsSpreadsheetText(new[] { "HTML Format", "Bitmap", "PNG", "UnicodeText" }), "an image copied in a browser, with its alt text: an image");
+            True(!ClipboardPaste.IsSpreadsheetText(new[] { "Csv", "Biff12", "Bitmap" }), "cells without text: nothing to paste as text");
+            True(!ClipboardPaste.IsSpreadsheetText(null), "no formats");
+        }
+
         private static void Test_Scanner_LegacyFramework()
         {
             string root = Path.Combine(Path.GetTempPath(), "claudevs-test-" + Guid.NewGuid().ToString("N"));

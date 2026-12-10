@@ -37,6 +37,9 @@ All notable changes to this project are listed here. The format follows
   conversations under the wrong folder name when the solution is at the top of a drive or a network share
   (`C:\`, `\\server\share\`), or so deep that the name passes 200 characters (Claude Code cuts it there and adds a
   hash). Those sessions are found now. As VS Code fixed for network shares in Claude Code 2.1.341.
+- **Spreadsheet cells paste as text:** cells copied from Excel were attached as a picture, since Excel puts one beside
+  their text. They paste as text now; screenshots and copied images are still attached. As VS Code fixed in Claude
+  Code 2.1.339.
 - **Text cut mid-character:** a shortened title, session name, prompt or line could end in half an emoji (drawn as a
   broken character), inside a joined emoji or a Persian word at its zero-width non-joiner, or take a letter from its
   accent or a Hindi conjunct apart. Text is shortened between whole characters now. As Claude Code fixed for session

@@ -28,6 +28,8 @@ namespace ClaudeVS.ToolWindow
         {
             try
             {
+                // Cells copied from Excel come with a picture of them: they paste as text (as VS Code 2.1.339)
+                if (ClipboardPaste.IsSpreadsheetText(Clipboard.GetDataObject()?.GetFormats(false))) return false;
                 if (Clipboard.ContainsImage() || Clipboard.ContainsData("PNG")) return true;
                 if (!Clipboard.ContainsFileDropList()) return false;
                 var files = Clipboard.GetFileDropList().Cast<string>().ToList();
