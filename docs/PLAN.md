@@ -3848,10 +3848,16 @@ entries from the same changelog, each checked against the extension's code first
       nothing, so another window's draft stays. `RestoreDraft` runs when the chat is shown or the box gets focus, once
       per solution, into an empty box only. Attachments aren't kept. Not run in VS yet: a row in MANUAL-CHECKS §3.
       `Test_DraftStore`; 339 offline tests pass, the Release build is clean
-- [ ] **@ file names with spaces.** VS Code 2.1.339: the @ file list "finds names with spaces". Here typing a space
+- [x] **@ file names with spaces.** VS Code 2.1.339: the @ file list "finds names with spaces". Here typing a space
       after `@My` closes the list, so `My Notes.md` can only be found by typing part of its name without the space.
       Let the query go on past a space (up to three, within 60 characters) while some file's path still contains it;
-      picking a file attaches it as before. `AtMention.Find` with tests
+      picking a file attaches it as before. `AtMention.Find` with tests.
+      `AtMention.Find(text, caret, anyPathContains)`: when the plain mention isn't there, an '@' up to 60 characters
+      and three spaces back, at the start or after whitespace, on the same line, with a query not starting with a
+      space, and only when `FileIndex.AnyContains` finds the query in a path as typed (the list's own letters-in-order
+      match would keep any sentence open). The list then ranks the file as before (its name contains the query).
+      Paths outside the solution (`@~/`, `@../`, also in that entry) are left out: the list is the solution's index.
+      `Test_AtMention_NamesWithSpaces`; 340 offline tests pass, the Release build is clean
 
 Checked, nothing to change:
 - File links opening a same-named file of another workspace folder (VS Code 2.1.339): a link is looked for only under
