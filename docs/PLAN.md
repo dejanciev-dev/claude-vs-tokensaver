@@ -3750,6 +3750,50 @@ Three more from the 2.1.335–2.1.337 changelog, checked here first (the first p
       bookmarks, tool summaries, reports, the notices, the router's prompt and the 20,000-character result text.
       `Test_TextCut`; 334 offline tests pass
 
+## Phase 124 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.339–2.1.341)
+
+Planned on 2026-12-10 with 2.1.341 installed (there was no 2.1.338). Read as Phase 120 was: what the extension sends
+or reads, the `[VSCode]` entries too; mods, Code Mode, self-hosted runner, gateway, Enterprise Admin Console, terminal,
+voice, computer use, `/plugin`, cloud, Claude Tag and Remote Control entries are left out.
+
+- [ ] **Session folders for a root and for long paths.** VS Code 2.1.341 fixed "chats and session history going
+      missing when the open folder is the top of a Windows network share". Probed with 2.1.341: the CLI keeps a
+      session started in `C:\` under `projects\C--` and one in `\\localhost\C$\` under `--localhost-C--`, where
+      `SessionHistory.EncodeProjectPath` trims the separator and looks in `C-` and `--localhost-C-`. And a folder
+      whose name comes out longer than 200 characters is cut at 200 and given `-` and a hash
+      (`…-yyyy-3h0ozr` for a 227-character path): the 31-multiplier string hash of the path, its absolute value in
+      base 36. The extension looks for the whole name, so a deep solution's sessions don't list or resume. Both,
+      with tests from the probed names
+- [ ] **Spreadsheet cells paste as text.** VS Code 2.1.339 fixed "spreadsheet cells pasting as a picture". Here too:
+      Excel puts a bitmap of the cells on the clipboard beside their text, and Ctrl+V attaches an image whenever one is
+      there. When the clipboard also holds text and a spreadsheet's own formats (`Csv`, `XML Spreadsheet`, `Biff*`),
+      paste the text. The choice from the format names in Core, with tests
+- [ ] **A session from another sign-in.** 2.1.341: "`claude -p` stops before continuing another account's or API key's
+      session (rolling out); `--allow-account-switch` … lets it continue". The chat resumes sessions with `-p`, so
+      after a change of login a resumed session answers "Nothing was sent: this session can't continue on your
+      current sign-in …" (read from the binary: not rolled out to this account, so not probed). A `SessionNotices`
+      hint for it, and a way to go on: start again on this sign-in with `--allow-account-switch` (only offered then,
+      as Claude Code before 2.1.341 doesn't know the flag), or start a new session. Tests from the binary's text
+- [ ] **Accept edits asks before `mv`.** 2.1.340: "accept edits mode … ask[s] before every `mv`". Probed with 2.1.341
+      (Haiku, `-p --permission-mode acceptEdits`): `mv a.txt b.txt` was refused as needing approval, `rm c.txt` ran.
+      The mode picker and the option's help say edits, new files and deletes don't ask, `rm` too; add that moving
+      a file (`mv`) asks. `Test_PermissionModes`
+- [ ] **Claude's own list numbers in the export.** VS Code 2.1.339 fixed "numbered lists showing other numbers than
+      Claude wrote". The chat draws each item's own number, but the web-page export and the formatted copy write
+      `<ol start="n">`, so "1. 1. 1." or "1. 3. 4." comes out as 1, 2, 3. Give an item whose number isn't the one
+      before plus one its own `value`. Tests
+- [ ] **Verify with 2.1.341 and raise `CliVersion.Tested`.** All live tests with 2.1.341; README, the Marketplace
+      overview and the changelog's Unreleased section say so; CONTRIBUTING gets the measured cost and time
+
+Checked, nothing to change:
+- The Up key keeping the draft (VS Code 2.1.339): Ctrl+Up here keeps it, and searches with it (Phase 113)
+- Pasted text over 50,000 characters refused (VS Code 2.1.341): the chat has no limit; a long paste is marked as one
+- Permission prompts leaving the keyboard in the message box (VS Code 2.1.341): the permission bar never takes focus
+- `defaultMode`, `lockedEffortLevel`, `customHeadersHelper` and the other settings: Claude Code reads them; the chat
+  passes the mode and effort it shows, and Claude Code says when it takes another
+- Images dropped, compaction with many images, `/compact` failing with a blank line in `-p` (2.1.341), a killed `grep`
+  reported as no matches (2.1.340), Edit rewriting line endings in mixed files (2.1.339): fixed in Claude Code
+
 ---
 
 ## Working in Visual Studio — daily loop
