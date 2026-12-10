@@ -55,6 +55,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Rewind in long sessions:** a resumed session draws its last 300 items, and Rewind's list (Esc Esc) had only the
+  prompts drawn. The earlier prompts are listed too now, so a rewind can go back to the start. As VS Code fixed in
+  Claude Code 2.1.339.
 - **Sessions Claude moved into a worktree:** after Claude's EnterWorktree, Claude Code keeps the session in the
   worktree's own folder, so it was missing from the sessions list, and rewind and the cost couldn't find its file.
   They're listed now ("in worktree wt1") and found. As VS Code fixed in Claude Code 2.1.339.

@@ -3944,10 +3944,14 @@ the session file back.
       init's `cwd` and moves only when it changes, so the first one where Claude Code was started, or the same one
       again, doesn't undo a `cd`. Links are looked for there first, then in the starting folder, as in Phase 121.
       `Test_ShellFolder_Worktrees`; 344 offline tests pass, the Release build is clean
-- [ ] **Rewind in long sessions.** VS Code 2.1.339 fixed "Rewind listing only the latest prompts in long sessions".
+- [x] **Rewind in long sessions.** VS Code 2.1.339 fixed "Rewind listing only the latest prompts in long sessions".
       Here a resumed session draws its last 300 items, and Esc Esc's rewind list has only the prompts drawn. Keep the
       earlier prompts' ids when the transcript is cut, and list them too (oldest last), so a rewind can reach the start.
-      `SessionTranscript` with tests
+      `SessionTranscript` with tests.
+      `SessionTranscript.EarlierPrompts`: the prompts among the items cut, with their ids, text and time. Resuming adds
+      them to the rewind points before the drawn ones (so they come last in the newest-first list), and the "earlier
+      items are not shown" line says that their prompts are in Rewind's list. The confirmation already reads the whole
+      file (Phase 121). `Test_SessionTranscript_EarlierPrompts`; 345 offline tests pass, the Release build is clean
 
 ---
 

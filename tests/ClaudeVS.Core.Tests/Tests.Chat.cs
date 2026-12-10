@@ -1005,6 +1005,30 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 127: a long resumed session draws its last items, but its earlier prompts can still be rewound to
+        private static void Test_SessionTranscript_EarlierPrompts()
+        {
+            string file = Path.Combine(Path.GetTempPath(), "cvs-long-" + Guid.NewGuid().ToString("N") + ".jsonl");
+            var lines = new List<string>();
+            for (int i = 1; i <= 5; i++)
+            {
+                lines.Add($"{{\"type\":\"user\",\"uuid\":\"p{i}\",\"timestamp\":\"2026-12-0{i}T10:00:00Z\",\"message\":{{\"content\":\"prompt {i}\"}}}}");
+                lines.Add($"{{\"type\":\"assistant\",\"uuid\":\"a{i}\",\"message\":{{\"content\":[{{\"type\":\"text\",\"text\":\"answer {i}\"}}]}}}}");
+            }
+            File.WriteAllLines(file, lines);
+            try
+            {
+                var t = SessionTranscript.Read(file, maxItems: 4);
+                Eq(6, t.Skipped, "the first six items aren't drawn");
+                Eq("p4,p5", string.Join(",", t.Items.Where(i => i.Kind == TranscriptItemKind.User).Select(i => i.Uuid)), "drawn: the last two prompts");
+                Eq("p1,p2,p3", string.Join(",", t.EarlierPrompts.Select(i => i.Uuid)), "the earlier ones kept for rewind, oldest first");
+                Eq("prompt 1", t.EarlierPrompts[0].Text, "with their text");
+                True(t.EarlierPrompts[0].TimestampUtc.HasValue, "and when they were sent");
+                Eq(0, SessionTranscript.Read(file).EarlierPrompts.Count, "nothing cut: none");
+            }
+            finally { File.Delete(file); }
+        }
+
         // Phase 127: a session Claude moved into a worktree is kept in that worktree's project folder (probed with 2.1.341)
         private static void Test_SessionHistory_Worktrees()
         {
