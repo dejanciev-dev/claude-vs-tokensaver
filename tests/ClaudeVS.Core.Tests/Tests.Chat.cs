@@ -975,6 +975,9 @@ namespace ClaudeVS.Core.Tests
             Eq("Fix the login\r\n\r\nand the logout", UnsentText.Merge("Fix the login", "and the logout"), "typed since: below it");
             Eq("Fix the login", UnsentText.Merge("Fix the login", "Fix the login"), "not twice");
             Eq("typed", UnsentText.Merge("", "typed"), "an image alone had no text");
+            // Phase 126: words typed in the permission bar (Esc, or an Allow) go after what is in the box
+            Eq("Also check the tests\r\n\r\nuse dotnet test, not msbuild", UnsentText.Merge("Also check the tests", " use dotnet test, not msbuild "), "after the box's text");
+            Eq("use dotnet test", UnsentText.Merge("", "use dotnet test"), "an empty box: the words alone");
         }
 
         private static void Test_SessionHistory_NamesThatArentText()

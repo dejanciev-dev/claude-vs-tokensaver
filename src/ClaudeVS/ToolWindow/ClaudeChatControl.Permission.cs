@@ -79,7 +79,14 @@ namespace ClaudeVS.ToolWindow
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
                 if (e.Key == Key.Enter && _permFeedback.Text.Trim().Length > 0) { e.Handled = true; AnswerPermission(false, feedback: _permFeedback.Text); }
-                else if (e.Key == Key.Escape) { e.Handled = true; _permFeedback.Clear(); _prompt.Focus(); }
+                else if (e.Key == Key.Escape)
+                {
+                    // What was typed goes to the message box, not away (Phase 126, as VS Code 2.1.339)
+                    e.Handled = true;
+                    if (MoveWordsToBox(_permFeedback.Text)) Append("  What you typed in the permission bar is in the message box.\n");
+                    _permFeedback.Clear();
+                    _prompt.Focus();
+                }
             };
             System.Windows.Automation.AutomationProperties.SetName(_permFeedback, "Tell Claude what to do instead");
             var feedback = new Grid { Margin = new Thickness(0, 8, 0, 0) };
@@ -133,6 +140,7 @@ namespace ClaudeVS.ToolWindow
             }
             else _permAlways.Visibility = Visibility.Collapsed;
 
+            MoveWordsToBox(_permFeedback.Text); // left from a request that was dropped unanswered (Phase 126)
             _permFeedback.Clear();
             _permission.Visibility = Visibility.Visible;
             Announce($"Claude asks: {p.Title} {p.Description ?? p.Detail}.{(p.HookReason == null ? "" : " " + p.HookReason + ".")} The Allow and Deny buttons are above the prompt box.", assertive: true);
@@ -244,9 +252,24 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>Allow (once or always) or deny; a denial can carry what to do instead.</summary>
+        /// <summary>
+        /// Words typed in the permission bar that won't go with the answer (Esc, or Allow, which takes none): after what
+        /// is in the message box, to send next (Phase 126; VS Code 2.1.339 stopped losing them). False when none.
+        /// </summary>
+        private bool MoveWordsToBox(string words)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (string.IsNullOrWhiteSpace(words)) return false;
+            _prompt.Text = Core.Chat.UnsentText.Merge(_prompt.Text, words);
+            _prompt.CaretIndex = _prompt.Text.Length;
+            return true;
+        }
+
         private void AnswerPermission(bool allow, bool always = false, string feedback = null)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            bool movedWords = allow && MoveWordsToBox(_permFeedback.Text); // an Allow takes no words
+            _permFeedback.Clear();
             var req = _pendingPermission;
             var prompt = _permPrompt;
             _pendingPermission = null;
@@ -261,6 +284,7 @@ namespace ClaudeVS.ToolWindow
             feedback = string.IsNullOrWhiteSpace(feedback) ? null : feedback.Trim();
             JArray rules = always ? prompt?.AlwaysAllow : null;
             if (allow) Append(rules != null ? $"  ✔ Allowed, and from now on: {string.Join(", ", prompt.AlwaysAllowRules)}\n" : "  ✔ Allowed\n");
+            if (movedWords) Append("  An Allow takes no words: what you typed is in the message box, to send next.\n");
             else Append(feedback != null ? $"  ✖ Denied: {feedback}\n" : "  ✖ Denied\n");
             // Claude Code may keep the rule for this session only (2.1.323); checked when the call's result comes.
             string settingsFile = allow && rules != null && req.ToolUseId != null
