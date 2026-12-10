@@ -26,7 +26,7 @@ namespace ClaudeVS.Options
         [Category("CLI"), DisplayName("Claude executable path"), Description("Leave empty to find claude.exe / claude.cmd automatically.")]
         public string ClaudePath { get; set; } = "";
 
-        [Category("CLI"), DisplayName("Permission mode"), Description("AcceptEdits (Accept edits in the chat): files are edited, created and deleted without asking, rm too; other commands ask. Plan: read-only planning.")]
+        [Category("CLI"), DisplayName("Permission mode"), Description("AcceptEdits (Accept edits in the chat): files are edited, created and deleted without asking, rm too; moving files (mv) and other commands ask. Plan: read-only planning.")]
         public PermissionModeChoice PermissionMode { get; set; } = PermissionModeChoice.AcceptEdits;
 
         [Category("Chat"), DisplayName("Archive inactive sessions after (days)"), Description("Sessions not used for this many days move to the Archived group of the sessions list (0 = never). Unarchiving one keeps it visible until it is inactive that long again.")]

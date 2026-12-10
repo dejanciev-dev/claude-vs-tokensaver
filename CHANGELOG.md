@@ -35,6 +35,11 @@ All notable changes to this project are listed here. The format follows
   hands it to another, the chat says so under the turn (*Answered by Sonnet 5.5: Opus 5.5 declined this request*);
   the answer was drawn with no word of it before.
 
+### Changed
+
+- **Accept edits says that moving files asks:** since Claude Code 2.1.340 the mode asks before every `mv`, while
+  edits, new files and deletes (`rm` too) still go ahead. The mode picker and the option's help say so.
+
 ### Fixed
 
 - **Sessions of a solution in a root or a deep folder:** the session list, resume and rewind looked for Claude Code's
