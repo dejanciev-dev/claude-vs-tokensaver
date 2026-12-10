@@ -3777,12 +3777,21 @@ voice, computer use, `/plugin`, cloud, Claude Tag and Remote Control entries are
       marked as a paste). A browser's copied image, which has no spreadsheet format, is still attached. Tested from
       Excel's format list, not yet with Excel's clipboard in VS. `Test_ClipboardPaste_SpreadsheetCells`; 336 offline
       tests pass, the Release build is clean
-- [ ] **A session from another sign-in.** 2.1.341: "`claude -p` stops before continuing another account's or API key's
+- [x] **A session from another sign-in.** 2.1.341: "`claude -p` stops before continuing another account's or API key's
       session (rolling out); `--allow-account-switch` … lets it continue". The chat resumes sessions with `-p`, so
       after a change of login a resumed session answers "Nothing was sent: this session can't continue on your
       current sign-in …" (read from the binary: not rolled out to this account, so not probed). A `SessionNotices`
       hint for it, and a way to go on: start again on this sign-in with `--allow-account-switch` (only offered then,
-      as Claude Code before 2.1.341 doesn't know the flag), or start a new session. Tests from the binary's text
+      as Claude Code before 2.1.341 doesn't know the flag), or start a new session. Tests from the binary's text.
+      Probed by resuming a session with a made-up `ANTHROPIC_API_KEY`: it went on to the API ("Invalid API key"), so the
+      refusal isn't on for this account; where it comes from (a stderr line, the result's text or its `errors`) is
+      not known, and all three are read. `ClaudeErrorHints.IsOtherSignInSession` (the refusal, `-p`'s
+      "add --allow-account-switch" and the terminal's "belongs to another account"), with its `Explain` hint and a
+      next step that puts the prompt back. `AppendError` and a result's `errors` offer, once per session, **Continue on
+      this sign-in** (`ClaudeLaunchOptions.AllowAccountSwitch`, then `RestartInPlace`; the flag goes only with
+      `--resume`) and **New chat**. The hint is the error's, not a `SessionNotices` one, as for the other sign-in
+      errors. Not run against a real refusal. `Test_OtherSignInSession_2_1_341`; 337 offline tests pass, the Release
+      build is clean
 - [ ] **Accept edits asks before `mv`.** 2.1.340: "accept edits mode … ask[s] before every `mv`". Probed with 2.1.341
       (Haiku, `-p --permission-mode acceptEdits`): `mv a.txt b.txt` was refused as needing approval, `rm c.txt` ran.
       The mode picker and the option's help say edits, new files and deletes don't ask, `rm` too; add that moving

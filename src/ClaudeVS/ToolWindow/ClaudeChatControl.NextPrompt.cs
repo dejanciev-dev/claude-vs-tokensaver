@@ -50,6 +50,34 @@ namespace ClaudeVS.ToolWindow
             ShowSuggestion(NextPrompt.FromAnswer(answer), UsageRecord.SuggestionLocal);
         }
 
+        /// <summary>The session the account-switch links were last shown for: once per session, however many lines say it.</summary>
+        private ClaudeSession _accountSwitchOfferedFor;
+
+        /// <summary>
+        /// Claude Code 2.1.341 refused to resume a session that began on another account or API key: links to go on with it
+        /// on this sign-in (a restart with <c>--allow-account-switch</c>, in the same conversation) or to start a new one.
+        /// </summary>
+        private void OfferAccountSwitch()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var s = _session;
+            if (s == null || s == _accountSwitchOfferedFor) return;
+            _accountSwitchOfferedFor = s;
+            _view.AppendActions(new System.Collections.Generic.List<(string, string, Action)>
+            {
+                ("Continue on this sign-in",
+                    "Restarts Claude Code with --allow-account-switch: the conversation goes on under the account you are signed in with now",
+                    (Action)(() =>
+                    {
+                        ThreadHelper.ThrowIfNotOnUIThread();
+                        if (s != _session) return; // the chat has moved on to another conversation
+                        s.Options.AllowAccountSwitch = true;
+                        RestartInPlace("Continuing this conversation on your current sign-in (--allow-account-switch).");
+                    })),
+                ("New chat", "Starts a new conversation on your current sign-in", (Action)NewChat),
+            });
+        }
+
         private const string OutputLimitVariable = "CLAUDE_CODE_MAX_OUTPUT_TOKENS";
 
         /// <summary>
