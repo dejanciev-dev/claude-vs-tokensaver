@@ -3911,6 +3911,32 @@ from the 2.1.339–2.1.341 changelog, checked here first (the first probed with 
       Explorer's drag formats (`CF_VSSTGPROJECTITEMS`) aren't read: whether its items carry a file list too is for the
       new MANUAL-CHECKS §3 row. `Test_DroppedFiles_Sort`; 342 offline tests pass, the Release build is clean
 
+## Phase 127 — Worktrees, and rewind in long sessions
+
+Planned on 2026-12-10 on the same branch, after another "continue on the same branch" with PR #104 open. Three more
+`[VSCode]` entries from 2.1.339, the first two probed with 2.1.341 (Haiku, a git repository in the scratchpad):
+EnterWorktree's result has `worktreePath` (`<repo>\.claude\worktrees\wt1`), Claude's shell is there afterwards (`pwd`),
+and the session file moves to that folder's own project folder (`…-p341-wt--claude-worktrees-wt1`). `--resume` from
+the repository still finds it, and `init`'s `cwd` is the worktree; ExitWorktree's result has `restoredCwd` and moves
+the session file back.
+
+- [ ] **Sessions Claude moved into a worktree.** VS Code 2.1.339 fixed "sessions missing from the session list: those
+      that Claude moved into a worktree". Here too: the list reads only the solution folder's project folder, and
+      resume, rewind and the cost read the session file there, so a session in a worktree is missing and its file
+      not found. List the solution's worktrees' project folders as well (`<solution>\.claude\worktrees\*`), marked
+      with the worktree's name, and look a session's file up there when it isn't in the solution's. Tests with
+      folders as probed
+- [ ] **Claude's folder after EnterWorktree and ExitWorktree.** VS Code 2.1.339 fixed "file links … saying a file was
+      moved or deleted when it's in an agent's worktree". Here `ShellFolder` follows `cd` and `Set-Location`, not the
+      worktree tools, so after EnterWorktree a relative link is looked for in the repository, where the file is the
+      old one or missing. Follow EnterWorktree's `worktreePath` and ExitWorktree's `restoredCwd`, and a resumed
+      session's `init` `cwd` when it is a folder other than the one Claude Code was started in. Tests from the probed
+      results
+- [ ] **Rewind in long sessions.** VS Code 2.1.339 fixed "Rewind listing only the latest prompts in long sessions".
+      Here a resumed session draws its last 300 items, and Esc Esc's rewind list has only the prompts drawn. Keep the
+      earlier prompts' ids when the transcript is cut, and list them too (oldest last), so a rewind can reach the start.
+      `SessionTranscript` with tests
+
 ---
 
 ## Working in Visual Studio — daily loop
