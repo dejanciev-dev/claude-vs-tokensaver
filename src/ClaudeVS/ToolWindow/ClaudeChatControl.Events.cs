@@ -186,6 +186,14 @@ namespace ClaudeVS.ToolWindow
                             SetModel(typedModel);
                             ClaudeOutputPane.WriteLine("Model set by /model: " + typedModel.ToCli());
                         }
+                        // A typed /effort set Claude Code's effort (Phase 126): the chip and the session take it too
+                        if (!ev.IsError && _turnPrompts.Count > 0 && (_turnPrompts.Peek().Prompt ?? "").TrimStart().StartsWith("/effort", StringComparison.OrdinalIgnoreCase)
+                            && ChoiceNames.EffortSetByCommand(ev.Text) is EffortChoice typedEffort)
+                        {
+                            _session?.TookEffort(typedEffort);
+                            SetEffort(typedEffort);
+                            ClaudeOutputPane.WriteLine("Effort set by /effort: " + (typedEffort.ToCli() ?? "auto"));
+                        }
                         // 2.1.337: auto mode couldn't check some actions; the result's text is the answer already shown
                         if (SessionNotices.AutoModeUnchecked(ev.ResultErrors) is string uncheckedNote) Notice(uncheckedNote, important: true);
                         else if (ev.IsError && !string.IsNullOrEmpty(ev.Text)) AppendError("[error] ", ev.Text);

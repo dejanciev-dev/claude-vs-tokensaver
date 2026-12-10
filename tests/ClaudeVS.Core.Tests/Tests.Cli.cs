@@ -849,6 +849,27 @@ namespace ClaudeVS.Core.Tests
             Eq(null, TerminalText.Strip(null), "null");
         }
 
+        // Phase 126: a typed /effort, from Claude Code 2.1.341's answers (probed with -p, no model call)
+        private static void Test_EffortSetByCommand()
+        {
+            Eq(EffortChoice.High, ChoiceNames.EffortSetByCommand("Set effort level to high (this session only): Comprehensive implementation with extensive testing and documentation · burns fastest — medium handles most tasks"), "high");
+            Eq(EffortChoice.Max, ChoiceNames.EffortSetByCommand("Set effort level to max (this session only): Maximum capability with deepest reasoning."), "max");
+            Eq(EffortChoice.XHigh, ChoiceNames.EffortSetByCommand("Set effort level to xhigh (this session only): …"), "xhigh");
+            Eq(EffortChoice.Auto, ChoiceNames.EffortSetByCommand("Set effort level to auto"), "auto: the chat's Auto");
+            Eq(null, ChoiceNames.EffortSetByCommand("Usage: /effort <low|medium|high|xhigh|max|auto>"), "the usage line");
+            Eq(null, ChoiceNames.EffortSetByCommand("Unknown option: bogus. Options: low, medium, high, xhigh, max, auto"), "a wrong level");
+            Eq(null, ChoiceNames.EffortSetByCommand("I set effort level to high in the config file."), "Claude talking about it");
+            Eq(null, ChoiceNames.EffortSetByCommand(null), "nothing");
+
+            True(ChoiceNames.IsBareEffortCommand("/effort") && ChoiceNames.IsBareEffortCommand("  /Effort "), "bare: opens the menu");
+            True(!ChoiceNames.IsBareEffortCommand("/effort high") && !ChoiceNames.IsBareEffortCommand("/efforts") && !ChoiceNames.IsBareEffortCommand("set /effort"), "not bare");
+
+            var s = new ClaudeSession(new ClaudeLaunchOptions { Effort = EffortChoice.Low });
+            s.TookEffort(EffortChoice.High);
+            Eq(EffortChoice.High, s.CurrentEffort, "the session holds it: the next prompt doesn't set it back");
+            Eq(EffortChoice.High, s.Options.Effort, "and a restart launches with it");
+        }
+
         private static void Test_ModelSetByCommand()
         {
             // Phase 123: a typed /model, as 2.1.337 answered it (probed)

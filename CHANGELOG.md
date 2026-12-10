@@ -51,6 +51,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **A typed /effort:** after `/effort high`, the effort chip kept the old level and the next prompt set it back.
+  The chip and the session now take the level Claude Code set. `/effort` alone opens the model menu with its effort
+  levels instead of asking Claude Code for its usage line, as VS Code does since Claude Code 2.1.339.
 - **Sessions of a solution in a root or a deep folder:** the session list, resume and rewind looked for Claude Code's
   conversations under the wrong folder name when the solution is at the top of a drive or a network share
   (`C:\`, `\\server\share\`), or so deep that the name passes 200 characters (Claude Code cuts it there and adds a
