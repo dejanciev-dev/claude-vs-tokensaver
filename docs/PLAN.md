@@ -3892,10 +3892,15 @@ from the 2.1.339–2.1.341 changelog, checked here first (the first probed with 
       (once, Always allow, and the keys), and when a new request finds words left from one dropped unanswered. A
       Deny still sends them as before. Not run in VS yet. `Test_UnsentText`; 341 offline tests pass, the Release build
       is clean
-- [ ] **Typing on a question's option.** 2.1.339: "type on any option to answer in your own words, and Esc moves what
+- [x] **Typing on a question's option.** 2.1.339: "type on any option to answer in your own words, and Esc moves what
       you typed to the prompt". Here a letter typed while an option of a question card has focus does nothing. It goes
       to that question's Other box (picking Other), so you answer in your own words without reaching for it; Esc in
-      the Other box moves what is typed to the message box. `QuestionCardKeys` with tests
+      the Other box moves what is typed to the message box. `QuestionCardKeys` with tests.
+      `QuestionCardKeys.TypesIntoOther` (any letter, digit or mark; not a space, which toggles the option, nor control
+      characters): the options' and the Other check box's `PreviewTextInput` focus the Other box (which picks Other)
+      and add the text at its end. The Esc half is left out: the question stays open waiting for its answer, so words
+      moved to the message box couldn't be sent until it is answered, and Esc on the card is Stop's. Not run in VS
+      yet. `Test_QuestionCardKeys`; 341 offline tests pass, the Release build is clean
 - [ ] **Files dropped on the chat.** 2.1.339 fixed `/add-dir`, `/cd` and `/export` "not accepting a … dragged-in
       path"; here the chat takes no drop at all: a file dragged from Explorer onto the box lands as nothing (or as its
       path's text). Dropping files attaches them as the @ list does, images as images; a dropped folder is attached
