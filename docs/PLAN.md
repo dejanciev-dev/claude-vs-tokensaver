@@ -3986,6 +3986,22 @@ from the 2.1.339–2.1.341 changelog, the first probed with 2.1.341.
       on the files' sizes, and a session written meanwhile (the open one) is read again anyway.
       `Test_SessionHistory_TitlesKept`; 348 offline tests pass, the Release build is clean
 
+## Phase 129 — The next and previous prompt, and files dragged from Solution Explorer
+
+Planned on 2026-12-10 on the same branch, after another "continue on the same branch" with PR #104 open: the two gaps
+named at the end of Phase 128.
+
+- [ ] **The next and previous prompt.** VS Code 2.1.339 added commands that "go to your next or previous prompt". Here
+      *Go to prompt…* lists them, but there is no key to step from one to the next while reading a long chat. Alt+Up
+      and Alt+Down, in the box or the conversation, scroll to the prompt above or below the top of what is shown, and
+      say which one it is to a screen reader; the menu gets the two entries with their keys. Which prompt is next, from
+      where each is, in Core with tests
+- [ ] **Files dragged from Solution Explorer.** Phase 126 reads Explorer's file list only; Solution Explorer drags its
+      items as Visual Studio's own formats (`CF_VSSTGPROJECTITEMS`, `CF_VSREFPROJECTITEMS`: a `DROPFILES` header,
+      then `{project guid}|project file|item path` strings). Read the item paths from them when there is no file
+      list, and attach them as a drop from Explorer is. The parsing in Core, with tests from bytes built that way;
+      MANUAL-CHECKS' Phase 126 row checks it in VS
+
 ---
 
 ## Working in Visual Studio — daily loop
