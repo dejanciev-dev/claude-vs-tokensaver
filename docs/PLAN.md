@@ -3953,6 +3953,26 @@ the session file back.
       items are not shown" line says that their prompts are in Rewind's list. The confirmation already reads the whole
       file (Phase 121). `Test_SessionTranscript_EarlierPrompts`; 345 offline tests pass, the Release build is clean
 
+## Phase 128 — Commands Claude Code didn't load, @ paths outside the solution, a faster sessions list
+
+Planned on 2026-12-10 on the same branch, after another "continue on the same branch" with PR #104 open. Three more
+from the 2.1.339–2.1.341 changelog, the first probed with 2.1.341.
+
+- [ ] **Commands Claude Code didn't load.** 2.1.340: "skills, commands, and agents from a project or plugin [don't]
+      load if the frontmatter at the top of their file is over 64 KB". Probed with 2.1.341: of `.claude/commands`
+      `hello.md`, `sub/deep.md`, `bigbody.md` (a 70 KB body) and `huge.md` (70 KB of frontmatter), `init`'s
+      `slash_commands` lists `hello`, `sub:deep` and `bigbody`, not `huge`. The slash picker reads the folders itself,
+      so it offers `/huge`, which Claude Code then treats as text. Once Claude Code's list is known, leave out the
+      project and user commands it doesn't list. `SlashCommands` with tests
+- [ ] **@ paths outside the solution.** VS Code 2.1.339: the @ file list "lists files outside the workspace for paths
+      such as `@~/` and `@../`". Phase 125 left it out: here the list is the solution's index only. A query starting
+      `~/`, `../` (any number) or a drive (`D:\`) lists that folder's files and folders whose names start with what
+      follows the last slash; picking a file attaches it, a folder too, and typing on goes into it. In Core with tests
+- [ ] **A faster sessions list.** VS Code 2.1.341 "improved the speed … of session history with many sessions". Here
+      each opening reads every listed session's title again (up to 80 files: their first 400 lines and last 256 KB),
+      also on each refresh (rename, archive, the costs arriving). Keep each file's title until its time or size
+      changes, as the costs and prompts are kept. `SessionHistory` with tests
+
 ---
 
 ## Working in Visual Studio — daily loop
