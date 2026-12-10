@@ -3820,6 +3820,34 @@ Checked, nothing to change:
 - Images dropped, compaction with many images, `/compact` failing with a blank line in `-p` (2.1.341), a killed `grep`
   reported as no matches (2.1.340), Edit rewriting line endings in mixed files (2.1.339): fixed in Claude Code
 
+## Phase 125 — More of VS Code's 2.1.339–2.1.341 fixes that were missing here
+
+Planned on 2026-12-10 on Phase 124's branch, after "continue on the same branch" with PR #104 open. Three `[VSCode]`
+entries from the same changelog, each checked against the extension's code first.
+
+- [ ] **Session search finds text in prompts.** VS Code 2.1.339: "search also finds text in messages". Here the
+      sessions list's filter matches only a session's title, its note and its group, so a session can't be found by
+      what was asked in it unless the first prompt named it. Read each listed session's prompts (yours, not Claude's
+      answers; capped per session) off the UI thread when the list opens, keep them by file and time written, and let
+      the filter match them too; a row found so says which prompt matched. The reading in Core with tests
+- [ ] **An unsent message kept when Visual Studio closes.** VS Code 2.1.341 fixed "text in the message box being lost
+      when a session reopens after a window reload", and 2.1.339 queued messages coming back unsent after one. Here the
+      box's text is lost when Visual Studio closes or the chat window does. Keep it per solution (beside the prompt
+      history, one draft each, a week at most) when the chat is closed, and put it back in an empty box the next time a
+      chat opens on that solution, with a line that says so. The store in Core with tests
+- [ ] **@ file names with spaces.** VS Code 2.1.339: the @ file list "finds names with spaces". Here typing a space
+      after `@My` closes the list, so `My Notes.md` can only be found by typing part of its name without the space.
+      Let the query go on past a space (up to three, within 60 characters) while some file's path still contains it;
+      picking a file attaches it as before. `AtMention.Find` with tests
+
+Checked, nothing to change:
+- File links opening a same-named file of another workspace folder (VS Code 2.1.339): a link is looked for only under
+  the shell's folder and the one Claude Code started in (Phase 121), never by its name elsewhere
+- Rewind and Fork dropping a prompt's images and files (VS Code 2.1.339): rewind here puts files back and leaves the
+  box alone; a fork resumes the session file, images included
+- Archiving an idle chat leaving Claude running (VS Code 2.1.341): archiving here only hides a session from the list;
+  a chat that has it open keeps it, as before
+
 ---
 
 ## Working in Visual Studio — daily loop
