@@ -782,6 +782,35 @@ namespace ClaudeVS.Core.Tests
             finally { Directory.Delete(Path.GetDirectoryName(dir), true); }
         }
 
+        // Phase 129: items dragged from Solution Explorer (CF_VSSTGPROJECTITEMS: a DROPFILES header, then
+        // "{project guid}|project file|item path" strings); built here as documented, not captured from VS
+        private static void Test_DroppedFiles_FromVsProjectItems()
+        {
+            const string guid = "{9A19103F-16F7-4668-BE54-9A1E7A4F7556}";
+            string items = guid + @"|C:\sln\App\App.csproj|C:\sln\App\Program.cs" + "\0"
+                         + guid + @"|C:\sln\App\App.csproj|C:\sln\App\Assets\logo.png" + "\0"
+                         + guid + @"|C:\sln\App\App.csproj|C:\sln\App\Program.cs" + "\0" // the same twice
+                         + guid + @"|C:\sln\App\App.csproj|Properties" + "\0" // not a full path
+                         + "\0";
+            byte[] Header(int stringsAt, bool wide)
+            {
+                var h = new byte[20];
+                BitConverter.GetBytes(stringsAt).CopyTo(h, 0);
+                BitConverter.GetBytes(wide ? 1 : 0).CopyTo(h, 16);
+                return h;
+            }
+            byte[] withHeader = Header(20, true).Concat(System.Text.Encoding.Unicode.GetBytes(items)).ToArray();
+            Eq(@"C:\sln\App\Program.cs,C:\sln\App\Assets\logo.png", string.Join(",", DroppedFiles.FromVsProjectItems(withHeader)), "the items' paths, each once, in order");
+
+            byte[] narrow = Header(20, false).Concat(System.Text.Encoding.UTF8.GetBytes(items)).ToArray();
+            Eq(2, DroppedFiles.FromVsProjectItems(narrow).Count, "8-bit strings when the header says so");
+            Eq(2, DroppedFiles.FromVsProjectItems(System.Text.Encoding.Unicode.GetBytes(items)).Count, "no header: UTF-16 strings");
+            Eq(@"\\server\share\a.cs", DroppedFiles.FromVsProjectItems(System.Text.Encoding.Unicode.GetBytes(guid + @"|\\server\share\p.csproj|\\server\share\a.cs" + "\0")).Single(), "a network path");
+            Eq(0, DroppedFiles.FromVsProjectItems(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 }).Count, "garbage: nothing");
+            Eq(0, DroppedFiles.FromVsProjectItems(null).Count, "no data");
+            True(DroppedFiles.VsProjectItemFormats.Contains("CF_VSSTGPROJECTITEMS") && DroppedFiles.VsProjectItemFormats.Contains("CF_VSREFPROJECTITEMS"), "both formats");
+        }
+
         // Spreadsheet cells paste as text, not as the picture Excel puts beside them (as VS Code 2.1.339)
         private static void Test_ClipboardPaste_SpreadsheetCells()
         {
