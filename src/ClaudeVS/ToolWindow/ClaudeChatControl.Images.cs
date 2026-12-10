@@ -39,6 +39,46 @@ namespace ClaudeVS.ToolWindow
             return true;
         }
 
+        /// <summary>
+        /// Files dragged onto the chat (from Explorer) are attached, images as images (Phase 126): the chat took no drop
+        /// before, and the box took a dropped file as nothing. Hooked on the whole control, ahead of the input box's own
+        /// text dropping, which still handles dragged text.
+        /// </summary>
+        private void InitFileDrop()
+        {
+            AllowDrop = true;
+            PreviewDragOver += (s, e) =>
+            {
+                if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return; // text: the box's own drop
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            };
+            PreviewDragEnter += (s, e) =>
+            {
+                if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            };
+            PreviewDrop += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (!(e.Data.GetData(DataFormats.FileDrop) is string[] paths)) return;
+                e.Handled = true;
+                AttachDropped(paths);
+            };
+        }
+
+        /// <summary>Images with the prompt, everything else (folders too) as references; for a drop and for Attach files.</summary>
+        private void AttachDropped(IEnumerable<string> paths)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var split = DroppedFiles.Sort(paths);
+            foreach (var f in split.References) AttachFile(f);
+            if (split.Images.Count > 0) AddImages(() => split.Images.Select(ImageAttachments.FromFile).ToList());
+            if (split.Missing.Count > 0)
+                Append($"Not attached: {string.Join(", ", split.Missing.Take(3).Select(System.IO.Path.GetFileName))}{(split.Missing.Count > 3 ? ", …" : "")} (not found on disk; save it to a folder first).\n");
+        }
+
         /// <summary>Encodes images (scaled to the API's 1568 px limit) and shows them above the input box.</summary>
         private void AddImages(Func<List<ImageAttachment>> load)
         {

@@ -189,6 +189,7 @@ namespace ClaudeVS.ToolWindow
             _modelChoice = _defaultModelTaken = Options?.DefaultModel ?? ModelChoice.Auto;
             IsVisibleChanged += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); if (IsVisible) { FollowDefaultModel(); RestoreDraft(); } };
             _prompt.GotKeyboardFocus += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); RestoreDraft(); }; // a solution opened since
+            InitFileDrop(); // files dragged onto the chat are attached (Phase 126)
             _mode = Options?.PermissionMode ?? PermissionModeChoice.AcceptEdits;
             Content = BuildLayout();
             InitTheme();
