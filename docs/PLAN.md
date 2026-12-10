@@ -3867,6 +3867,32 @@ Checked, nothing to change:
 - Archiving an idle chat leaving Claude running (VS Code 2.1.341): archiving here only hides a session from the list;
   a chat that has it open keeps it, as before
 
+## Phase 126 — Typed /effort, words typed on a prompt or a question, and files dropped on the chat
+
+Planned on 2026-12-10 on the same branch, after another "continue on the same branch" with PR #104 open. Four more
+from the 2.1.339–2.1.341 changelog, checked here first (the first probed with 2.1.341).
+
+- [ ] **A typed /effort.** VS Code 2.1.339: "`/effort` without a level opens the model picker, which has the Effort
+      slider". Probed with 2.1.341 (`-p`, no model call): `/effort` answers "Usage: /effort
+      <low|medium|high|xhigh|max|auto>", `/effort high` "Set effort level to high (this session only): …", a wrong
+      level "Unknown option: bogus. …". Here `/effort` alone goes to Claude Code for that usage line, and after
+      `/effort high` the effort chip and the session still hold the old level, so the next prompt sets it back, as
+      `/model` did before Phase 123. `/effort` alone opens the chat's model menu (its Effort group) without sending;
+      a level that Claude Code took is taken by the chip and the session. Tests from the probed text
+- [ ] **Words typed in the permission bar.** VS Code 2.1.339 fixed "permission prompts … losing words typed on them
+      when you chose Yes or pressed Esc". Here Esc in the bar's "Tell Claude what to do instead" box clears it, and
+      Allow drops what was typed there (it only goes with a Deny). Esc moves the words to the message box, and Allow
+      with words typed puts them there too, with a line that says so, so they can be sent next. Tests for the merge
+      into what is in the box
+- [ ] **Typing on a question's option.** 2.1.339: "type on any option to answer in your own words, and Esc moves what
+      you typed to the prompt". Here a letter typed while an option of a question card has focus does nothing. It goes
+      to that question's Other box (picking Other), so you answer in your own words without reaching for it; Esc in
+      the Other box moves what is typed to the message box. `QuestionCardKeys` with tests
+- [ ] **Files dropped on the chat.** 2.1.339 fixed `/add-dir`, `/cd` and `/export` "not accepting a … dragged-in
+      path"; here the chat takes no drop at all: a file dragged from Explorer onto the box lands as nothing (or as its
+      path's text). Dropping files attaches them as the @ list does, images as images; a dropped folder is attached
+      as a reference too. The choice from the dropped paths in Core, with tests
+
 ---
 
 ## Working in Visual Studio — daily loop
