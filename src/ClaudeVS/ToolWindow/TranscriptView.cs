@@ -1467,6 +1467,17 @@ namespace ClaudeVS.ToolWindow
                     e.Handled = true;
                     Apply(Core.Cli.QuestionCardKeys.OnOtherCheckBox(key, stops.Count, multi), other);
                 };
+                // Typing on an option answers in your own words (Phase 126, as Claude Code 2.1.339): the letters go
+                // to this question's Other box, which picks Other
+                foreach (var typedOn in choices.Select(c => (UIElement)c.Box).Concat(new UIElement[] { other }))
+                    typedOn.PreviewTextInput += (s, e) =>
+                    {
+                        if (!Core.Cli.QuestionCardKeys.TypesIntoOther(e.Text)) return;
+                        e.Handled = true;
+                        otherText.Focus(); // picks Other
+                        otherText.AppendText(e.Text);
+                        otherText.CaretIndex = otherText.Text.Length;
+                    };
                 var otherRow = new StackPanel { Orientation = Orientation.Horizontal };
                 otherRow.Children.Add(other);
                 otherRow.Children.Add(otherText);

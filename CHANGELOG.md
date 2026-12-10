@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Type on a question's option to answer in your own words:** a letter typed while an option of Claude's question
+  has focus goes to that question's Other box and picks Other. As Claude Code's questions do since 2.1.339.
 - **@ file names with spaces:** the @ file list stays open past a space while a file's path still holds what you
   typed, so `@My No` finds `My Notes.md`; typing on into a sentence closes it as before. As VS Code's @ list finds
   names with spaces since Claude Code 2.1.339.

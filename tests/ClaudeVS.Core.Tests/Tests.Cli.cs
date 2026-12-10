@@ -832,6 +832,11 @@ namespace ClaudeVS.Core.Tests
             // Questions
             Eq(1, QuestionCardKeys.NextQuestion(0, 2));
             Eq(null, QuestionCardKeys.NextQuestion(1, 2), "after the last: answer");
+            // Phase 126: typing on an option answers in your own words (as Claude Code 2.1.339)
+            True(QuestionCardKeys.TypesIntoOther("U") && QuestionCardKeys.TypesIntoOther("é") && QuestionCardKeys.TypesIntoOther("字"), "letters, any script");
+            True(QuestionCardKeys.TypesIntoOther("1") && QuestionCardKeys.TypesIntoOther("?"), "digits and marks");
+            True(!QuestionCardKeys.TypesIntoOther(" ") && !QuestionCardKeys.TypesIntoOther("\t"), "Space stays with the option: it toggles it");
+            True(!QuestionCardKeys.TypesIntoOther("\r") && !QuestionCardKeys.TypesIntoOther("\u001b") && !QuestionCardKeys.TypesIntoOther(""), "Enter, Esc, nothing");
         }
 
         private static void Test_TerminalText_Strip()

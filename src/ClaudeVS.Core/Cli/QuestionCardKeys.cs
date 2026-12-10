@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace ClaudeVS.Core.Cli
 {
     public enum CardKey { Up, Down, Enter }
@@ -47,6 +49,14 @@ namespace ClaudeVS.Core.Cli
             key == CardKey.Up && stops > 1
                 ? new CardStep { Focus = stops - 2, PickFocused = !multiSelect }
                 : new CardStep { Focus = stops - 1 };
+
+        /// <summary>
+        /// Text typed while an option (or the Other check box) has focus: true when it goes to the question's Other box,
+        /// picking Other, so you answer in your own words (Phase 126, as Claude Code 2.1.339's questions). A space or
+        /// another blank stays with the option (Space toggles it); control characters are no text.
+        /// </summary>
+        public static bool TypesIntoOther(string text) =>
+            !string.IsNullOrEmpty(text) && text.Any(c => !char.IsWhiteSpace(c) && !char.IsControl(c));
 
         /// <summary>The question after <paramref name="question"/>, or null after the last: then the card answers.</summary>
         public static int? NextQuestion(int question, int questions) => question + 1 < questions ? question + 1 : (int?)null;
