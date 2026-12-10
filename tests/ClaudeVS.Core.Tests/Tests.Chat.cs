@@ -1002,6 +1002,43 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 125: the sessions list's filter finds a session by your prompts in it (as VS Code 2.1.339)
+        private static void Test_SessionPrompts_Search()
+        {
+            string file = Path.Combine(Path.GetTempPath(), "cvs-prompts-" + Guid.NewGuid().ToString("N") + ".jsonl");
+            try
+            {
+                File.WriteAllText(file, string.Join("\n",
+                    "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+                    "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"The user asked about the database migration\"}]}}",
+                    "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"migration output\"}]}}",
+                    "{\"type\":\"user\",\"isMeta\":true,\"message\":{\"content\":\"meta migration\"}}",
+                    "{\"type\":\"user\",\"isSidechain\":true,\"message\":{\"content\":\"subagent migration\"}}",
+                    "{\"type\":\"user\",\"message\":{\"content\":\"<command-name>/compact</command-name>\"}}",
+                    "not json",
+                    "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Now rename the Orders table in the migration script and update every query that uses it\"}]}}") + "\n");
+                var prompts = ClaudeVS.Core.Chat.SessionPrompts.Read(file);
+                Eq(2, prompts.Count, "your two prompts only: not answers, tool results, meta, subagents or commands");
+                Eq("Fix the build", prompts[0], "the first");
+
+                string hit = ClaudeVS.Core.Chat.SessionPrompts.Match(prompts, "MIGRATION");
+                True(hit != null && hit.StartsWith("Now rename"), "found in a later prompt, case ignored");
+                Eq(null, ClaudeVS.Core.Chat.SessionPrompts.Match(prompts, "database"), "Claude's answer isn't searched");
+                Eq(null, ClaudeVS.Core.Chat.SessionPrompts.Match(prompts, "  "), "no query");
+
+                string snip = ClaudeVS.Core.Chat.SessionPrompts.Snippet(hit, "update every query", 40);
+                True(snip.Length <= 40 && snip.Contains("update every query") && snip.StartsWith("…"), snip);
+                Eq("Fix the build", ClaudeVS.Core.Chat.SessionPrompts.Snippet("Fix\nthe   build", "build"), "short: whole, on one line");
+
+                var info = new FileInfo(file);
+                Eq(null, ClaudeVS.Core.Chat.SessionPrompts.Cached(file, info.LastWriteTimeUtc, info.Length), "not read through the cache yet");
+                ClaudeVS.Core.Chat.SessionPrompts.Get(file);
+                Eq(2, ClaudeVS.Core.Chat.SessionPrompts.Cached(file, info.LastWriteTimeUtc, info.Length).Count, "cached until the file changes");
+                Eq(null, ClaudeVS.Core.Chat.SessionPrompts.Cached(file, info.LastWriteTimeUtc, info.Length + 1), "a changed file is read again");
+            }
+            finally { try { File.Delete(file); } catch (IOException) { } }
+        }
+
         // Folder names probed with Claude Code 2.1.341: a drive root, a network share's root, a 227-character path
         private static void Test_SessionHistory_RootsAndLongPaths()
         {

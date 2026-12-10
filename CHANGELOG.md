@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Session search finds what you asked:** the sessions list's filter also looks in your prompts in each session, not
+  only its title; a session found that way shows the prompt around the match. Claude's answers aren't searched. As
+  VS Code got in Claude Code 2.1.339.
 - **A conversation from another sign-in:** Claude Code 2.1.341 is starting to refuse resuming a session that began on
   another account or API key ("this session can't continue on your current sign-in"). The chat says what happened and
   offers **Continue on this sign-in** (Claude Code restarts in the same conversation with `--allow-account-switch`) or
