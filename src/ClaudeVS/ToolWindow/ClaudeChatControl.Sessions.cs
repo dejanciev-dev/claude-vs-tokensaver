@@ -88,22 +88,29 @@ namespace ClaudeVS.ToolWindow
             if (!force && _commandsDir != null && string.Equals(dir, _commandsDir, StringComparison.OrdinalIgnoreCase)) return;
             _commandsDir = dir ?? "";
             _fileCommands = SlashCommands.Discover(dir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands);
+            _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands, _cliCommandsUtc);
         }
 
         // Your .claude/commands, and the skills Claude Code reported in its last init (2.1.319).
         private List<SlashCommand> _fileCommands = new List<SlashCommand>(SlashCommands.BuiltIn);
         private IReadOnlyList<string> _cliSkills, _cliSlashCommands;
+        // When that list came: a command file written since may be new, so it stays offered (Phase 131)
+        private DateTime? _cliCommandsUtc;
 
         /// <summary>From each init: the session's skills join the / menu and autocomplete.</summary>
         private void OnCliCommands(ClaudeEvent ev)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (ev.Skills == null || ev.SlashCommands == null) return;
-            if (_cliSkills != null && _cliSkills.SequenceEqual(ev.Skills) && _cliSlashCommands.SequenceEqual(ev.SlashCommands)) return;
+            _cliCommandsUtc = DateTime.UtcNow; // the same list again still says a file written before it wasn't loaded
+            if (_cliSkills != null && _cliSkills.SequenceEqual(ev.Skills) && _cliSlashCommands.SequenceEqual(ev.SlashCommands))
+            {
+                _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands, _cliCommandsUtc);
+                return;
+            }
             _cliSkills = ev.Skills;
             _cliSlashCommands = ev.SlashCommands;
-            _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands);
+            _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands, _cliCommandsUtc);
         }
 
         /// <summary>Session picker like VS Code's: search box, titles, compact ages ("5m", "2d").</summary>

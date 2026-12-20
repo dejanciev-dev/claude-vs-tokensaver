@@ -11,6 +11,11 @@ namespace ClaudeVS.Core.Chat
         public string Description { get; set; }
         /// <summary>"built-in", "project" or "user".</summary>
         public string Source { get; set; }
+        /// <summary>
+        /// When a project or user command's file was written or copied there (the later of the two), in UTC: one newer than
+        /// Claude Code's list of commands may simply be new (Phase 131). Unknown (MinValue) for the others.
+        /// </summary>
+        public DateTime WrittenUtc { get; set; }
         public override string ToString() => "/" + Name;
 
         /// <summary>"anthropic-skills:" for "anthropic-skills:docs" (a plugin or folder), else "".</summary>
@@ -49,14 +54,16 @@ namespace ClaudeVS.Core.Chat
         /// <c>skills</c> and <c>slash_commands</c>, so Claude-only skills and the built-in commands (many need the
         /// terminal) stay out. Commands already listed (built-in, project, user) win; source "skill".
         /// </summary>
-        public static List<SlashCommand> WithSkills(IEnumerable<SlashCommand> commands, IEnumerable<string> skills, IEnumerable<string> slashCommands)
+        public static List<SlashCommand> WithSkills(IEnumerable<SlashCommand> commands, IEnumerable<string> skills, IEnumerable<string> slashCommands, DateTime? listedUtc = null)
         {
             var list = new List<SlashCommand>(commands ?? Enumerable.Empty<SlashCommand>());
             var runnable = new HashSet<string>(slashCommands ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
             // A project or user command Claude Code didn't load (Phase 128; 2.1.340 skips one whose frontmatter is over
-            // 64 KB, probed with 2.1.341) would go to Claude as text: left out once Claude Code's list is known
+            // 64 KB, probed with 2.1.341) would go to Claude as text: left out once Claude Code's list is known. Not one
+            // written after that list came (Phase 131, as VS Code 2.1.349): it is new, and the next session lists it
             if (runnable.Count > 0)
-                list.RemoveAll(c => (c.Source == "project" || c.Source == "user") && !runnable.Contains(c.Name));
+                list.RemoveAll(c => (c.Source == "project" || c.Source == "user") && !runnable.Contains(c.Name)
+                                    && (listedUtc == null || c.WrittenUtc <= listedUtc.Value));
             var have = new HashSet<string>(list.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
             foreach (var s in skills ?? Enumerable.Empty<string>())
             {
@@ -140,8 +147,15 @@ namespace ClaudeVS.Core.Chat
             {
                 string rel = f.Substring(root.Length).TrimStart('\\', '/');
                 string name = Path.ChangeExtension(rel, null).Replace('\\', ':').Replace('/', ':');
-                yield return new SlashCommand { Name = name, Description = ReadDescription(f), Source = source };
+                yield return new SlashCommand { Name = name, Description = ReadDescription(f), Source = source, WrittenUtc = Written(f) };
             }
+        }
+
+        // A copied file keeps its old write time but gets a new creation time: the later of the two
+        private static DateTime Written(string file)
+        {
+            try { var i = new FileInfo(file); return i.LastWriteTimeUtc > i.CreationTimeUtc ? i.LastWriteTimeUtc : i.CreationTimeUtc; }
+            catch (Exception) { return DateTime.MinValue; }
         }
 
         /// <summary>"description:" from YAML front matter, else the first non-empty line, trimmed to 80 chars.</summary>

@@ -4089,11 +4089,16 @@ checked against the extension's code first.
       `custom-title` or `ai-title`; what it finds there wins over the first 400 lines' entries, as before. Most files
       stop at the first size, as before. The new test failed without it ("Old name").
       `Test_SessionHistory_NameAfterLargeMessage`; 354 offline tests pass
-- [ ] **A command added since the last session in the `/` list.** VS Code 2.1.349 fixed "the first skill or command
+- [x] **A command added since the last session in the `/` list.** VS Code 2.1.349 fixed "the first skill or command
       added to a project or home folder missing from the slash menu of new sessions". Here too, from Phase 128: a new
       chat reads `.claude/commands` again but keeps the last session's `slash_commands`, so a command added since is
       left out until the new session's first `init`. Leave out only commands whose file is older than the list (a
-      copied file counts from when it was copied). `SlashCommands.WithSkills` with tests
+      copied file counts from when it was copied). `SlashCommands.WithSkills` with tests.
+      `SlashCommand.WrittenUtc` (the later of the file's write and creation times); `WithSkills(…, listedUtc)` keeps a
+      project or user command missing from the list when it was written after the list came. The chat keeps when each
+      `init` came (`_cliCommandsUtc`), also for the same list again, so a command still missing from a later list is
+      left out once more. A new chat reads the folders again, as before. `Test_SlashCommands_NotLoaded`; 354 offline
+      tests pass
 - [ ] **Delete a session.** VS Code 2.1.347 added "a Delete button in a chat's session history". Here a session can
       only be archived. A Delete action on each row (not the open session) asks first, then moves the session's file and
       its folder (subagents, tool results) to the Recycle Bin and forgets its name, group and note. Which paths, in Core
