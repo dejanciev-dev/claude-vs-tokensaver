@@ -4075,6 +4075,35 @@ Checked, nothing to change:
   only the end of the answer (2.1.352), `context: fork` skills answering "Skill execution completed" (2.1.349): fixed
   in Claude Code
 
+## Phase 131 — More of VS Code's 2.1.345–2.1.353 fixes that were missing here
+
+Planned on 2026-12-20 on Phase 130's branch, after "continue on the same branch". Three more `[VSCode]` entries, each
+checked against the extension's code first.
+
+- [ ] **A session's newest name after a large message.** VS Code 2.1.347 fixed "renamed sessions getting their old
+      name back after a large message". Here the title is looked for in the first 400 lines and the last 256 KB; Claude
+      Code writes its `custom-title` and `ai-title` again after each turn (seen in this machine's session files), but
+      one message over 256 KB after the last of them leaves only the first lines' entries: the session's first name.
+      When the tail holds no title, look further back (4 MB, then 32 MB). `SessionHistory.ReadTitle` with tests
+- [ ] **A command added since the last session in the `/` list.** VS Code 2.1.349 fixed "the first skill or command
+      added to a project or home folder missing from the slash menu of new sessions". Here too, from Phase 128: a new
+      chat reads `.claude/commands` again but keeps the last session's `slash_commands`, so a command added since is
+      left out until the new session's first `init`. Leave out only commands whose file is older than the list (a
+      copied file counts from when it was copied). `SlashCommands.WithSkills` with tests
+- [ ] **Delete a session.** VS Code 2.1.347 added "a Delete button in a chat's session history". Here a session can
+      only be archived. A Delete action on each row (not the open session) asks first, then moves the session's file and
+      its folder (subagents, tool results) to the Recycle Bin and forgets its name, group and note. Which paths, in Core
+      with tests
+
+Checked, nothing to change:
+- The @ list hiding `src/lib` when only the top `lib` is excluded (VS Code 2.1.349): the index's `wwwroot/lib` is
+  matched by its whole path, the other noise folders by name, as before
+- Session search missing two-character Chinese, Japanese and Korean words (VS Code 2.1.346): it matches any text
+- Permission prompts answered by a number typed in the box, by Enter after typing, or by Enter in Find (VS Code
+  2.1.345, 2.1.348): the permission bar takes no number keys and never takes focus; its feedback box answers only
+  with text in it
+- A warning before the sign-in ends (VS Code 2.1.352): the meter warns 10 days ahead (`SignInExpiry`)
+
 ---
 
 ## Working in Visual Studio — daily loop
