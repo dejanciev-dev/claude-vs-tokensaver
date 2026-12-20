@@ -4048,12 +4048,18 @@ left out.
       A slash command is still one after spaces (`SlashCommands.IsCommand`), and `SendText` still drops the spaces in
       front of it. Your message in the chat, the prompt history and Claude all get the indented text.
       `Test_Sanitizer_FirstLineIndentKept`; 352 offline tests pass
-- [ ] **Continue in a copy on another sign-in.** 2.1.348: VS Code and `claude -p` "stop before a Claude plan's chat
+- [x] **Continue in a copy on another sign-in.** 2.1.348: VS Code and `claude -p` "stop before a Claude plan's chat
       continues on a Console API key. To go on, use `/fork` in VS Code, or `--fork-session` or
       `--allow-account-switch`". The 2.1.353 binary has more refusals than Phase 124 knew ("the profile in use is now
       signed in to a different organization, workspace, or account", a gateway's "your sign-in changed", "add
       --fork-session"). Know them, and offer **Continue in a copy** (a fork, as *Fork this session*) beside **Continue
-      on this sign-in** and **New chat**. `ClaudeErrorHints` with tests from the binary's text
+      on this sign-in** and **New chat**. `ClaudeErrorHints` with tests from the binary's text.
+      `IsOtherSignInSession` also knows "from the one this session began on", "your sign-in changed, and this session
+      still uses", "add --fork-session", "--fork-session (a copy)" and "run /fork to continue in a copy" (not a flag
+      error that only names `--fork-session`). `OfferAccountSwitch` adds **Continue in a copy**: `ForkSession` with the
+      transcript kept, so the next prompt resumes with `--fork-session` alone, as the refusal says. The hint and the
+      next step name it. Not run against a real refusal (still not rolled out to this account).
+      `Test_OtherSignInSession_2_1_353`; 353 offline tests pass, the Release build is clean
 - [ ] **Verify with 2.1.353 and raise `CliVersion.Tested`.** All live tests with 2.1.353; README, the Marketplace
       overview, CONTRIBUTING and the changelog say so
 

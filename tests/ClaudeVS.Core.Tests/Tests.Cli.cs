@@ -1444,7 +1444,7 @@ namespace ClaudeVS.Core.Tests
             True(!ClaudeErrorHints.IsOtherSignInSession(null), "nothing");
 
             string hint = ClaudeErrorHints.Explain(refused);
-            True(hint.Contains("another Claude account or API key") && hint.Contains("Continue on this sign-in"), hint);
+            True(hint.Contains("another Claude account, organization or API key") && hint.Contains("Continue on this sign-in"), hint);
             var step = ClaudeErrorHints.NextStep(true, "error", null, null, refused, "fix the build");
             True(step.Hint.Contains("another sign-in"), step.Hint);
             Eq("fix the build", step.Prompt, "send it again after continuing");
@@ -1453,6 +1453,23 @@ namespace ClaudeVS.Core.Tests
             True(a.Contains("--resume abc --allow-account-switch"), a);
             True(!ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { ResumeSessionId = "abc" }).Contains("--allow-account-switch"), "not unless chosen: older versions don't know it");
             True(!ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { AllowAccountSwitch = true }).Contains("--allow-account-switch"), "only when resuming");
+        }
+
+        // Phase 130: the refusals 2.1.348–2.1.353 add, as the 2.1.353 binary holds them, and the copy they offer
+        private static void Test_OtherSignInSession_2_1_353()
+        {
+            const string org = "Nothing was sent: the profile in use is now signed in to a different organization, workspace, or account from the one this session began on (--debug says which).";
+            const string gateway = "Nothing was sent: your sign-in changed, and this session still uses the previous organization's gateway. To continue on your current sign-in, exit and run claude --resume.";
+            const string print = "To continue in a copy on the current sign-in, add --fork-session.";
+            const string profile = "Nothing was sent: this session can't continue on your current sign-in. ANTHROPIC_PROFILE or a workload identity sets that sign-in, so a claude.ai login won't take its place. To keep your current sign-in, start a new session, or run /fork to continue in a copy.";
+            foreach (var t in new[] { org, gateway, print, profile })
+                True(ClaudeErrorHints.IsOtherSignInSession(t), t);
+            True(!ClaudeErrorHints.IsOtherSignInSession("Error: --await-claim cannot be combined with --continue, --resume or --fork-session."), "a flag error that names --fork-session");
+            True(ClaudeErrorHints.Explain(org).Contains("Continue in a copy"), "the hint names the copy");
+            True(ClaudeErrorHints.NextStep(true, "error", null, null, org, "go on").Hint.Contains("in a copy"), "the next step too");
+
+            string a = ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { ResumeSessionId = "abc", ForkSession = true });
+            True(a.Contains("--resume abc") && a.Contains("--fork-session") && !a.Contains("--allow-account-switch"), "a copy: --fork-session alone, as the refusal says: " + a);
         }
 
         private static void Test_SkillsAndMcp_FromRealResponses()
