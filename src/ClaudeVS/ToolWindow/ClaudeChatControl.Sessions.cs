@@ -203,7 +203,16 @@ namespace ClaudeVS.ToolWindow
                                 ShowHistoryMenu(refresh: true);
                             },
                         },
-                    },
+                    }.Concat(s.Id == currentId || open.ContainsKey(s.Id) ? Enumerable.Empty<ChatPopup.EntryAction>() : new[]
+                    {
+                        // Not the open session, nor one open elsewhere (Phase 131, as VS Code 2.1.347)
+                        new ChatPopup.EntryAction
+                        {
+                            Glyph = ChatTheme.IconDelete,
+                            Tooltip = "Delete… (to the Recycle Bin)",
+                            Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); DeleteSession(s); },
+                        },
+                    }).ToList(),
                 };
             })
             .OrderBy(e => e.Group == "Archived" ? 2 : e.Group == null ? 0 : 1)
@@ -435,6 +444,42 @@ namespace ClaudeVS.ToolWindow
                 ? "Resumed. No earlier messages could be read, but Claude has the full context. The meter updates after the first answer."
                 : "Resumed. Claude has the full context; the meter updates after the first answer.");
             _view.Box.ScrollToEnd();
+        }
+
+        /// <summary>
+        /// Deletes a session after asking (Phase 131, as VS Code 2.1.347): its file and its folder go to the Recycle Bin,
+        /// so a mistake can be undone there, and its name, group and archive flag are forgotten.
+        /// </summary>
+        private void DeleteSession(SessionInfo s)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var paths = SessionHistory.SessionPaths(s.FilePath);
+            if (paths.Count == 0) { ShowHistoryMenu(refresh: true); return; } // gone already
+            _sessions.Close();
+            int answer = VsShellUtilities.ShowMessageBox(ClaudeVSPackage.Instance ?? (IServiceProvider)ServiceProvider.GlobalProvider,
+                $"Delete the session \"{Core.TextCut.Head(s.Title ?? s.Id, 80)}\"?\n\nIts conversation goes to the Recycle Bin, where you can restore it. Files Claude changed in it stay as they are.",
+                "Delete session",
+                Microsoft.VisualStudio.Shell.Interop.OLEMSGICON.OLEMSGICON_QUERY,
+                Microsoft.VisualStudio.Shell.Interop.OLEMSGBUTTON.OLEMSGBUTTON_OKCANCEL,
+                Microsoft.VisualStudio.Shell.Interop.OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
+            if (answer != 1 /* IDOK */) return;
+            try
+            {
+                foreach (var p in paths)
+                {
+                    if (System.IO.Directory.Exists(p))
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    else
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                }
+                SaveSessionMeta(() => SessionMeta.Forget(s.Id));
+                ClaudeOutputPane.WriteLine($"Deleted session {s.Id} (to the Recycle Bin)");
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is OperationCanceledException)
+            {
+                AppendError("[sessions] ", "Could not delete the session: " + ex.Message);
+            }
+            ShowHistoryMenu(refresh: true);
         }
 
         private void NewChat()

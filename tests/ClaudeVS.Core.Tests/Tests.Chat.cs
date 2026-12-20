@@ -1054,6 +1054,35 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 131 (as VS Code 2.1.347): what deleting a session takes, and its meta forgotten
+        private static void Test_SessionHistory_DeletePaths()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "cvs-del-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string id = "3a6d8806-3e95-41e0-bb37-9f36b58457ec";
+                string file = Path.Combine(folder, id + ".jsonl"), sub = Path.Combine(folder, id);
+                File.WriteAllText(file, "{}\n");
+                Eq(file, string.Join("|", ClaudeVS.Core.Chat.SessionHistory.SessionPaths(file)), "the file alone when there is no folder");
+                Directory.CreateDirectory(Path.Combine(sub, "subagents"));
+                Eq(file + "|" + sub, string.Join("|", ClaudeVS.Core.Chat.SessionHistory.SessionPaths(file)), "and its folder");
+                Directory.CreateDirectory(Path.Combine(folder, "memory"));
+                File.WriteAllText(Path.Combine(folder, "memory.jsonl"), "{}\n");
+                Eq(0, ClaudeVS.Core.Chat.SessionHistory.SessionPaths(Path.Combine(folder, "memory.jsonl")).Count, "not a session id: nothing");
+                Eq(0, ClaudeVS.Core.Chat.SessionHistory.SessionPaths(sub).Count, "not a session file: nothing");
+                Eq(0, ClaudeVS.Core.Chat.SessionHistory.SessionPaths(null).Count, "nothing");
+
+                var meta = new SessionMetaStore(Path.Combine(folder, "sessions.json"));
+                meta.SetName(id, "Mine"); meta.SetGroup(id, "Work"); meta.SetName("other", "Theirs");
+                meta.Forget(id);
+                True(meta.Get(id) == null, "forgotten");
+                Eq("Theirs", meta.Get("other")?.Name, "the others kept");
+                meta.Forget("never-there"); // no error
+            }
+            finally { try { Directory.Delete(folder, true); } catch (IOException) { } }
+        }
+
         // Phase 131 (as VS Code 2.1.347): a session's newest name, not its first, after one large message
         private static void Test_SessionHistory_NameAfterLargeMessage()
         {

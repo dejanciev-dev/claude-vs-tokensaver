@@ -153,6 +153,24 @@ namespace ClaudeVS.Core.Chat
             return title;
         }
 
+        /// <summary>
+        /// What deleting a session takes (Phase 131, as VS Code 2.1.347 added Delete to its session history): its file
+        /// and, beside it, the folder of the same name where Claude Code keeps its subagents and large tool results. Only
+        /// for a file named by a session id (a GUID), so nothing else in the project folder (<c>memory</c>) can be
+        /// named; only paths that exist.
+        /// </summary>
+        public static List<string> SessionPaths(string sessionFile)
+        {
+            var list = new List<string>();
+            if (string.IsNullOrEmpty(sessionFile) || !sessionFile.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)) return list;
+            string id = Path.GetFileNameWithoutExtension(sessionFile);
+            if (!Guid.TryParse(id, out _)) return list;
+            if (File.Exists(sessionFile)) list.Add(sessionFile);
+            string folder = Path.Combine(Path.GetDirectoryName(sessionFile) ?? "", id);
+            if (Directory.Exists(folder)) list.Add(folder);
+            return list;
+        }
+
         /// <summary>How Claude Code names a worktree's project folder after the repository's (probed with 2.1.341).</summary>
         private const string WorktreeInfix = "--claude-worktrees-";
 

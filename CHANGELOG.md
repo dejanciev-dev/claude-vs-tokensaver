@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Delete a session:** each row of the sessions list, except the open session and one open elsewhere, has
+  **Delete…**; after you confirm, its conversation goes to the Recycle Bin and its name and group are forgotten. As VS
+  Code got in Claude Code 2.1.347.
 - **Continue in a copy:** when Claude Code won't resume a conversation that began on another account, organization or
   API key, the chat also offers **Continue in a copy**: a fork that goes on under your current sign-in and leaves the
   original as it was, as Claude Code 2.1.348 suggests with `--fork-session`. The refusals 2.1.353 adds (another
@@ -67,6 +70,10 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **A session's newest name:** after a message over 256 KB, the sessions list could show a session's first name again
+  instead of its newest; it now looks further back for the newest. As VS Code fixed in Claude Code 2.1.347.
+- **A newly added command in a new chat:** a command added to `.claude/commands` since the last session was left out
+  of a new chat's `/` list until its first prompt; it is offered now. As VS Code fixed in Claude Code 2.1.349.
 - **File names with double underscores:** `__init__.py` and `__main__.py` in Claude's answers showed as a bold "init"
   or "main" without their underscores; underscores now make bold or italic only where a word starts and ends. As VS
   Code fixed in Claude Code 2.1.346.
