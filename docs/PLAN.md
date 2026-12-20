@@ -4012,6 +4012,47 @@ named at the end of Phase 128.
       shape is the documented one, not captured from Visual Studio: the MANUAL-CHECKS row now says so.
       `Test_DroppedFiles_FromVsProjectItems`; 350 offline tests pass, the Release build is clean
 
+## Phase 130 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.345–2.1.353)
+
+Planned on 2026-12-20 with 2.1.353 installed (there were no 2.1.342–2.1.344; 2.1.350 and 2.1.351 are bug fixes only).
+Read as Phase 124 was, the `[VSCode]` entries too, each checked against the extension's code first; mods, Code Mode,
+self-hosted runner, gateway, terminal, voice, `/plugin`, cloud, Claude Tag, Code Review and Remote Control entries are
+left out.
+
+- [ ] **File names with double underscores.** VS Code 2.1.346 fixed "file links such as `__init__.py` in Claude's
+      replies losing their underscores". Here too: `MarkdownParser` takes `__init__` as bold, so `__init__.py` is drawn
+      as a bold "init" and ".py", and `a__b__c` loses its underscores the same way. Underscores open bold or italic only
+      where a word starts and close only where it ends, a file's extension (`.py`) counting as more of the word.
+      `Test_Markdown_Inlines`
+- [ ] **Sessions whose prompts start with a tag.** VS Code 2.1.346 fixed "chats missing from the session list, and
+      blank after a reload, when their prompts begin with a tag such as `<task>` and no title was made". Here a prompt
+      starting with `<` is taken for Claude Code's own wrapper, so such a session has no title and isn't listed, its
+      prompts aren't searched, and a reopened one draws none of them. Skip only the tags Claude Code writes (read from
+      the 2.1.353 binary: `<command-name>`, `<local-command-stdout>`, `<task-notification>`, `<system-reminder>` …).
+      `SessionHistory` with tests
+- [ ] **The first line's indentation kept.** VS Code 2.1.347 fixed "code pasted at the start of a line losing its
+      first line's indentation when you send it". Here the box's text is trimmed before it is sent, so pasted code
+      loses its first line's spaces. Drop blank lines before and whitespace after, not the first line's indent. In Core
+      with tests
+- [ ] **Continue in a copy on another sign-in.** 2.1.348: VS Code and `claude -p` "stop before a Claude plan's chat
+      continues on a Console API key. To go on, use `/fork` in VS Code, or `--fork-session` or
+      `--allow-account-switch`". The 2.1.353 binary has more refusals than Phase 124 knew ("the profile in use is now
+      signed in to a different organization, workspace, or account", a gateway's "your sign-in changed", "add
+      --fork-session"). Know them, and offer **Continue in a copy** (a fork, as *Fork this session*) beside **Continue
+      on this sign-in** and **New chat**. `ClaudeErrorHints` with tests from the binary's text
+- [ ] **Verify with 2.1.353 and raise `CliVersion.Tested`.** All live tests with 2.1.353; README, the Marketplace
+      overview, CONTRIBUTING and the changelog say so
+
+Checked, nothing to change:
+- Typing `/review` or `/new` running a built-in (VS Code 2.1.346): the chat's only built-in is `/compact`; any other
+  command goes to Claude Code as typed
+- The `/` menu closing on accented or CJK letters (2.1.352): the picker takes any letters after the `/`
+- `earlier_results` in `--output-format json` (2.1.353): the chat reads `stream-json`, where each turn's result comes
+  as its own event
+- Claude told that you refused a running call when you denied another (VS Code 2.1.353), `claude -p` results holding
+  only the end of the answer (2.1.352), `context: fork` skills answering "Skill execution completed" (2.1.349): fixed
+  in Claude Code
+
 ---
 
 ## Working in Visual Studio — daily loop
