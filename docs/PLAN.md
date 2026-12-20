@@ -4019,11 +4019,16 @@ Read as Phase 124 was, the `[VSCode]` entries too, each checked against the exte
 self-hosted runner, gateway, terminal, voice, `/plugin`, cloud, Claude Tag, Code Review and Remote Control entries are
 left out.
 
-- [ ] **File names with double underscores.** VS Code 2.1.346 fixed "file links such as `__init__.py` in Claude's
+- [x] **File names with double underscores.** VS Code 2.1.346 fixed "file links such as `__init__.py` in Claude's
       replies losing their underscores". Here too: `MarkdownParser` takes `__init__` as bold, so `__init__.py` is drawn
       as a bold "init" and ".py", and `a__b__c` loses its underscores the same way. Underscores open bold or italic only
       where a word starts and close only where it ends, a file's extension (`.py`) counting as more of the word.
-      `Test_Markdown_Inlines`
+      `Test_Markdown_Inlines`.
+      `ParseInlines`: `__` opens only after a non-word character (a letter, digit or `_` before it keeps it literal)
+      and closes only when `ContinuesWord` says no (no letter, digit, `_` or `.` + letter after it); single `_` the
+      same, an underscore now counting as part of a word on both sides. `*` and `**` are as before; a bare `__init__`
+      is still bold, as Markdown has it. The chat, the export and the copy all draw from it.
+      `Test_Markdown_Inlines`; 350 offline tests pass
 - [ ] **Sessions whose prompts start with a tag.** VS Code 2.1.346 fixed "chats missing from the session list, and
       blank after a reload, when their prompts begin with a tag such as `<task>` and no title was made". Here a prompt
       starting with `<` is taken for Claude Code's own wrapper, so such a session has no title and isn't listed, its

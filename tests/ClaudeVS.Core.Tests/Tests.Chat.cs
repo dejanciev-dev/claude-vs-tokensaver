@@ -481,6 +481,13 @@ namespace ClaudeVS.Core.Tests
             Eq("Text:2 * 3 = 6", Render("2 * 3 = 6"), "lone star literal");
             Eq("Text:**unclosed", Render("**unclosed"), "unclosed bold literal");
             Eq("Text:*not italic*", Render("\\*not italic\\*"), "escapes");
+            // Phase 130 (as VS Code 2.1.346): file names with double underscores keep them
+            Eq("Text:edit __init__.py and __main__.py", Render("edit __init__.py and __main__.py"), "a dunder file name");
+            Eq("Text:a__b__c", Render("a__b__c"), "inside a word");
+            Eq("Text:_x_.cs", Render("_x_.cs"), "single underscores before an extension");
+            Eq("Text:x_y_z", Render("x_y_z"), "between words");
+            Eq("Bold:bold,Text:. Then ,Italic:it,Text:.", Render("__bold__. Then _it_."), "a sentence's full stop still ends them");
+            Eq("Bold:init", Render("__init__"), "a bare __init__ is bold, as in Markdown");
         }
 
         private static void Test_Markdown_Strike()

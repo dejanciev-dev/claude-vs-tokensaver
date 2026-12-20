@@ -555,6 +555,15 @@ namespace ClaudeVS.Core.Markdown
             return Math.Min(MaxNesting, cols / 2);
         }
 
+        private static bool IsWordChar(char ch) => char.IsLetterOrDigit(ch) || ch == '_';
+
+        /// <summary>
+        /// The text at <paramref name="at"/> goes on with the word an underscore ended: a letter, a digit, another
+        /// underscore, or a file's extension (".py"), so <c>__init__.py</c> and <c>_a_.cs</c> stay as written.
+        /// </summary>
+        private static bool ContinuesWord(string s, int at) =>
+            at < s.Length && (IsWordChar(s[at]) || s[at] == '.' && at + 1 < s.Length && char.IsLetterOrDigit(s[at + 1]));
+
         /// <summary>
         /// Inline code, **bold** / __bold__, *italic* / _italic_, ~~struck~~, [text](url). Unmatched markers stay
         /// literal, except with <paramref name="openEnd"/> (text still arriving): an unclosed <c>`code</c> is code to the
@@ -605,12 +614,13 @@ namespace ClaudeVS.Core.Markdown
                 }
 
                 // **bold**, __bold__, and ~~struck~~ (Phase 96) the same way
-                if ((c == '*' || c == '_' || c == '~') && i + 1 < s.Length && s[i + 1] == c)
+                // __ only where a word starts and ends (Phase 130, as VS Code 2.1.346): __init__.py stays a file name
+                if ((c == '*' || c == '_' || c == '~') && i + 1 < s.Length && s[i + 1] == c && (c != '_' || i == 0 || !IsWordChar(s[i - 1])))
                 {
                     var kind = c == '~' ? MdInlineKind.Strike : MdInlineKind.Bold;
                     string marker = new string(c, 2);
                     int end = s.IndexOf(marker, i + 2, StringComparison.Ordinal);
-                    if (end > i + 2) { Emit(kind, s.Substring(i + 2, end - i - 2)); i = end + 2; continue; }
+                    if (end > i + 2 && (c != '_' || !ContinuesWord(s, end + 2))) { Emit(kind, s.Substring(i + 2, end - i - 2)); i = end + 2; continue; }
                     // Still arriving: "**bol" (not "2 ** 3", whose marker doesn't start a word)
                     if (i >= openFrom && end < 0 && (i + 2 == s.Length || !char.IsWhiteSpace(s[i + 2])) && (i == 0 || !char.IsLetterOrDigit(s[i - 1])))
                     {
@@ -620,10 +630,10 @@ namespace ClaudeVS.Core.Markdown
                 }
 
                 // Single * or _ for italic; _ only at word boundaries so snake_case stays intact.
-                if ((c == '*' || c == '_') && i + 1 < s.Length && !char.IsWhiteSpace(s[i + 1]) && (c == '*' || i == 0 || !char.IsLetterOrDigit(s[i - 1])))
+                if ((c == '*' || c == '_') && i + 1 < s.Length && !char.IsWhiteSpace(s[i + 1]) && (c == '*' || i == 0 || !IsWordChar(s[i - 1])))
                 {
                     int end = s.IndexOf(c, i + 1);
-                    bool boundaryOk = end > i + 1 && !char.IsWhiteSpace(s[end - 1]) && (c == '*' || end + 1 >= s.Length || !char.IsLetterOrDigit(s[end + 1]));
+                    bool boundaryOk = end > i + 1 && !char.IsWhiteSpace(s[end - 1]) && (c == '*' || !ContinuesWord(s, end + 1));
                     if (boundaryOk) { Emit(MdInlineKind.Italic, s.Substring(i + 1, end - i - 1)); i = end + 1; continue; }
                 }
 
