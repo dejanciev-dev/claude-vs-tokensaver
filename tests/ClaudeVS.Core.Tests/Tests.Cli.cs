@@ -1369,6 +1369,21 @@ namespace ClaudeVS.Core.Tests
                 True(all.Any(c => c.Name == "compact"), "the chat's built-in stays");
                 Eq(4, SlashCommands.WithSkills(files, null, null).Count, "before Claude Code says: all of the folder's");
                 Eq(4, SlashCommands.WithSkills(files, new string[0], new string[0]).Count, "an empty list says nothing");
+
+                // Phase 131 (as VS Code 2.1.349): a command added after the list came is new, not refused
+                var listed = DateTime.UtcNow;
+                string added = Path.Combine(cmds, "added.md");
+                File.WriteAllText(added, "Added later.\n");
+                File.SetCreationTimeUtc(added, listed.AddSeconds(5)); File.SetLastWriteTimeUtc(added, listed.AddSeconds(5));
+                foreach (var f in new[] { Path.Combine(cmds, "huge.md"), Path.Combine(cmds, "hello.md"), Path.Combine(cmds, "sub", "deep.md") })
+                { File.SetCreationTimeUtc(f, listed.AddMinutes(-5)); File.SetLastWriteTimeUtc(f, listed.AddMinutes(-5)); }
+                files = SlashCommands.Discover(root, null);
+                all = SlashCommands.WithSkills(files, null, probed, listed);
+                True(all.Any(c => c.Name == "added"), "written after the list: offered");
+                True(!all.Any(c => c.Name == "huge"), "written before it and not listed: still left out");
+                File.SetCreationTimeUtc(added, listed.AddSeconds(5)); File.SetLastWriteTimeUtc(added, listed.AddDays(-30));
+                True(SlashCommands.WithSkills(SlashCommands.Discover(root, null), null, probed, listed).Any(c => c.Name == "added"), "copied in: an old write time, a new creation time");
+                True(!SlashCommands.WithSkills(SlashCommands.Discover(root, null), null, probed, listed.AddMinutes(1)).Any(c => c.Name == "added"), "a later list without it: left out");
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
