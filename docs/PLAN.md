@@ -4080,11 +4080,15 @@ Checked, nothing to change:
 Planned on 2026-12-20 on Phase 130's branch, after "continue on the same branch". Three more `[VSCode]` entries, each
 checked against the extension's code first.
 
-- [ ] **A session's newest name after a large message.** VS Code 2.1.347 fixed "renamed sessions getting their old
+- [x] **A session's newest name after a large message.** VS Code 2.1.347 fixed "renamed sessions getting their old
       name back after a large message". Here the title is looked for in the first 400 lines and the last 256 KB; Claude
       Code writes its `custom-title` and `ai-title` again after each turn (seen in this machine's session files), but
       one message over 256 KB after the last of them leaves only the first lines' entries: the session's first name.
-      When the tail holds no title, look further back (4 MB, then 32 MB). `SessionHistory.ReadTitle` with tests
+      When the tail holds no title, look further back (4 MB, then 32 MB). `SessionHistory.ReadTitle` with tests.
+      `ReadTitle` reads the last 256 KB, then 4 MB, then 32 MB (`TailSizes`), stopping at the first that holds a
+      `custom-title` or `ai-title`; what it finds there wins over the first 400 lines' entries, as before. Most files
+      stop at the first size, as before. The new test failed without it ("Old name").
+      `Test_SessionHistory_NameAfterLargeMessage`; 354 offline tests pass
 - [ ] **A command added since the last session in the `/` list.** VS Code 2.1.349 fixed "the first skill or command
       added to a project or home folder missing from the slash menu of new sessions". Here too, from Phase 128: a new
       chat reads `.claude/commands` again but keeps the last session's `slash_commands`, so a command added since is

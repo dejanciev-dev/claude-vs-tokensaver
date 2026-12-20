@@ -1054,6 +1054,38 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 131 (as VS Code 2.1.347): a session's newest name, not its first, after one large message
+        private static void Test_SessionHistory_NameAfterLargeMessage()
+        {
+            string file = Path.Combine(Path.GetTempPath(), "cvs-bigtitle-" + Guid.NewGuid().ToString("N") + ".jsonl");
+            string big = "{\"type\":\"user\",\"message\":{\"content\":\"" + new string('x', 600 * 1024) + "\"}}";
+            // Past the 400 lines read from the start, so only the tail can find a later name
+            var filler = Enumerable.Range(0, 450).Select(i => "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"ok " + i + "\"}]}}");
+            try
+            {
+                File.WriteAllLines(file, new[]
+                {
+                    "{\"type\":\"user\",\"message\":{\"content\":\"Fix login\"}}",
+                    "{\"type\":\"custom-title\",\"customTitle\":\"Old name\"}",
+                    "{\"type\":\"ai-title\",\"aiTitle\":\"Login fix\"}",
+                }.Concat(filler).Concat(new[]
+                {
+                    big,
+                    "{\"type\":\"custom-title\",\"customTitle\":\"New name\"}",
+                    "{\"type\":\"user\",\"message\":{\"content\":\"" + new string('y', 300 * 1024) + "\"}}", // over 256 KB after it
+                }));
+                Eq("New name", ClaudeVS.Core.Chat.SessionHistory.ReadTitle(file), "looked for further back than the last 256 KB");
+
+                File.WriteAllLines(file, new[]
+                {
+                    "{\"type\":\"user\",\"message\":{\"content\":\"Fix login\"}}",
+                    "{\"type\":\"custom-title\",\"customTitle\":\"Only name\"}",
+                }.Concat(filler).Concat(new[] { big }));
+                Eq("Only name", ClaudeVS.Core.Chat.SessionHistory.ReadTitle(file), "none in the tail at all: the first lines' name, as before");
+            }
+            finally { File.Delete(file); }
+        }
+
         // Phase 130 (as VS Code 2.1.346): a session whose prompts start with your own tag is listed, searched and drawn
         private static void Test_SessionHistory_TaggedPrompts()
         {
