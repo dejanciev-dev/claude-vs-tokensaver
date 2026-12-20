@@ -1054,6 +1054,37 @@ namespace ClaudeVS.Core.Tests
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         }
 
+        // Phase 130 (as VS Code 2.1.346): a session whose prompts start with your own tag is listed, searched and drawn
+        private static void Test_SessionHistory_TaggedPrompts()
+        {
+            foreach (var t in new[] { "<command-name>/compact</command-name>", "<local-command-stdout>ok</local-command-stdout>", "<local-command-caveat>Caveat",
+                                      "<task-notification>\n<task-id>1</task-id>", "<system-reminder>x", "<bash-input>ls</bash-input>", "<teammate-message teammate_id=\"a\">hi",
+                                      "<cross-session-message from=\"x\">", "  <user-prompt-submit-hook>" })
+                True(ClaudeVS.Core.Chat.SessionHistory.IsCliWrapper(t), "Claude Code's own: " + t);
+            foreach (var t in new[] { "<task>Fix the build</task>", "<context>a</context> then", "<b>bold</b>", "< not a tag", "<command-name-x>", "plain", "", null })
+                True(!ClaudeVS.Core.Chat.SessionHistory.IsCliWrapper(t), "yours: " + t);
+
+            string root = Path.Combine(Path.GetTempPath(), "cvs-tagged-" + Guid.NewGuid().ToString("N"));
+            string sln = @"C:\work\tagged";
+            string folder = Path.Combine(root, ClaudeVS.Core.Chat.SessionHistory.EncodeProjectPath(sln));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string file = Path.Combine(folder, "t.jsonl");
+                File.WriteAllLines(file, new[]
+                {
+                    "{\"type\":\"user\",\"uuid\":\"c\",\"message\":{\"content\":\"<command-name>/model</command-name>\"}}",
+                    "{\"type\":\"user\",\"uuid\":\"p1\",\"message\":{\"content\":\"<task>Fix the build</task>\"}}",
+                    "{\"type\":\"assistant\",\"uuid\":\"a1\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Done\"}]}}",
+                    "{\"type\":\"user\",\"uuid\":\"n\",\"message\":{\"content\":\"<task-notification>done</task-notification>\"}}",
+                });
+                Eq("<task>Fix the build</task>", ClaudeVS.Core.Chat.SessionHistory.List(root, sln).Single().Title, "listed, titled by your prompt");
+                Eq("p1", string.Join(",", SessionTranscript.Read(file).Items.Where(i => i.Kind == TranscriptItemKind.User).Select(i => i.Uuid)), "drawn when reopened; Claude Code's own entries aren't");
+                Eq("<task>Fix the build</task>", string.Join("|", ClaudeVS.Core.Chat.SessionPrompts.Read(file)), "searched");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
         // Phase 127: a long resumed session draws its last items, but its earlier prompts can still be rewound to
         private static void Test_SessionTranscript_EarlierPrompts()
         {
