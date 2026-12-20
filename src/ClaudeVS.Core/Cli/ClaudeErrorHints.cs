@@ -30,7 +30,7 @@ namespace ClaudeVS.Core.Cli
             string e = error.ToLowerInvariant();
 
             if (IsOtherSignInSession(error))
-                return "This conversation began on another Claude account or API key, and Claude Code 2.1.341 and newer won't continue it on your current sign-in unless asked. Click Continue on this sign-in below, sign in again with the account it began with, or start a New chat.";
+                return "This conversation began on another Claude account, organization or API key, and Claude Code 2.1.341 and newer won't continue it on your current sign-in unless asked. Click Continue on this sign-in below, or Continue in a copy to leave the original as it was, sign in again with the account it began with, or start a New chat.";
             if (SignInExpiry.IsExpiredError(error))
                 return "Your Claude sign-in has expired. Click Sign in under the meter, or run `claude auth login` in a terminal, then send again.";
             if (Has(e, "external api key") || Has(e, "invalid api key") && !Has(e, "/login"))
@@ -86,7 +86,7 @@ namespace ClaudeVS.Core.Cli
             if (Has(e, "prompt is too long", "context window", "context_length"))
                 return Step("The conversation is too long for the context window", "/compact");
             if (IsOtherSignInSession(text))
-                return Step("This conversation began on another sign-in: Continue on this sign-in (above) or start a New chat, then send it again", again);
+                return Step("This conversation began on another sign-in: Continue on this sign-in or in a copy (above), or start a New chat, then send it again", again);
             // "Invalid API key · Fix external API key" (2.1.326, authentication_failed, 401): a key in the environment, not the sign-in
             if (Has(e, "external api key") || Has(e, "invalid api key") && !Has(e, "/login"))
                 return Step("Invalid API key: fix or unset ANTHROPIC_API_KEY, then send it again", again);
@@ -116,7 +116,10 @@ namespace ClaudeVS.Core.Cli
         {
             if (string.IsNullOrWhiteSpace(error)) return false;
             string e = error.ToLowerInvariant().Replace('’', '\'');
-            return Has(e, "can't continue on your current sign-in", "this session belongs to another account", "--allow-account-switch");
+            return Has(e, "can't continue on your current sign-in", "this session belongs to another account", "--allow-account-switch",
+                // 2.1.353's (Phase 130): another organization or workspace, a gateway's sign-in, and the copy it offers
+                "from the one this session began on", "your sign-in changed, and this session still uses",
+                "add --fork-session", "--fork-session (a copy)", "run /fork to continue in a copy");
         }
 
         private static readonly System.Text.RegularExpressions.Regex MaxTokensRefused = new System.Text.RegularExpressions.Regex(

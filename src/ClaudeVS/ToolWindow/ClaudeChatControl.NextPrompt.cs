@@ -55,7 +55,8 @@ namespace ClaudeVS.ToolWindow
 
         /// <summary>
         /// Claude Code 2.1.341 refused to resume a session that began on another account or API key: links to go on with it
-        /// on this sign-in (a restart with <c>--allow-account-switch</c>, in the same conversation) or to start a new one.
+        /// on this sign-in (a restart with <c>--allow-account-switch</c>, in the same conversation), in a copy
+        /// (<c>--fork-session</c>, Phase 130, as 2.1.348 offers) or to start a new one.
         /// </summary>
         private void OfferAccountSwitch()
         {
@@ -73,6 +74,15 @@ namespace ClaudeVS.ToolWindow
                         if (s != _session) return; // the chat has moved on to another conversation
                         s.Options.AllowAccountSwitch = true;
                         RestartInPlace("Continuing this conversation on your current sign-in (--allow-account-switch).");
+                    })),
+                // What 2.1.348 and newer offer too (--fork-session, VS Code's /fork): the copy goes on, the original stays
+                ("Continue in a copy",
+                    "Forks the conversation (--fork-session): the copy goes on under your current sign-in, the original stays as it was",
+                    (Action)(() =>
+                    {
+                        ThreadHelper.ThrowIfNotOnUIThread();
+                        if (s != _session) return;
+                        ForkSession(s.SessionId ?? _resumeId, _fullTitle, keepTranscript: true);
                     })),
                 ("New chat", "Starts a new conversation on your current sign-in", (Action)NewChat),
             });
