@@ -4060,8 +4060,10 @@ left out.
       transcript kept, so the next prompt resumes with `--fork-session` alone, as the refusal says. The hint and the
       next step name it. Not run against a real refusal (still not rolled out to this account).
       `Test_OtherSignInSession_2_1_353`; 353 offline tests pass, the Release build is clean
-- [ ] **Verify with 2.1.353 and raise `CliVersion.Tested`.** All live tests with 2.1.353; README, the Marketplace
-      overview, CONTRIBUTING and the changelog say so
+- [x] **Verify with 2.1.353 and raise `CliVersion.Tested`.** All live tests with 2.1.353; README, the Marketplace
+      overview, CONTRIBUTING and the changelog say so.
+      `--live-all`: 24 of 24 on the first run ($0.23, 2.9 min). `CliVersion.Tested` is 2.1.353 (`Required` stays
+      2.1.318); README, the overview (2.1.318–2.1.353), CONTRIBUTING and the changelog say so; 353 offline tests pass
 
 Checked, nothing to change:
 - Typing `/review` or `/new` running a built-in (VS Code 2.1.346): the chat's only built-in is `/compact`; any other

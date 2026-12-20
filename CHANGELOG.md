@@ -8,6 +8,10 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Continue in a copy:** when Claude Code won't resume a conversation that began on another account, organization or
+  API key, the chat also offers **Continue in a copy**: a fork that goes on under your current sign-in and leaves the
+  original as it was, as Claude Code 2.1.348 suggests with `--fork-session`. The refusals 2.1.353 adds (another
+  organization or workspace, a gateway's changed sign-in) are recognized too.
 - **The next and previous prompt:** Alt+Up and Alt+Down, in the box or the conversation, scroll to your prompt above
   or below what is shown (also in the menu, beside *Go to prompt…*), and a screen reader says which one. As VS Code
   got in Claude Code 2.1.339.
@@ -31,7 +35,7 @@ All notable changes to this project are listed here. The format follows
   another account or API key ("this session can't continue on your current sign-in"). The chat says what happened and
   offers **Continue on this sign-in** (Claude Code restarts in the same conversation with `--allow-account-switch`) or
   **New chat**; Tab puts the prompt back to send it again.
-- **Verified with Claude Code 2.1.341:** all 24 live tests pass. Still needs 2.1.318 or newer.
+- **Verified with Claude Code 2.1.353:** all 24 live tests pass. Still needs 2.1.318 or newer.
 - **A file named, then its line in words:** "`src\Login.cs` at line 12" (or ", line 12", "(line 12)") links to line
   12, as `src\Login.cs:12` does. Haiku sometimes writes it so with Claude Code 2.1.334.
 
@@ -63,6 +67,15 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **File names with double underscores:** `__init__.py` and `__main__.py` in Claude's answers showed as a bold "init"
+  or "main" without their underscores; underscores now make bold or italic only where a word starts and ends. As VS
+  Code fixed in Claude Code 2.1.346.
+- **Sessions whose prompts start with a tag:** a session whose prompts began with a tag of your own, such as
+  `<task>`, was missing from the sessions list, wasn't found by its search, and showed none of its prompts when
+  reopened: only Claude Code's own tags are left out now. As VS Code fixed in Claude Code 2.1.346.
+- **Pasted code keeps its first line's indentation:** code pasted at the start of a message lost its first line's
+  indentation when sent; only blank lines before it and spaces after it are dropped now. As VS Code fixed in Claude
+  Code 2.1.347.
 - **Commands Claude Code didn't load:** the slash list read `.claude/commands` itself, so it offered a command that
   Claude Code skipped (since 2.1.340, one whose frontmatter is over 64 KB), which then went to Claude as text. Once
   Claude Code says which it loaded, the others are left out.
