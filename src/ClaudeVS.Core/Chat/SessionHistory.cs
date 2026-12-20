@@ -254,7 +254,38 @@ namespace ClaudeVS.Core.Chat
             if (string.IsNullOrWhiteSpace(text)) return null;
             text = text.Trim();
             // Skip CLI-generated wrappers (command output, caveats, hook messages) and tool results.
-            return text.StartsWith("<") ? null : text;
+            return IsCliWrapper(text) ? null : text;
+        }
+
+        /// <summary>
+        /// The tags Claude Code wraps its own entries in, read from the 2.1.353 binary: a slash command and its output,
+        /// a <c>!</c> command, a background task's report, a hook's or a teammate's message. Your own text can start
+        /// with a tag too (<c>&lt;task&gt;</c>), which isn't one of these.
+        /// </summary>
+        private static readonly HashSet<string> CliWrapperTags = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "command-name", "command-message", "command-args", "command-contents",
+            "local-command-stdout", "local-command-stderr", "local-command-caveat",
+            "bash-input", "bash-stdout", "bash-stderr", "daemon-stderr",
+            "task-notification", "system-reminder", "user-prompt-submit-hook", "user-memory-input", "tool_use_error",
+            "mcp-server-note", "cross-session-message", "channel", "teammate-message", "session-context",
+            "ide_selection", "ide_opened_file",
+        };
+
+        /// <summary>
+        /// The text starts with one of Claude Code's own tags (Phase 130, as VS Code 2.1.346 fixed "chats missing from
+        /// the session list … when their prompts begin with a tag such as <c>&lt;task&gt;</c>"): not something you typed.
+        /// Before, any text starting with <c>&lt;</c> was taken for one.
+        /// </summary>
+        public static bool IsCliWrapper(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            text = text.TrimStart();
+            if (text.Length < 2 || text[0] != '<') return false;
+            int end = 1;
+            while (end < text.Length && (char.IsLetterOrDigit(text[end]) || text[end] == '-' || text[end] == '_')) end++;
+            if (end == 1 || end < text.Length && text[end] != '>' && text[end] != ' ' && text[end] != '/') return false;
+            return CliWrapperTags.Contains(text.Substring(1, end - 1));
         }
 
         /// <summary>Compact age like the VS Code session list: "now", "5m", "3h", "2d", "6w", "1y".</summary>

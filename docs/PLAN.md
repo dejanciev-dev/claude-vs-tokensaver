@@ -4029,12 +4029,17 @@ left out.
       same, an underscore now counting as part of a word on both sides. `*` and `**` are as before; a bare `__init__`
       is still bold, as Markdown has it. The chat, the export and the copy all draw from it.
       `Test_Markdown_Inlines`; 350 offline tests pass
-- [ ] **Sessions whose prompts start with a tag.** VS Code 2.1.346 fixed "chats missing from the session list, and
+- [x] **Sessions whose prompts start with a tag.** VS Code 2.1.346 fixed "chats missing from the session list, and
       blank after a reload, when their prompts begin with a tag such as `<task>` and no title was made". Here a prompt
       starting with `<` is taken for Claude Code's own wrapper, so such a session has no title and isn't listed, its
       prompts aren't searched, and a reopened one draws none of them. Skip only the tags Claude Code writes (read from
       the 2.1.353 binary: `<command-name>`, `<local-command-stdout>`, `<task-notification>`, `<system-reminder>` …).
-      `SessionHistory` with tests
+      `SessionHistory` with tests.
+      `SessionHistory.IsCliWrapper`: the text's first tag name (ended by `>`, a space or `/`) is one of the 23 found in
+      the binary (slash commands and their output, `!` commands, background reports, hooks, teammates, channels, the
+      IDE's selection notes). The title, the session search (`SessionPrompts`) and the reopened transcript all use it;
+      the extension adds no tag of its own in front of a prompt. `Test_SessionHistory_TaggedPrompts`; 351 offline
+      tests pass
 - [ ] **The first line's indentation kept.** VS Code 2.1.347 fixed "code pasted at the start of a line losing its
       first line's indentation when you send it". Here the box's text is trimmed before it is sent, so pasted code
       loses its first line's spaces. Drop blank lines before and whitespace after, not the first line's indent. In Core

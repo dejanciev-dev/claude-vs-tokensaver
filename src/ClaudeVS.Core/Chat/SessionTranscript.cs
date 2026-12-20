@@ -270,7 +270,7 @@ namespace ClaudeVS.Core.Chat
         {
             text = text?.Trim();
             // CLI-generated wrappers and notes, and the extension's own notes for Claude: not something you typed.
-            if (string.IsNullOrEmpty(text) || text.StartsWith("<") || text.StartsWith("[Request interrupted") || ClaudeSession.IsEditorNote(text)) return;
+            if (string.IsNullOrEmpty(text) || SessionHistory.IsCliWrapper(text) || text.StartsWith("[Request interrupted") || ClaudeSession.IsEditorNote(text)) return;
             items.Add(new TranscriptItem { Kind = TranscriptItemKind.User, Text = text, Uuid = uuid, TimestampUtc = time });
         }
     }
