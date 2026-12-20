@@ -1930,6 +1930,20 @@ namespace ClaudeVS.Core.Tests
             True(PromptSanitizer.IsLongPaste(new string('x', 801)) && !PromptSanitizer.IsLongPaste(new string('x', 800)), "800-char limit");
         }
 
+        // Phase 130 (as VS Code 2.1.347): code pasted at the start keeps its first line's indentation
+        private static void Test_Sanitizer_FirstLineIndentKept()
+        {
+            Eq("    if (x)\r\n        y();", PromptSanitizer.TrimForSending("    if (x)\r\n        y();  \r\n\r\n"), "the indent stays, the end goes");
+            Eq("\tfoo();", PromptSanitizer.TrimForSending("\r\n  \n\tfoo();"), "blank lines before it go");
+            Eq("hello", PromptSanitizer.TrimForSending("hello "), "plain text as before");
+            Eq("", PromptSanitizer.TrimForSending(" \r\n\t "), "only whitespace: nothing");
+            Eq("", PromptSanitizer.TrimForSending(null), "nothing");
+            Eq("  /compact", PromptSanitizer.TrimForSending("  /compact"), "a command is still read after its spaces (SlashCommands.IsCommand)");
+            True(SlashCommands.IsCommand(PromptSanitizer.TrimForSending("  /compact")), "and is one");
+            var built = new PromptContextBuilder().Build("    return 1;\nwhy?", null, null, null, null);
+            True(built.Text.EndsWith("    return 1;\nwhy?"), "Claude gets it indented: " + built.Text);
+        }
+
         private static void Test_Compaction_SummaryReadAndCleaned()
         {
             string summary = "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion.\\n\\n<system-reminder>\\n<tools-used-before-summary>Read</tools-used-before-summary>\\n</system-reminder>\\n\\n## Summary\\n1. Fixed the login bug.";

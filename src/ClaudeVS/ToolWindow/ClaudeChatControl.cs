@@ -936,7 +936,8 @@ namespace ClaudeVS.ToolWindow
         private void SendFromBox()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            string text = _prompt.Text.Trim();
+            // Code pasted first keeps its first line's indentation (Phase 130, as VS Code 2.1.347)
+            string text = PromptSanitizer.TrimForSending(_prompt.Text);
             if (text.Length == 0 && _images.Count == 0) return; // an image alone is a valid prompt
             // /effort alone opens the model menu with its effort levels (Phase 126, as VS Code 2.1.339 opens its picker)
             if (_images.Count == 0 && ChoiceNames.IsBareEffortCommand(text)) { _prompt.Clear(); ShowModelMenu(); return; }

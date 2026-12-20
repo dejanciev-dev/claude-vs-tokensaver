@@ -62,6 +62,25 @@ namespace ClaudeVS.Core.Context
             || (c >= '⁦' && c <= '⁩') // bidi isolates
             || c == '﻿';                   // byte-order mark / zero-width no-break space
 
+        /// <summary>
+        /// The message as it is sent (Phase 130, as VS Code 2.1.347 fixed "code pasted at the start of a line losing its
+        /// first line's indentation when you send it"): blank lines before it and whitespace after it go, the first
+        /// line's own indentation stays. Empty when there is nothing but whitespace.
+        /// </summary>
+        public static string TrimForSending(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            text = text.TrimEnd();
+            int start = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '\n') start = i + 1;
+                else if (c != ' ' && c != '\t' && c != '\r' && !char.IsWhiteSpace(c)) break;
+            }
+            return text.Substring(start);
+        }
+
         /// <summary>True for a paste that should be marked: over 800 characters or more than 2 line breaks.</summary>
         public static bool IsLongPaste(string pasted) =>
             !string.IsNullOrEmpty(pasted) && (pasted.Length > LongPasteChars || pasted.Count(ch => ch == '\n') > LongPasteLineBreaks);

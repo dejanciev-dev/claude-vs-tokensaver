@@ -4040,10 +4040,14 @@ left out.
       IDE's selection notes). The title, the session search (`SessionPrompts`) and the reopened transcript all use it;
       the extension adds no tag of its own in front of a prompt. `Test_SessionHistory_TaggedPrompts`; 351 offline
       tests pass
-- [ ] **The first line's indentation kept.** VS Code 2.1.347 fixed "code pasted at the start of a line losing its
+- [x] **The first line's indentation kept.** VS Code 2.1.347 fixed "code pasted at the start of a line losing its
       first line's indentation when you send it". Here the box's text is trimmed before it is sent, so pasted code
       loses its first line's spaces. Drop blank lines before and whitespace after, not the first line's indent. In Core
-      with tests
+      with tests.
+      `PromptSanitizer.TrimForSending`, used by `SendFromBox` and by `PromptContextBuilder` (which trimmed it again).
+      A slash command is still one after spaces (`SlashCommands.IsCommand`), and `SendText` still drops the spaces in
+      front of it. Your message in the chat, the prompt history and Claude all get the indented text.
+      `Test_Sanitizer_FirstLineIndentKept`; 352 offline tests pass
 - [ ] **Continue in a copy on another sign-in.** 2.1.348: VS Code and `claude -p` "stop before a Claude plan's chat
       continues on a Console API key. To go on, use `/fork` in VS Code, or `--fork-session` or
       `--allow-account-switch`". The 2.1.353 binary has more refusals than Phase 124 knew ("the profile in use is now

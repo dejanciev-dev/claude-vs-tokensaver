@@ -112,7 +112,7 @@ namespace ClaudeVS.Core.Context
                 result.AttachedErrors = errorCount;
             }
 
-            sb.Append(userPrompt?.Trim() ?? "");
+            sb.Append(PromptSanitizer.TrimForSending(userPrompt)); // the first line's indentation stays (Phase 130)
             result.Text = sb.ToString();
             if (result.CharsAvoided < 0) result.CharsAvoided = 0;
             return result;
