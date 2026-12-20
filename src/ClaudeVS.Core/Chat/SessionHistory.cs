@@ -207,17 +207,23 @@ namespace ClaudeVS.Core.Chat
 
                     // The rest of the file: all of it when it is small, else only the tail (the reader buffers ahead,
                     // so seek from the end rather than from the reader's position).
-                    if (stream.Length > TailBytes * 2 && !reader.EndOfStream)
+                    if (stream.Length <= TailBytes * 2 || reader.EndOfStream) ReadTitles(reader, ref custom, ref ai);
+                    else
                     {
-                        stream.Position = stream.Length - TailBytes;
-                        reader = new StreamReader(stream, Encoding.UTF8);
-                        reader.ReadLine(); // probably a partial line
-                    }
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        if (line.IndexOf("-title\"", StringComparison.Ordinal) < 0) continue; // cheap filter before parsing
-                        var o = ParseLine(line);
-                        if (o != null) ReadTitleEntry(o, ref custom, ref ai);
+                        // A tail with no title (one large message after the last one) is looked at further back
+                        // (Phase 131, as VS Code 2.1.347): else the first lines' name, an old one, would show
+                        string tailCustom = null, tailAi = null;
+                        foreach (long size in TailSizes)
+                        {
+                            long from = Math.Max(0, stream.Length - size);
+                            stream.Position = from;
+                            reader = new StreamReader(stream, Encoding.UTF8);
+                            if (from > 0) reader.ReadLine(); // probably a partial line
+                            ReadTitles(reader, ref tailCustom, ref tailAi);
+                            if (tailCustom != null || tailAi != null || from == 0) break;
+                        }
+                        custom = tailCustom ?? custom;
+                        ai = tailAi ?? ai;
                     }
                 }
             }
@@ -225,6 +231,20 @@ namespace ClaudeVS.Core.Chat
             catch (UnauthorizedAccessException) { }
             string title = new[] { custom, ai, summary, firstPrompt }.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
             return title == null ? null : Clean(title);
+        }
+
+        /// <summary>How far back from the end a title is looked for, in turn, until one is found (Phase 131).</summary>
+        private static readonly long[] TailSizes = { TailBytes, 4L * 1024 * 1024, 32L * 1024 * 1024 };
+
+        private static void ReadTitles(StreamReader reader, ref string custom, ref string ai)
+        {
+            string line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (line.IndexOf("-title\"", StringComparison.Ordinal) < 0) continue; // cheap filter before parsing
+                var o = ParseLine(line);
+                if (o != null) ReadTitleEntry(o, ref custom, ref ai);
+            }
         }
 
         private static void ReadTitleEntry(JObject o, ref string custom, ref string ai)
