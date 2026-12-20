@@ -45,6 +45,17 @@ namespace ClaudeVS.Core.Chat
             Update(sessionId, m => m.Name = name);
         }
 
+        /// <summary>Forgets a deleted session's name, group and archive flag (Phase 131).</summary>
+        public void Forget(string sessionId)
+        {
+            if (string.IsNullOrEmpty(sessionId)) return;
+            lock (Gate)
+            {
+                var all = Read();
+                if (all.Remove(sessionId)) Write(all);
+            }
+        }
+
         public void SetArchived(string sessionId, bool archived) => Update(sessionId, m =>
         {
             m.Archived = archived;

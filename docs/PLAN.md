@@ -4099,10 +4099,17 @@ checked against the extension's code first.
       `init` came (`_cliCommandsUtc`), also for the same list again, so a command still missing from a later list is
       left out once more. A new chat reads the folders again, as before. `Test_SlashCommands_NotLoaded`; 354 offline
       tests pass
-- [ ] **Delete a session.** VS Code 2.1.347 added "a Delete button in a chat's session history". Here a session can
+- [x] **Delete a session.** VS Code 2.1.347 added "a Delete button in a chat's session history". Here a session can
       only be archived. A Delete action on each row (not the open session) asks first, then moves the session's file and
-      its folder (subagents, tool results) to the Recycle Bin and forgets its name, group and note. Which paths, in Core
-      with tests
+      its folder (subagents, tool results) to the Recycle Bin and forgets its name, group and archive flag. Which
+      paths, in Core with tests.
+      `SessionHistory.SessionPaths`: the `.jsonl` and the folder of the same name, only for a file named by a GUID
+      (nothing else in the project folder, such as `memory`, can be named). `SessionMetaStore.Forget`. Each row but
+      the open session and those open in another process (Claude Code's registry, as the list's Open filter reads it)
+      gets **Delete…**: an OK/Cancel question (Cancel first), then the Recycle Bin (`Microsoft.VisualBasic`'s
+      `FileSystem`), the meta forgotten, the list refreshed. Claude Code's `file-history` checkpoints of the session
+      are left for Claude Code to clear. Not clicked in VS yet: a MANUAL-CHECKS §3 row.
+      `Test_SessionHistory_DeletePaths`; 355 offline tests pass, the Release build is clean
 
 Checked, nothing to change:
 - The @ list hiding `src/lib` when only the top `lib` is excluded (VS Code 2.1.349): the index's `wwwroot/lib` is
