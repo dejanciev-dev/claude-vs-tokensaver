@@ -126,7 +126,7 @@ namespace ClaudeVS.Core.Cli
 
             var thinking = Get("alwaysThinkingEnabled");
             if (thinking.Value?.Type == JTokenType.Boolean && (bool)thinking.Value)
-                Add("alwaysThinkingEnabled: true", thinking.Source, "every turn thinks first, billed as output (the dearest tokens). The chat's Thinking switch turns it off per conversation");
+                Add("alwaysThinkingEnabled: true", thinking.Source, "every turn thinks first, billed as output (the dearest tokens). The chat's Thinking switch turns it off per conversation on a model that can go without; the current ones always think, and a lower effort thinks less");
             var budget = Env("MAX_THINKING_TOKENS");
             if (int.TryParse(budget.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int b) && b >= 16000)
                 Add("env MAX_THINKING_TOKENS=" + budget.Value, budget.Source, "a large thinking budget: a turn can think that much, billed as output. Lower it, or remove it");

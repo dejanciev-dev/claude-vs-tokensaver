@@ -4137,10 +4137,16 @@ sandbox, `claude agents`, Remote Control, Code Review and Claude Desktop entries
       Sonnet 5.6 and Opus 5.6 ($0.037): the default prices give Claude Code's own `costUSD` to the last digit. The
       models list as captured, without the account it also names. `Test_ModelCatalog_RealCli_2_1_357`,
       `Test_Prices_MatchTheCliCosts`, `Test_CacheBreak_ModelChange_And_Prefix`; 356 offline tests pass
-- [ ] **The Thinking switch on models that always think.** 2.1.357's models list has `supportsThinkingOff: false` for
+- [x] **The Thinking switch on models that always think.** 2.1.357's models list has `supportsThinkingOff: false` for
       Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2. Probed: with thinking off at high effort Haiku thought 1,391 tokens
       (1,350 with it on) and Sonnet 387 (382). The menu says "Off answers faster and cheaper". Say that the model always
       thinks and that a lower effort thinks less; keep the switch for models that take it. `ModelCatalog` with tests.
+      `ModelInfo.CanTurnThinkingOff` reads `supportsThinkingOff`; `ModelPickerText.AlwaysThinks` words it, for the
+      model the next turn goes to, or for Auto before any answer when none of Haiku, Sonnet and Opus can go without.
+      The menu row says it and is disabled while the switch is on; a switch left off can still be turned back on. The
+      chip drops "no thinking" there and is redrawn on each init, when the models are known. The
+      `alwaysThinkingEnabled` text in *Settings that cost* says so too. `Test_ModelCatalog_RealCli_2_1_357`; 356
+      offline tests pass, Release build clean
 - [ ] **A failed request waiting to be tried again.** VS Code 2.1.354 fixed "the panel giving no sign that a failed
       request is waiting to be retried". Here too: `system` / `api_retry` (attempt, `max_retries`, `retry_delay_ms`,
       `error_status`, `error`) is dropped, so the strip says "Pondering…" while the API is overloaded. Say so in the
