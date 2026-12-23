@@ -4197,10 +4197,15 @@ code first, and one bug found on the way.
       The text in Core with tests.
       `PermissionPrompt.AnswerText` words the answer; Phase 126's line about moved words had taken the `else` that
       belonged to the Allow. `Test_PermissionPrompt_AnswerText`; 359 offline tests pass, Release build clean
-- [ ] **An unsent message kept over a crash.** VS Code 2.1.354 fixed "an unsent prompt in the side bar sometimes being
+- [x] **An unsent message kept over a crash.** VS Code 2.1.354 fixed "an unsent prompt in the side bar sometimes being
       lost when VS Code crashes". Here it is saved only when the window closes, so a crash loses it. Save it while you
       type; another chat window or another Visual Studio must not take a message still being typed. `DraftStore` with
       tests.
+      `DraftStore.SaveOpen` writes the box to a file of the chat's own (`drafts-open`) every two seconds while you
+      type, so two Visual Studios don't write one file; its name holds the process id and start time. `Take` leaves it
+      while that process runs, and otherwise takes the newest of what a crash and a closed chat left. Sending or
+      clearing removes it; closing the chat turns it into the solution's draft as before. `Test_DraftStore`; 359
+      offline tests pass, Release build clean
 - [ ] **A session opened while Claude works.** VS Code 2.1.354 opens the picked session in a new tab while Claude is
       working, so the work isn't stopped. Here picking one ends the running turn. Open it in a new chat window then.
 - [ ] **A session that is open elsewhere.** 2.1.354 adds "a notice when you resume a conversation in a terminal while it's

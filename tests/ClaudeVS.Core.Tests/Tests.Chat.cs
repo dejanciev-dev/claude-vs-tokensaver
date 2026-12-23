@@ -1232,6 +1232,29 @@ namespace ClaudeVS.Core.Tests
                 store.Save(@"C:\work\app", new string('x', ClaudeVS.Core.Chat.DraftStore.MaxChars + 10), now);
                 Eq(ClaudeVS.Core.Chat.DraftStore.MaxChars, store.Take(@"C:\work\app", now).Length, "a huge one is cut");
 
+                // The message being typed (Phase 133): one file a chat, taken only once its Visual Studio is gone
+                string mine = ClaudeVS.Core.Chat.DraftStore.NewOwner(), crashed = "1-2-abc", older = "1-2-def";
+                True(ClaudeVS.Core.Chat.DraftStore.OwnerAlive(mine), "this process: " + mine);
+                True(!ClaudeVS.Core.Chat.DraftStore.OwnerAlive(System.Diagnostics.Process.GetCurrentProcess().Id + "-5-abc"), "the same id, another start time");
+                True(!ClaudeVS.Core.Chat.DraftStore.OwnerAlive("notes"), "not an owner");
+                store.SaveOpen(mine, @"C:\work\app", "still typing", now);
+                Eq(null, store.Take(@"C:\work\app", now), "another chat's message, being typed");
+                store.SaveOpen(crashed, @"C:\work\app\", "typed before the crash", now.AddMinutes(2));
+                store.SaveOpen(older, @"C:\work\app", "in a second window", now.AddMinutes(1));
+                store.Save(@"C:\work\app", "closed before", now);
+                Eq(null, store.Take(@"C:\work\third", now.AddMinutes(3)), "another solution");
+                Eq("typed before the crash", store.Take(@"c:\work\APP", now.AddMinutes(3)), "the newest first");
+                Eq("in a second window", store.Take(@"C:\work\app", now.AddMinutes(3)), "then the other window's");
+                Eq("closed before", store.Take(@"C:\work\app", now.AddMinutes(3)));
+                Eq(null, store.Take(@"C:\work\app", now.AddMinutes(3)), "each once");
+                store.SaveOpen(crashed, @"C:\work\app", "sent", now); store.SaveOpen(crashed, @"C:\work\app", "", now);
+                Eq(null, store.Take(@"C:\work\app", now), "sent or cleared: gone");
+                store.SaveOpen(crashed, @"C:\work\app", "old", now);
+                Eq(null, store.Take(@"C:\work\app", now + ClaudeVS.Core.Chat.DraftStore.MaxAge + TimeSpan.FromMinutes(1)), "a week at most");
+                Eq(mine + ".json", string.Join("|", Directory.GetFiles(Path.Combine(dir, "sub", "drafts-open")).Select(Path.GetFileName)), "only the live one is left");
+                store.SaveOpen(mine, @"C:\work\app", null, now);
+                store.SaveOpen(mine, null, "no solution", now);
+
                 store.Save(null, "no solution", now);
                 File.WriteAllText(store.Path, "{ damaged");
                 Eq(null, store.Take(@"C:\work\app", now), "a damaged file reads as empty");

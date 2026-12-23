@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
@@ -10,6 +11,8 @@ namespace ClaudeVS.Core.Chat
     /// A message typed in the chat but not sent, kept per solution when the chat window or Visual Studio closes, and put
     /// back the next time a chat opens on that solution (Phase 125; VS Code keeps it over a window reload since Claude
     /// Code 2.1.341). One draft a solution, the last one saved; a week at most; one JSON file beside the prompt history.
+    /// While you type, each chat keeps its message in a file of its own (<see cref="SaveOpen"/>, Phase 133), so a crash of
+    /// Visual Studio doesn't lose it; nobody else takes that one while the Visual Studio it belongs to runs.
     /// </summary>
     public sealed class DraftStore
     {
@@ -19,6 +22,13 @@ namespace ClaudeVS.Core.Chat
 
         private sealed class Entry
         {
+            public DateTime SavedUtc { get; set; }
+            public string Text { get; set; }
+        }
+
+        private sealed class OpenEntry
+        {
+            public string Solution { get; set; }
             public DateTime SavedUtc { get; set; }
             public string Text { get; set; }
         }
@@ -53,19 +63,84 @@ namespace ClaudeVS.Core.Chat
 
         /// <summary>
         /// The solution's draft, removed from the file so another chat window doesn't get it too; null when there is none
-        /// or it is older than <see cref="MaxAge"/>. Throws on an I/O error writing the file back.
+        /// or it is older than <see cref="MaxAge"/>. One left by a Visual Studio that crashed counts too: the newest of
+        /// them all is taken. Throws on an I/O error writing the file back.
         /// </summary>
-        public string Take(string solution, DateTime nowUtc)
+        /// <param name="isAlive">Whether an owner's Visual Studio still runs; <see cref="OwnerAlive"/> by default.</param>
+        public string Take(string solution, DateTime nowUtc, Func<string, bool> isAlive = null)
         {
             if (string.IsNullOrEmpty(solution)) return null;
             lock (Gate)
             {
                 var all = Read();
-                if (!all.TryGetValue(Key(solution), out var entry)) return null;
+                all.TryGetValue(Key(solution), out var kept);
+                var left = LeftOpen(nowUtc, isAlive ?? OwnerAlive).Where(o => Key(o.Entry.Solution) == Key(solution))
+                    .OrderByDescending(o => o.Entry.SavedUtc).FirstOrDefault();
+                if (left.Entry != null && (kept == null || left.Entry.SavedUtc >= kept.SavedUtc))
+                {
+                    File.Delete(left.File);
+                    return left.Entry.Text;
+                }
+                if (kept == null) return null;
                 all.Remove(Key(solution));
                 Write(all, nowUtc);
-                return nowUtc - entry.SavedUtc <= MaxAge ? entry.Text : null;
+                return nowUtc - kept.SavedUtc <= MaxAge ? kept.Text : null;
             }
+        }
+
+        // ---------------- The message being typed (Phase 133) ----------------
+
+        private string OpenFolder => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Path), "drafts-open");
+
+        /// <summary>A name for one chat of this process: its id and start time (ids are used again), and a part of its own.</summary>
+        public static string NewOwner()
+        {
+            using (var p = Process.GetCurrentProcess())
+                return $"{p.Id}-{p.StartTime.ToUniversalTime().Ticks}-{Guid.NewGuid().ToString("N").Substring(0, 8)}";
+        }
+
+        /// <summary>Whether the process <see cref="NewOwner"/> named still runs. True when Windows won't tell: leave it alone.</summary>
+        public static bool OwnerAlive(string owner)
+        {
+            var parts = (owner ?? "").Split('-');
+            if (parts.Length < 2 || !int.TryParse(parts[0], out int pid) || !long.TryParse(parts[1], out long started)) return false;
+            try { using (var p = Process.GetProcessById(pid)) return !p.HasExited && p.StartTime.ToUniversalTime().Ticks == started; }
+            catch (ArgumentException) { return false; } // no such process
+            catch (InvalidOperationException) { return false; }
+            catch (System.ComponentModel.Win32Exception) { return true; }
+        }
+
+        /// <summary>Keeps what is in a chat's box right now, in the owner's own file; blank (sent or cleared) removes it. Throws on an I/O error.</summary>
+        public void SaveOpen(string owner, string solution, string text, DateTime nowUtc)
+        {
+            string file = System.IO.Path.Combine(OpenFolder, owner + ".json");
+            lock (Gate)
+            {
+                if (string.IsNullOrEmpty(solution) || string.IsNullOrWhiteSpace(text)) { if (File.Exists(file)) File.Delete(file); return; }
+                SafeFile.Replace(file, JsonConvert.SerializeObject(new OpenEntry { Solution = solution, SavedUtc = nowUtc, Text = text.Length > MaxChars ? TextCut.Head(text, MaxChars) : text }));
+            }
+        }
+
+        /// <summary>The messages whose Visual Studio is gone; those past <see cref="MaxAge"/> are deleted on the way.</summary>
+        private List<(string File, OpenEntry Entry)> LeftOpen(DateTime nowUtc, Func<string, bool> isAlive)
+        {
+            var left = new List<(string, OpenEntry)>();
+            try
+            {
+                if (!Directory.Exists(OpenFolder)) return left;
+                foreach (var file in Directory.GetFiles(OpenFolder, "*.json"))
+                {
+                    if (isAlive(System.IO.Path.GetFileNameWithoutExtension(file))) continue;
+                    OpenEntry e = null;
+                    try { e = JsonConvert.DeserializeObject<OpenEntry>(File.ReadAllText(file)); }
+                    catch (JsonException) { }
+                    if (string.IsNullOrEmpty(e?.Solution) || string.IsNullOrWhiteSpace(e.Text) || nowUtc - e.SavedUtc > MaxAge) File.Delete(file);
+                    else left.Add((file, e));
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return left;
         }
 
         private void Write(Dictionary<string, Entry> all, DateTime nowUtc)

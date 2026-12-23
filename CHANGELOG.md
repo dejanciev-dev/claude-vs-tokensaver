@@ -82,6 +82,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
+  you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
+  typing (as VS Code 2.1.354).
 - **Allowing a permission no longer writes "✖ Denied" under "✔ Allowed"** in the chat. Only the text was wrong: Claude
   Code got the right answer.
 - **Long, deeply indented answers no longer hold up Visual Studio** while they are announced to a screen reader, and
