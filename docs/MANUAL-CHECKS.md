@@ -519,6 +519,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | `/` → *Memory files*, in a project whose `MEMORY.md` has more than 200 lines (copy the file first, and put it back) | Under *MEMORY.md*, "⚠ Too long: Claude reads only the first 200 of its … lines"; its token count is that part's |
 | Type a message without sending it, wait three seconds, end `devenv.exe` in Task Manager, open the solution again and show the chat | The message is back in the box, with "Your unsent message from last time is back in the box." |
 | Type a message in one chat window without sending it, wait three seconds, then open a second chat window | The second window's box is empty; the first keeps its message |
+| While Claude works on a long answer, open the sessions list and pick another session; do it again with a session's *Fork* button | Each opens in a new chat window with its history; the first chat goes on answering. Picking the session at work only closes the list |
 
 ## 35. Release (Phase 5)
 

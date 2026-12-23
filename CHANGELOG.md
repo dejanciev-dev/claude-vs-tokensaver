@@ -72,6 +72,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- **Opening a session while Claude works opens it in a new chat window**, so the answer under way isn't stopped; the
+  same for a session's *Fork* button (as VS Code 2.1.354).
 - **The Thinking switch says when it does nothing.** Haiku 5.5 and the current Sonnet, Opus and Fable always think,
   whatever the switch says; the model menu now says so and points to a lower effort, which does make them think less.
   Models that can go without keep the switch.

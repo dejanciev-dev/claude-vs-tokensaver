@@ -4206,8 +4206,11 @@ code first, and one bug found on the way.
       while that process runs, and otherwise takes the newest of what a crash and a closed chat left. Sending or
       clearing removes it; closing the chat turns it into the solution's draft as before. `Test_DraftStore`; 359
       offline tests pass, Release build clean
-- [ ] **A session opened while Claude works.** VS Code 2.1.354 opens the picked session in a new tab while Claude is
+- [x] **A session opened while Claude works.** VS Code 2.1.354 opens the picked session in a new tab while Claude is
       working, so the work isn't stopped. Here picking one ends the running turn. Open it in a new chat window then.
+      `ResumeSession` opens the session, or its fork, in a new chat window while this one is busy; the session at work
+      here just keeps the focus. In the UI only: see the manual checks, not run yet. 359 offline tests pass, Release
+      build clean
 - [ ] **A session that is open elsewhere.** 2.1.354 adds "a notice when you resume a conversation in a terminal while it's
       still open in the desktop app or another terminal, because the two can't see each other's work". The sessions list
       marks those, but opening one says nothing. Say it in the chat, with **Continue in a copy**.
