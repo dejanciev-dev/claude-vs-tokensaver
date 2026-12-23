@@ -82,6 +82,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Allowing a permission no longer writes "✖ Denied" under "✔ Allowed"** in the chat. Only the text was wrong: Claude
+  Code got the right answer.
 - **Long, deeply indented answers no longer hold up Visual Studio** while they are announced to a screen reader, and
   quotes nested thousands deep are parsed in one pass.
 - **A session's newest name:** after a message over 256 KB, the sessions list could show a session's first name again

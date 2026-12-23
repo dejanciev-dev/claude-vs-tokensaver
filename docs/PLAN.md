@@ -4192,9 +4192,11 @@ code first, and one bug found on the way.
       `ScreenReaderText.TableRule` takes the spaces once; `MarkdownParser` counts a line's quote marks in one pass.
       What they read and draw is unchanged. `Test_VsCodePanelCrashes` (3,000 deep) went from over a minute to
       8 s; 355 offline tests pass
-- [ ] **"Allowed" followed by "Denied".** Found while reading for this phase, there since Phase 126: allowing a permission
+- [x] **"Allowed" followed by "Denied".** Found while reading for this phase, there since Phase 126: allowing a permission
       with no words typed writes "✔ Allowed" and then "✖ Denied" in the chat. The answer sent to Claude Code was right.
       The text in Core with tests.
+      `PermissionPrompt.AnswerText` words the answer; Phase 126's line about moved words had taken the `else` that
+      belonged to the Allow. `Test_PermissionPrompt_AnswerText`; 359 offline tests pass, Release build clean
 - [ ] **An unsent message kept over a crash.** VS Code 2.1.354 fixed "an unsent prompt in the side bar sometimes being
       lost when VS Code crashes". Here it is saved only when the window closes, so a crash loses it. Save it while you
       type; another chat window or another Visual Studio must not take a message still being typed. `DraftStore` with
