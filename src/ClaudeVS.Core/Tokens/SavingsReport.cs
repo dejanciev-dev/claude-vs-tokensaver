@@ -99,14 +99,14 @@ namespace ClaudeVS.Core.Tokens
 
     /// <summary>
     /// Prices for the model families behind Claude Code's haiku / sonnet / opus / fable aliases.
-    /// Defaults are Anthropic API list prices as of 2026-11 (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2);
+    /// Defaults are Anthropic API list prices as of 2026-12 (Opus 5.6 and 5.5, Sonnet 5.6 and 5.5, Haiku 5.5, Fable 5.2);
     /// cache write = 1.25x input. Users can override them in Options when prices change. Checked against Claude
-    /// Code 2.1.322's own costUSD for two real turns per model (Fixtures/cli-2.1.322-model-costs.jsonl): all match.
+    /// Code 2.1.322's own costUSD for two real turns per model (Fixtures/cli-2.1.322-model-costs.jsonl), and the 5.6 models with 2.1.357: all match.
     /// </summary>
     public sealed partial class PriceTable
     {
         public const string DefaultOpus = "4, 20, 5, 0.2";
-        /// <summary>Sonnet 5.5: cache reads are $0.10, half the other models' (the CLI's costUSD shows it).</summary>
+        /// <summary>Sonnet 5.6 and 5.5: cache reads are $0.10, half the other models' (the CLI's costUSD shows it).</summary>
         public const string DefaultSonnet = "2, 10, 2.5, 0.1";
         /// <summary>Defaults shipped before, for <see cref="UpgradeStored"/>.</summary>
         private static readonly string[] OldSonnetDefaults = { "2, 10, 2.5, 0.2" };

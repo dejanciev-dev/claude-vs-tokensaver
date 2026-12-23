@@ -6,15 +6,18 @@ namespace ClaudeVS.Core.Tokens
 {
     public sealed partial class PriceTable
     {
-        // Models that aren't the four current ones. Options → Pricing prices four models (the defaults are theirs). A
+        // Models that aren't current. Options → Pricing prices four families (the defaults are the current models'). A
         // model set another way (settings.json, a hook, ANTHROPIC_DEFAULT_HAIKU_MODEL, an older ID) has its family's name
         // but not its price: Haiku 4.5 bills 10× Haiku 5.5. Its price is learned from Claude Code's own costUSD for it
         // (checked live with --live-prices older), kept for the VS session and logged with each turn. Not taken from
         // what the aliases resolve to: with that variable set, "haiku" resolves to Haiku 4.5.
 
-        /// <summary>The models Options → Pricing prices; raise with the defaults when Claude Code's aliases move on.</summary>
+        /// <summary>
+        /// The models Options → Pricing prices; raise with the defaults when Claude Code's aliases move on. Opus and Sonnet
+        /// 5.5 stay beside 5.6 (2.1.354): the same prices, and conversations, pinned models and organizations stay on them.
+        /// </summary>
         public static readonly IReadOnlyCollection<string> PricedIds = new HashSet<string>(
-            new[] { "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2" }, StringComparer.OrdinalIgnoreCase);
+            new[] { "claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2" }, StringComparer.OrdinalIgnoreCase);
 
         private static readonly object LearnGate = new object();
         private static readonly Dictionary<string, ModelPrice> Learned = new Dictionary<string, ModelPrice>(StringComparer.OrdinalIgnoreCase);

@@ -562,6 +562,21 @@ namespace ClaudeVS.Core.Tests
         }
 
         /// <summary>The same capture as a <see cref="ModelCatalog"/>: names, current models and effort levels.</summary>
+        /// <summary>Claude Code 2.1.357's models list (Phase 132): the aliases are 5.6, priced before any bill.</summary>
+        private static void Test_ModelCatalog_RealCli_2_1_357()
+        {
+            var models = Models_2_1_357();
+            var prices = new Tokens.PriceTable();
+            Eq("claude-opus-5-6", models.ResolvedId("opus"));
+            Eq("claude-sonnet-5-6", models.ResolvedId("sonnet"));
+            Eq("Opus 5.6", ModelPickerText.Label(ModelChoice.Opus, models));
+            Eq("Sonnet 5.6", ModelPickerText.Label(ModelChoice.Sonnet, models));
+            Eq("Opus 5.5", models.DisplayName("claude-opus-5-5"), "still offered, by its ID");
+            Eq("$4 / $20 per Mtok in / out", ModelPickerText.Description(ModelChoice.Opus, models, prices), "a price, though no turn has run");
+            Eq("$2 / $10 per Mtok in / out", ModelPickerText.Description(ModelChoice.Sonnet, models, prices));
+            Eq(true, models.SupportsEffort("claude-opus-5-6", "max"));
+        }
+
         private static void Test_ModelCatalog_RealCli_2_1_328()
         {
             var models = Models_2_1_328();
