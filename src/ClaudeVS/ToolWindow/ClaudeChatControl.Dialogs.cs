@@ -93,12 +93,13 @@ namespace ClaudeVS.ToolWindow
                 {
                     var entry = e;
                     bool everyRequest = e.Kind == "user" || e.Kind == "project" || e.Label == "MEMORY.md";
-                    int tokens = !e.IsFolder && e.Exists ? EstimateFileTokens(e.Path) : 0;
+                    string tooLong = null;
+                    int tokens = e.IsFolder || !e.Exists ? 0 : e.Label == "MEMORY.md" ? EstimateIndexTokens(e.Path, out tooLong) : EstimateFileTokens(e.Path);
                     list.Add(new ChatPopup.Entry
                     {
                         Group = e.IsFolder ? "Folders" : e.Kind == "memory" ? "Saved memories" : "Instructions",
                         Label = e.Label,
-                        Description = e.Description,
+                        Description = tooLong != null ? "⚠ " + tooLong : e.Description,
                         Detail = e.IsFolder ? null : !e.Exists ? "create" : tokens > 0 ? $"~{TokenMeter.Format(tokens)} tok{(everyRequest ? "" : " when read")}" : null,
                         Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); _manage.Close(); OpenMemoryEntry(entry); },
                     });
@@ -112,6 +113,20 @@ namespace ClaudeVS.ToolWindow
         private static int EstimateFileTokens(string path)
         {
             try { return File.Exists(path) && new FileInfo(path).Length < 2_000_000 ? ClaudeMdGenerator.EstimateTokens(File.ReadAllText(path)) : 0; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return 0; }
+        }
+
+        /// <summary>The memory index: only the part Claude Code sends counts (Phase 132); the rest is never read.</summary>
+        private static int EstimateIndexTokens(string path, out string tooLong)
+        {
+            tooLong = null;
+            try
+            {
+                if (!File.Exists(path) || new FileInfo(path).Length >= 2_000_000) return 0;
+                var (loaded, lines, loadedLines) = MemoryIndex.Load(File.ReadAllText(path));
+                tooLong = MemoryIndex.TooLong(lines, loadedLines);
+                return ClaudeMdGenerator.EstimateTokens(loaded);
+            }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return 0; }
         }
 

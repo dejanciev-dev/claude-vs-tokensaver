@@ -4163,9 +4163,13 @@ sandbox, `claude agents`, Remote Control, Code Review and Claude Desktop entries
       2.1.357), and reads all of them as Claude Code does: its settings' `env` first, then Visual Studio's environment.
       `CachingOffTip` goes through the token tips, once per conversation. `Test_SettingsCheck`; 357 offline tests pass,
       Release build clean
-- [ ] **A memory index too long to load.** 2.1.354 warns when auto memory's `MEMORY.md` is over its 200-line or 25 KB load
+- [x] **A memory index too long to load.** 2.1.354 warns when auto memory's `MEMORY.md` is over its 200-line or 25 KB load
       limit. Here the memory dialog counts the whole file's tokens as sent with every request. Count what is loaded, and
       say that the rest isn't read. In Core with tests.
+      `MemoryIndex.Load` cuts at 200 lines or 25,000 bytes of UTF-8, after a whole line; the memory dialog counts that
+      part's tokens and says under *MEMORY.md* that the rest isn't read. Whether Claude Code's "25 KB" is 25,000 or
+      25,600 bytes isn't documented: the lower one is used. `Test_MemoryIndex_LoadLimit`; 358 offline tests pass,
+      Release build clean
 - [ ] **Verify with 2.1.357 and raise `CliVersion.Tested`.** All live tests with 2.1.357; README, the Marketplace
       overview, CONTRIBUTING and the changelog say so.
 

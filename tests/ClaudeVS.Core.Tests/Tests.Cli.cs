@@ -95,6 +95,29 @@ namespace ClaudeVS.Core.Tests
             Eq(0.0, usage.SessionCostUsd);
         }
 
+        private static void Test_MemoryIndex_LoadLimit()
+        {
+            string Lines(int n, int width) => string.Join("\n", Enumerable.Range(1, n).Select(i => ("- note " + i).PadRight(width, '.')));
+            var small = MemoryIndex.Load(Lines(200, 40) + "\n\n");
+            Eq(200, small.Lines); Eq(200, small.LoadedLines);
+            Eq(null, MemoryIndex.TooLong(small.Lines, small.LoadedLines), "exactly 200 lines: all sent, the blank end doesn't count");
+
+            var manyLines = MemoryIndex.Load(Lines(260, 40));
+            Eq(200, manyLines.LoadedLines);
+            True(manyLines.Loaded.TrimEnd().EndsWith("- note 200".PadRight(40, '.')), "cut after line 200");
+            Eq("Too long: Claude reads only the first 200 of its 260 lines (at most 200 lines or 25 KB). Shorten the entries, or ask Claude to tidy its memory.",
+                MemoryIndex.TooLong(manyLines.Lines, manyLines.LoadedLines));
+
+            var wide = MemoryIndex.Load(Lines(150, 299)); // 300 bytes a line with its line end
+            Eq(83, wide.LoadedLines, "25 KB comes first");
+            True(System.Text.Encoding.UTF8.GetByteCount(wide.Loaded) <= MemoryIndex.MaxBytes, "bytes, not characters");
+            var accents = MemoryIndex.Load(string.Join("\n", Enumerable.Repeat(new string((char)0xE9, 149), 150))); // two bytes each
+            Eq(83, accents.LoadedLines, "counted in UTF-8");
+            Eq(0, MemoryIndex.Load(new string('x', 30_000)).LoadedLines, "one endless line");
+            True(MemoryIndex.TooLong(1, 0).StartsWith("Too long: its first line is over 25 KB"), MemoryIndex.TooLong(1, 0));
+            Eq(0, MemoryIndex.Load(null).Lines, "empty");
+        }
+
         private static void Test_Hooks_InitializeAndCallback()
         {
             var init = ClaudeSession.BuildInitialize();
