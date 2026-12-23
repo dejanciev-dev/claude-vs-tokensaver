@@ -4218,9 +4218,13 @@ code first, and one bug found on the way.
       and words the notice; a fork gets none. **Continue in a copy** is `ForkSession` with the history kept.
       `Test_OpenElsewhere_Notice`; the notice itself is in the manual checks, not run yet. 360 offline tests pass,
       Release build clean
-- [ ] **A sign in Windows when Claude needs you.** VS Code 2.1.354 adds optional system notifications "for when Claude
+- [x] **A sign in Windows when Claude needs you.** VS Code 2.1.354 adds optional system notifications "for when Claude
       needs you while you're in another window". Here the info bar is inside Visual Studio. An option (off, as in VS
       Code) flashes Visual Studio's taskbar button until you come back.
+      Option *Flash the taskbar when Claude needs you* (Chat, off). `FlashIfElsewhere` runs beside the info bar, for
+      permissions, questions and plans, only when the window in front belongs to another process; Windows ends the
+      flashing when Visual Studio comes to the front. In the UI only: see the manual checks, not run yet. 360 offline
+      tests pass, Release build clean
 
 Checked, nothing to change:
 - The chat jumping to the end when you answer after scrolling up: the view follows only when it was at the end

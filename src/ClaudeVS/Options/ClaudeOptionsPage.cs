@@ -41,6 +41,9 @@ namespace ClaudeVS.Options
         [Category("Chat"), DisplayName("Show message timestamps"), Description("A small time above each prompt and at the end of each answer's line, with a date line where the day changes.")]
         public bool ShowTimestamps { get; set; } = true;
 
+        [Category("Chat"), DisplayName("Flash the taskbar when Claude needs you"), Description("When Claude asks for permission, has a question or a plan, and you are in another program, Visual Studio's taskbar button flashes until you come back.")]
+        public bool FlashTaskbar { get; set; }
+
         [Category("Chat"), DisplayName("Escape stops Claude"), Description("Esc in the input box stops Claude's answer, as in the terminal. Off, Esc doesn't stop it (so a stray Esc can't cut a long turn short); the send button, which reads Stop while Claude answers, still does. Esc still clears attachments and closes lists.")]
         public bool EscapeStopsClaude { get; set; } = true;
 

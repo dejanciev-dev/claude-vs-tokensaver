@@ -296,6 +296,7 @@ Editor commands go to the chat window you used last.
 | CLI | Claude executable path | *(auto)* | Finds `claude.exe` / `claude.cmd` automatically. |
 | CLI | Permission mode | AcceptEdits | Edits are applied; shell commands ask. In **Plan** mode the CLI answered with Sonnet even when Haiku was requested. |
 | Chat | Archive inactive sessions after (days) | 14 | Unused sessions move to the Archived group of the sessions list; 0 = never. |
+| Chat | Flash the taskbar when Claude needs you | Off | When Claude asks for permission, has a question or a plan while you are in another program, Visual Studio's taskbar button flashes until you come back. |
 | Chat | Escape stops Claude | On | `Esc` in the input box stops Claude's answer, as in the terminal. Off, it doesn't (a stray `Esc` can't cut a long turn short); the Stop button still does. |
 | Chat | Focus view | Off | Consecutive tool calls collapse into one summary row; also / → Focus view. |
 | Chat | Screen reader announcements | On | Narrator, NVDA or JAWS announce finished answers (their start), permission requests, questions, plans, edits to review, stalls and usage limits. Nothing is sent without a screen reader. |

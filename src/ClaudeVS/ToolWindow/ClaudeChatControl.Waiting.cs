@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using ClaudeVS.Core.Cli;
 using ClaudeVS.Diagnostics;
 using Microsoft.VisualStudio.Imaging;
@@ -18,6 +19,38 @@ namespace ClaudeVS.ToolWindow
         private IVsInfoBarUIElement _waitingBar;
         private uint _waitingBarCookie;
         private bool _waitingWatch;
+
+        /// <summary>
+        /// After a request is shown, with the option on: when another program is in front, Visual Studio's taskbar button
+        /// flashes until you come back (Phase 133, as VS Code 2.1.354's notifications). Windows stops it by itself.
+        /// </summary>
+        private static void FlashIfElsewhere()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (Options?.FlashTaskbar != true) return;
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
+            using (var me = System.Diagnostics.Process.GetCurrentProcess()) if (front == (uint)me.Id) return; // Visual Studio, or a window of it
+            var shell = ServiceProvider.GlobalProvider.GetService(typeof(SVsUIShell)) as IVsUIShell;
+            if (shell == null || shell.GetDialogOwnerHwnd(out IntPtr main) != Microsoft.VisualStudio.VSConstants.S_OK || main == IntPtr.Zero) return;
+            var flash = new FlashInfo { Size = (uint)Marshal.SizeOf(typeof(FlashInfo)), Window = main, Flags = FlashTray | FlashUntilForeground, Count = uint.MaxValue };
+            FlashWindowEx(ref flash);
+        }
+
+        private const uint FlashTray = 0x2, FlashUntilForeground = 0xC; // FLASHW_TRAY, FLASHW_TIMERNOFG
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct FlashInfo
+        {
+            public uint Size;
+            public IntPtr Window;
+            public uint Flags;
+            public uint Count;
+            public uint Timeout;
+        }
+
+        [DllImport("user32.dll")] private static extern bool FlashWindowEx(ref FlashInfo info);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
         /// <summary>After a request is shown: when this chat isn't in view, the info bar says it waits.</summary>
         private void NoticeIfOutOfView(ClaudeEvent ev)
