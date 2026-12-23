@@ -18,7 +18,7 @@ namespace ClaudeVS.Core.Chat
         private static readonly Regex ListMarker = new Regex(@"^\s*([-*+]|\d+[.)])\s+", RegexOptions.Multiline);
         private static readonly Regex Quote = new Regex(@"^\s*(>\s?)+", RegexOptions.Multiline);
         private static readonly Regex Emphasis = new Regex(@"(\*\*|__|\*|_|~~|`)");
-        private static readonly Regex TableRule = new Regex(@"^\s*\|?\s*:?-{3,}.*$", RegexOptions.Multiline);
+        private static readonly Regex TableRule = new Regex(@"^[ \t]*(?:\|[ \t]*)?:?-{3,}.*$", RegexOptions.Multiline);
         private static readonly Regex Spaces = new Regex(@"\s+");
         // Phase 99: what Phases 96-98 draw, said as words
         private static readonly Regex Image = new Regex(@"!\[([^\]]*)\]\([^)]*\)");
