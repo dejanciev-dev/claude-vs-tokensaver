@@ -140,6 +140,7 @@ namespace ClaudeVS.Core.Markdown
         private static readonly Regex Ordered = new Regex(@"^(\s*)(\d{1,9})[.)]\s+(.*)$", RegexOptions.Compiled);
         private static readonly Regex RuleRx = new Regex(@"^ {0,3}([-*_])(\s*\1){2,}\s*$", RegexOptions.Compiled);
         private static readonly Regex QuoteRx = new Regex(@"^ {0,3}>\s?(.*)$", RegexOptions.Compiled);
+        private static readonly Regex DeeperQuotes = new Regex(@"^(?: {0,3}>\s?)*", RegexOptions.Compiled);
         // Three or more, so a "-" that starts a list item while it streams isn't one
         private static readonly Regex Underline = new Regex(@"^ {0,3}(={3,}|-{3,})\s*$", RegexOptions.Compiled);
         private static readonly Regex AlertRx = new Regex(@"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -323,8 +324,9 @@ namespace ClaudeVS.Core.Markdown
                     var b = new MdBlock { Kind = MdBlockKind.Quote, Level = 1 };
                     string inner = m.Groups[1].Value;
                     // ">> deeper" and "> > deeper" (Phase 98)
-                    Match deeper;
-                    while ((deeper = QuoteRx.Match(inner)).Success) { if (b.Level < MaxNesting) b.Level++; inner = deeper.Groups[1].Value; }
+                    var deeper = DeeperQuotes.Match(inner); // all in one pass: one at a time took a second for a quote 3,000 deep
+                    b.Level = Math.Min(MaxNesting, 1 + deeper.Value.Count(c => c == '>'));
+                    inner = inner.Substring(deeper.Length);
                     // GitHub's alerts: "> [!NOTE]" titles the quote lines after it at its depth
                     var alert = AlertRx.Match(inner);
                     var prev = blocks.Count > 0 ? blocks[blocks.Count - 1] : null;

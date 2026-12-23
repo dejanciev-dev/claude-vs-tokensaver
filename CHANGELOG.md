@@ -70,6 +70,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Long, deeply indented answers no longer hold up Visual Studio** while they are announced to a screen reader, and
+  quotes nested thousands deep are parsed in one pass.
 - **A session's newest name:** after a message over 256 KB, the sessions list could show a session's first name again
   instead of its newest; it now looks further back for the newest. As VS Code fixed in Claude Code 2.1.347.
 - **A newly added command in a new chat:** a command added to `.claude/commands` since the last session was left out

@@ -4162,6 +4162,12 @@ Checked, nothing to change:
 Planned on 2026-12-23 on Phase 132's branch. The rest of the `[VSCode]` entries, each checked against the extension's
 code first, and one bug found on the way.
 
+- [x] **Deeply indented answers read out at once.** Found while running the tests for this phase: announcing an answer to a
+      screen reader took a second for a list 800 levels deep and over a minute for 3,000, on Visual Studio's UI thread.
+      A table-rule pattern with two runs of spaces side by side; and quotes were stripped one level at a time.
+      `ScreenReaderText.TableRule` takes the spaces once; `MarkdownParser` counts a line's quote marks in one pass.
+      What they read and draw is unchanged. `Test_VsCodePanelCrashes` (3,000 deep) went from over a minute to
+      8 s; 355 offline tests pass
 - [ ] **"Allowed" followed by "Denied".** Found while reading for this phase, there since Phase 126: allowing a permission
       with no words typed writes "✔ Allowed" and then "✖ Denied" in the chat. The answer sent to Claude Code was right.
       The text in Core with tests.
