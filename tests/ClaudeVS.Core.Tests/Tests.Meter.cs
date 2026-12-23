@@ -730,6 +730,14 @@ namespace ClaudeVS.Core.Tests
             True(p != null && !p.ModelChanged && p.Note().Contains("CLAUDE.md"), "same model: the prefix changed");
             True(Math.Abs(p.ExtraUsd - 42_105 * (4.0 - 0.1) / 1e6) < 1e-9, "1-hour write at 2x input: " + p.ExtraUsd);
 
+            // Phase 132: from Opus 5.5 to 5.6 is another model too, though the same family; its 1M suffix isn't
+            var moved = new CacheBreakWatch();
+            moved.Observe(U(5, 0, 40_000), "claude-opus-5-5", "o1", t0, prices);
+            var newer = moved.Observe(U(5, 0, 40_100), "claude-opus-5-6", "o2", t0.AddMinutes(1), prices);
+            True(newer != null && newer.ModelChanged && newer.Note().Contains("from Opus 5.5 to Opus 5.6"), newer?.Note());
+            var suffix = moved.Observe(U(5, 0, 40_200), "claude-opus-5-6[1m]", "o3", t0.AddMinutes(2), prices);
+            True(suffix != null && !suffix.ModelChanged, "the 1M suffix is the same model");
+
             // After an hour-long cache's lifetime it is a cold cache, not a break; within it, still a break.
             True(w.Observe(U(5, 0, 44_100), "claude-sonnet-5-5", "m5", t0.AddMinutes(50), prices) != null, "1-hour cache still warm after 47 min");
             True(w.Observe(U(5, 0, 44_200), "claude-sonnet-5-5", "m6", t0.AddMinutes(115), prices) == null, "expired: the cold-cache note covers it");

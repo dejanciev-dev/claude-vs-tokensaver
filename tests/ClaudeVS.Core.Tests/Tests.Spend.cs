@@ -940,6 +940,23 @@ namespace ClaudeVS.Core.Tests
                 }
             }
             Eq("haiku,sonnet,opus,fable", string.Join(",", seen), "all four families checked");
+            // The 5.6 models with 2.1.357 (Phase 132): priced from Options as they are, no bill to learn from first
+            var newer = new List<string>();
+            foreach (var line in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.357-model-costs.jsonl")).Where(l => l.Trim().Length > 0))
+                foreach (var kv in (JObject)JObject.Parse(line)["modelUsage"])
+                {
+                    var m = (JObject)kv.Value;
+                    var u = new TokenUsage
+                    {
+                        Input = (long)m["inputTokens"], Output = (long)m["outputTokens"], CacheRead = (long)m["cacheReadInputTokens"],
+                        CacheCreation = (long)m["cacheCreationInputTokens"], CacheCreation1h = (long)m["cacheCreationEphemeral1hInputTokens"],
+                    };
+                    double ours = prices.For(kv.Key).Cost(u), cli = (double)m["costUSD"];
+                    True(PriceTable.IsCurrent(kv.Key) && Math.Abs(ours - cli) < 1e-9, $"{kv.Key}: ours ${ours:0.0000000} vs the CLI's ${cli:0.0000000}");
+                    if (!newer.Contains(kv.Key)) newer.Add(kv.Key);
+                }
+            Eq("claude-haiku-5-5,claude-sonnet-5-6,claude-opus-5-6", string.Join(",", newer));
+            True(PriceTable.IsCurrent("claude-opus-5-5") && PriceTable.IsCurrent("claude-sonnet-5-5"), "5.5 at the same prices");
             Eq(0.1, prices.Sonnet.CacheRead, "Sonnet 5.5 cache reads: $0.10");
 
             // A Sonnet price saved with the old default is upgraded; one you typed stays

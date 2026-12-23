@@ -95,5 +95,7 @@ namespace ClaudeVS.Core.Tests
         /// <summary>The models list from Claude Code 2.1.328's initialize answer (Fixtures/cli-2.1.328-initialize-models.json).</summary>
         private static JObject Initialize_2_1_328() => JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.328-initialize-models.json")));
         private static ModelCatalog Models_2_1_328() => ModelCatalog.Parse(Initialize_2_1_328());
+        /// <summary>The same from Claude Code 2.1.357, with Opus 5.6 and Sonnet 5.6.</summary>
+        private static ModelCatalog Models_2_1_357() => ModelCatalog.Parse(JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.357-initialize-models.json"))));
     }
 }

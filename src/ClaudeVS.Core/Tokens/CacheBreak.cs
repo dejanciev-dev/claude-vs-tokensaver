@@ -14,7 +14,10 @@ namespace ClaudeVS.Core.Tokens
         public long Tokens { get; set; }
         /// <summary>What writing them cost more than reading them from the cache (USD at API prices).</summary>
         public double ExtraUsd { get; set; }
-        /// <summary>The model family before, when the model changed ("opus"); null otherwise.</summary>
+        /// <summary>
+        /// The model family before, when the model changed ("opus"), or the model's name when it stayed in its family
+        /// ("Opus 5.5" to "Opus 5.6", Phase 132); null otherwise.
+        /// </summary>
         public string FromFamily { get; set; }
         public string ToFamily { get; set; }
         public bool ModelChanged => FromFamily != null;
@@ -84,6 +87,14 @@ namespace ClaudeVS.Core.Tokens
                 double write = usage.CacheCreation1h > 0 ? 2 * p.Input : p.CacheWrite;
                 string from = PriceTable.Family(_lastModel), to = PriceTable.Family(model);
                 bool changed = from != null && to != null && from != to;
+                // Another model of the family has its own cache too: a conversation moved from Opus 5.5 to 5.6 (2.1.354)
+                string fromId = Cli.ModelCatalog.BareId(_lastModel), toId = Cli.ModelCatalog.BareId(model);
+                if (!changed && from != null && from == to && IsId(fromId) && IsId(toId) && !string.Equals(fromId, toId, StringComparison.OrdinalIgnoreCase))
+                {
+                    changed = true;
+                    from = Chat.ConversationExport.ModelName(fromId);
+                    to = Chat.ConversationExport.ModelName(toId);
+                }
                 bool fast = usage.AnyFast;
                 found = new CacheBreak
                 {
@@ -107,6 +118,8 @@ namespace ClaudeVS.Core.Tokens
             _compacted = false;
             return found;
         }
+
+        private static bool IsId(string model) => model != null && model.StartsWith("claude-", StringComparison.OrdinalIgnoreCase);
 
         private static bool SameUsage(TokenUsage a, TokenUsage b) =>
             a.Input == b.Input && a.Output == b.Output && a.CacheRead == b.CacheRead && a.CacheCreation == b.CacheCreation;

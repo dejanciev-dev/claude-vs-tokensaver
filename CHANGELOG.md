@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Opus 5.6 and Sonnet 5.6** (Claude Code 2.1.354) are named and priced like the other current models: in the model
+  picker before any turn, the meter, the reports and the price while typing. They cost what the 5.5 models do, which
+  stay priced too. A conversation that moves from 5.5 to 5.6 says that the model change rebuilt its cache.
 - **Delete a session:** each row of the sessions list, except the open session and one open elsewhere, has
   **Delete…**; after you confirm, its conversation goes to the Recycle Bin and its name and group are forgotten. As VS
   Code got in Claude Code 2.1.347.

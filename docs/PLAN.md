@@ -4126,11 +4126,17 @@ Planned on 2026-12-23 with 2.1.357 installed (2.1.355–2.1.357 are bug fixes on
 entries too, each checked against the extension's code first; gateway, cloud provider, self-hosted runner, terminal,
 sandbox, `claude agents`, Remote Control, Code Review and Claude Desktop entries are left out.
 
-- [ ] **Opus 5.6 and Sonnet 5.6.** 2.1.354 makes them the default Opus and Sonnet, at the 5.5 models' prices. Here
+- [x] **Opus 5.6 and Sonnet 5.6.** 2.1.354 makes them the default Opus and Sonnet, at the 5.5 models' prices. Here
       `PriceTable.PricedIds` knows only 5.5, so `claude-opus-5-6` counts as an older model whose price must be learned
       from a bill first: the model picker shows no price for it. Price both generations from Options. And a conversation
       that moves from 5.5 to 5.6 rewrites its cache: `CacheBreakWatch` compares families, so it blames CLAUDE.md or the
       tools; compare model IDs. Check with 2.1.357's models list and a real bill.
+      `PricedIds` has the 5.6 models beside the 5.5 ones: the prices are the same (cache reads $0.20 and $0.10), and
+      conversations, pinned models and organizations stay on 5.5. `CacheBreakWatch` compares model IDs when it has both
+      and names them ("from Opus 5.5 to Opus 5.6"); the 1M suffix is no change. Real turns with 2.1.357 on Haiku 5.5,
+      Sonnet 5.6 and Opus 5.6 ($0.037): the default prices give Claude Code's own `costUSD` to the last digit. The
+      models list as captured, without the account it also names. `Test_ModelCatalog_RealCli_2_1_357`,
+      `Test_Prices_MatchTheCliCosts`, `Test_CacheBreak_ModelChange_And_Prefix`; 356 offline tests pass
 - [ ] **The Thinking switch on models that always think.** 2.1.357's models list has `supportsThinkingOff: false` for
       Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2. Probed: with thinking off at high effort Haiku thought 1,391 tokens
       (1,350 with it on) and Sonnet 387 (382). The menu says "Off answers faster and cheaper". Say that the model always

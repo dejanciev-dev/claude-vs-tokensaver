@@ -358,9 +358,9 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Still with it, open the effort picker | Every level says *Haiku 4.5 takes no effort: Claude Code drops it* |
 | Still with it, a conversation with some context, type a prompt with **Haiku** picked | The price while typing is at Haiku 4.5's price |
 | Still with it, ask *Use an Explore agent to list the files in this folder* | The agent's row says `Explore · Haiku 4.5`, and so does the line under its Agent row once done |
-| Then switch to **Sonnet**, ask once more, `/` → **Copy session summary** | A `By model:` line under the cost, with Sonnet 5.5 and Haiku 4.5, most first |
+| Then switch to **Sonnet**, ask once more, `/` → **Copy session summary** | A `By model:` line under the cost, with Sonnet 5.6 and Haiku 4.5, most first |
 | Close VS, clear the variable, start it again, **Show Savings Report** | The agents' cost of those turns is at Haiku 4.5's price, not a tenth of it |
-| Open the model picker in a new chat, after the first answer | *Haiku 5.5* `$0.10 / $0.50 per Mtok in / out`, *Sonnet 5.5*, *Opus 5.5*, *Fable 5.2* with "2× the Opus price; Auto never picks it" |
+| Open the model picker in a new chat, after the first answer | *Haiku 5.5* `$0.10 / $0.50 per Mtok in / out`, *Sonnet 5.6* `$2 / $10 …`, *Opus 5.6* `$4 / $20 …`, *Fable 5.2* with "2× the Opus price; Auto never picks it" |
 
 ## 28. Reads, suggestions and output limits (Phases 72–75)
 
