@@ -19,6 +19,11 @@ namespace ClaudeVS.Core.Cli
         /// lists no levels at all (an older one).
         /// </summary>
         public IReadOnlyList<string> EffortLevels { get; set; }
+        /// <summary>
+        /// Whether thinking can be turned off (<c>supportsThinkingOff</c>); null when Claude Code doesn't say. False for
+        /// Haiku 5.5, the Sonnet, Opus and Fable 5.x of 2.1.357: they think with it "off" too (probed, Phase 132).
+        /// </summary>
+        public bool? CanTurnThinkingOff { get; set; }
     }
 
     /// <summary>
@@ -51,6 +56,7 @@ namespace ClaudeVS.Core.Cli
                     EffortLevels = m["supportedEffortLevels"] is JArray levels
                         ? levels.Select(l => Str(l)?.ToLowerInvariant()).Where(l => l != null).ToList()
                         : null,
+                    CanTurnThinkingOff = m["supportsThinkingOff"]?.Type == JTokenType.Boolean ? (bool?)m["supportsThinkingOff"] : null,
                 });
             }
             // A Claude Code that lists levels lists none for a model without effort (2.1.328: Haiku 4.5, no supportsEffort)

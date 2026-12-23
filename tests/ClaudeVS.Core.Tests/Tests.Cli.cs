@@ -575,6 +575,16 @@ namespace ClaudeVS.Core.Tests
             Eq("$4 / $20 per Mtok in / out", ModelPickerText.Description(ModelChoice.Opus, models, prices), "a price, though no turn has run");
             Eq("$2 / $10 per Mtok in / out", ModelPickerText.Description(ModelChoice.Sonnet, models, prices));
             Eq(true, models.SupportsEffort("claude-opus-5-6", "max"));
+
+            // The Thinking switch does nothing on models that always think
+            Eq("Sonnet 5.6 always thinks: a lower effort thinks less", ModelPickerText.AlwaysThinks(models, "claude-sonnet-5-6"));
+            Eq("Opus 5.6 always thinks: a lower effort thinks less", ModelPickerText.AlwaysThinks(models, "opus"), "an alias");
+            Eq(null, ModelPickerText.AlwaysThinks(models, "claude-haiku-4-5-20251001"), "Haiku 4.5 can go without");
+            Eq(null, ModelPickerText.AlwaysThinks(models, "claude-nosuch-1"), "not listed: don't know");
+            Eq("The models Auto picks from always think: a lower effort thinks less", ModelPickerText.AlwaysThinks(models, null), "Auto, before any answer");
+            Eq(null, ModelPickerText.AlwaysThinks(null, null), "before Claude Code has said");
+            var silent = ModelCatalog.Parse(JObject.Parse("{\"models\":[{\"value\":\"haiku\",\"resolvedModel\":\"claude-haiku-5-5\"}]}"));
+            Eq(null, ModelPickerText.AlwaysThinks(silent, "haiku"), "a Claude Code that doesn't say");
         }
 
         private static void Test_ModelCatalog_RealCli_2_1_328()

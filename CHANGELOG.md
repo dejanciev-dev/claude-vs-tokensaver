@@ -66,6 +66,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- **The Thinking switch says when it does nothing.** Haiku 5.5 and the current Sonnet, Opus and Fable always think,
+  whatever the switch says; the model menu now says so and points to a lower effort, which does make them think less.
+  Models that can go without keep the switch.
 - **A faster sessions list:** each session's title is kept until its file changes, so opening the list again, or its
   refresh after a rename, an archive or the costs arriving, no longer reads every session file's start and end.
 - **Accept edits says that moving files asks:** since Claude Code 2.1.340 the mode asks before every `mv`, while

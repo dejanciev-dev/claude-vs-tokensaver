@@ -76,7 +76,9 @@ namespace ClaudeVS.ToolWindow
                     Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); SetEffort(ef); },
                 };
             }
-            yield return new ChatPopup.Entry { Group = "Thinking", Label = "Extended thinking", Description = "Off answers faster and cheaper on simple tasks", Checked = _thinking, Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); SetThinking(!_thinking); } };
+            // Off does nothing on a model that always thinks (Phase 132): the row says so, and can still turn it back on
+            string always = ModelPickerText.AlwaysThinks(models, nextModel);
+            yield return new ChatPopup.Entry { Group = "Thinking", Label = "Extended thinking", Description = always ?? "Off answers faster and cheaper on simple tasks", Checked = _thinking, Enabled = always == null || !_thinking, Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); SetThinking(!_thinking); } };
         }
 
         private void ShowModeMenu()

@@ -424,7 +424,7 @@ namespace ClaudeVS.ToolWindow
         {
             string model = _modelChoice == ModelChoice.Auto ? "Auto" : _modelChoice.ToString();
             string effort = _effortChoice == EffortChoice.Auto ? null : _effortChoice.ToString();
-            string label = model + (effort != null ? " · " + effort : "") + (_thinking ? "" : " · no thinking");
+            string label = model + (effort != null ? " · " + effort : "") + (_thinking || ModelPickerText.AlwaysThinks(_session?.Models, ModelPickerText.NextModel(_modelChoice, _session?.Models, _meterModel?.LastModel)) != null ? "" : " · no thinking");
             ChatTheme.SetChip(_modelChip, null, label);
             var (modeLabel, _) = _mode.Describe();
             ChatTheme.SetChip(_modeChip, ChatTheme.ModeGlyph(_mode), modeLabel);

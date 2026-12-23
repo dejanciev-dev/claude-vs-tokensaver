@@ -51,6 +51,21 @@ namespace ClaudeVS.Core.Cli
             return string.IsNullOrEmpty(applied) ? $"{name} takes no effort: Claude Code drops it" : $"{name} takes no {e}: Claude Code uses {applied}";
         }
 
+        /// <summary>
+        /// For a model that thinks whatever the Thinking switch says: "Sonnet 5.6 always thinks: a lower effort thinks less".
+        /// <paramref name="model"/> null is Auto before any answer: said when none of the models it picks from can go
+        /// without. Null when thinking can be turned off, or Claude Code doesn't say.
+        /// </summary>
+        public static string AlwaysThinks(ModelCatalog models, string model)
+        {
+            if (models == null) return null;
+            if (model != null)
+                return models.Find(model)?.CanTurnThinkingOff == false ? $"{models.DisplayName(model) ?? ModelCatalog.BareId(model)} always thinks: a lower effort thinks less" : null;
+            foreach (var m in new[] { ModelChoice.Haiku, ModelChoice.Sonnet, ModelChoice.Opus })
+                if (models.Find(m.ToCli())?.CanTurnThinkingOff != false) return null;
+            return "The models Auto picks from always think: a lower effort thinks less";
+        }
+
         /// <summary>"$0.10", "$4", "$2.50".</summary>
         public static string Usd(double v)
         {

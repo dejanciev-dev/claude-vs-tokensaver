@@ -25,6 +25,7 @@ namespace ClaudeVS.ToolWindow
             Notice(SessionNotices.ApiKey(init), important: true);
             Notice(SessionNotices.McpServers(init));
             Tip(SessionNotices.OutputStyle(init));
+            UpdateChips(); // Claude Code has said by now which models always think
             if (ev.IsFirstInit) { SyncPermissionMode(init); CheckAuth(); ReadClaudeSettings(); SnapshotInstructionFiles(); }
         }
 
