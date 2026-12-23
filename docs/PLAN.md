@@ -4170,8 +4170,11 @@ sandbox, `claude agents`, Remote Control, Code Review and Claude Desktop entries
       part's tokens and says under *MEMORY.md* that the rest isn't read. Whether Claude Code's "25 KB" is 25,000 or
       25,600 bytes isn't documented: the lower one is used. `Test_MemoryIndex_LoadLimit`; 358 offline tests pass,
       Release build clean
-- [ ] **Verify with 2.1.357 and raise `CliVersion.Tested`.** All live tests with 2.1.357; README, the Marketplace
+- [x] **Verify with 2.1.357 and raise `CliVersion.Tested`.** All live tests with 2.1.357; README, the Marketplace
       overview, CONTRIBUTING and the changelog say so.
+      All 24 live tests pass with 2.1.357 ($0.2336; run four at a time, 157 s); `Tested` is 2.1.357, `Required` stays
+      2.1.318. 360 offline tests pass, Release build clean. The UI rows of Phases 132–133 (MANUAL-CHECKS section 34)
+      and the UI test are not run: they take over the screen
 
 Checked, nothing to change:
 - Effort starting at medium on the 5.6 models: the footer and the usage log already take the effort Claude Code says it
