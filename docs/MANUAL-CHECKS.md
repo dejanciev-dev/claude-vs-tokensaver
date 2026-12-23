@@ -515,6 +515,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 |---|---|
 | Open the model menu in a chat on Sonnet or Opus after the first answer | *Extended thinking* is checked and gray, "Sonnet 5.6 always thinks: a lower effort thinks less"; the model chip never says "no thinking" |
 | Turn the network off, send a prompt, and turn it on again after a few seconds | The activity strip turns amber: "Waiting to try again… (no answer from the API · retry 1 of 10 in 1s)", counting down; no "Not responding"; then the answer comes |
+| With `DISABLE_PROMPT_CACHING_HAIKU=1` in `.claude/settings.local.json`, start a chat; then `/` → *Settings that cost* | One tip, "Prompt caching is off for Haiku (…)"; the list has the same variable and where it is set. Remove it again |
 
 ## 35. Release (Phase 5)
 

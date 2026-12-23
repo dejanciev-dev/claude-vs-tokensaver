@@ -209,6 +209,18 @@ namespace ClaudeVS.Core.Tests
             Eq("model: claude-fable-5-2", managed.Single().Setting); Eq("managed settings", managed.Single().Where, "managed wins");
             Eq(0, SettingsCheck.Find(null, _ => null).Count, "no answer");
 
+            // Prompt caching off for one model, in the settings or in Visual Studio's environment (Phase 132)
+            var opusOff = JObject.Parse(@"{""sources"":[{""source"":""userSettings"",""settings"":{""env"":{""DISABLE_PROMPT_CACHING_OPUS"":""1"",""DISABLE_PROMPT_CACHING_HAIKU"":""0""}}}]}");
+            Func<string, string> sonnetEnv = n => n == "DISABLE_PROMPT_CACHING_SONNET" ? "true" : null;
+            Eq("env DISABLE_PROMPT_CACHING_OPUS=1|env DISABLE_PROMPT_CACHING_SONNET=true", string.Join("|", SettingsCheck.Find(opusOff, sonnetEnv).Select(f => f.Setting)));
+            True(SettingsCheck.Find(opusOff, _ => null).Single().Why.StartsWith("the prompt cache is off for Opus: "), "which model");
+            Eq("Prompt caching is off for Opus, Sonnet (DISABLE_PROMPT_CACHING_OPUS in ~/.claude/settings.json, DISABLE_PROMPT_CACHING_SONNET in Visual Studio's environment): every turn sends the whole conversation again at the full input price instead of a tenth or less. Remove it unless you need it.",
+                SettingsCheck.CachingOffTip(opusOff, sonnetEnv));
+            True(SettingsCheck.CachingOffTip(r, sonnetEnv).StartsWith("Prompt caching is off (DISABLE_PROMPT_CACHING in .claude/settings.json): "), "off for all: the single models add nothing");
+            Eq(null, SettingsCheck.CachingOffTip(null, _ => null), "on");
+            var turnedOn = JObject.Parse(@"{""sources"":[{""source"":""localSettings"",""settings"":{""env"":{""DISABLE_PROMPT_CACHING"":""0""}}}]}");
+            Eq(null, SettingsCheck.CachingOffTip(turnedOn, n => n == "DISABLE_PROMPT_CACHING" ? "1" : null), "the settings win over the environment");
+
             // Behind a gateway a low output limit may be all its model takes (Phase 73's link sets it): not "costly"
             const string low = @"{""sources"":[{""source"":""localSettings"",""settings"":{""env"":{""CLAUDE_CODE_MAX_OUTPUT_TOKENS"":""4096""}}}%GW%]}";
             Eq("env CLAUDE_CODE_MAX_OUTPUT_TOKENS=4096", SettingsCheck.Find(JObject.Parse(low.Replace("%GW%", "")), _ => null).Single().Setting, "the Anthropic API");

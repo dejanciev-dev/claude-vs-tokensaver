@@ -185,6 +185,7 @@ namespace ClaudeVS.ToolWindow
                 _behindGateway = settings.BehindGateway;
                 _settingsResponse = settings.Response;
                 _spinnerVerbs = settings.SpinnerVerbs;
+                Tip(SettingsCheck.CachingOffTip(settings.Response)); // Phase 132
                 _setupProblems = SetupCheck.Find(settings.Response, WorkFolder);
                 if (_setupProblems != null && _setupProblems.Count > 0)
                     ClaudeOutputPane.WriteLine(SetupCheck.Text(_setupProblems));
