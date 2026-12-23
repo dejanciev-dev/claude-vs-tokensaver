@@ -4211,9 +4211,13 @@ code first, and one bug found on the way.
       `ResumeSession` opens the session, or its fork, in a new chat window while this one is busy; the session at work
       here just keeps the focus. In the UI only: see the manual checks, not run yet. 359 offline tests pass, Release
       build clean
-- [ ] **A session that is open elsewhere.** 2.1.354 adds "a notice when you resume a conversation in a terminal while it's
+- [x] **A session that is open elsewhere.** 2.1.354 adds "a notice when you resume a conversation in a terminal while it's
       still open in the desktop app or another terminal, because the two can't see each other's work". The sessions list
       marks those, but opening one says nothing. Say it in the chat, with **Continue in a copy**.
+      `OpenElsewhere` finds the other process in Claude Code's registry (one at work first, this chat's own left out)
+      and words the notice; a fork gets none. **Continue in a copy** is `ForkSession` with the history kept.
+      `Test_OpenElsewhere_Notice`; the notice itself is in the manual checks, not run yet. 360 offline tests pass,
+      Release build clean
 - [ ] **A sign in Windows when Claude needs you.** VS Code 2.1.354 adds optional system notifications "for when Claude
       needs you while you're in another window". Here the info bar is inside Visual Studio. An option (off, as in VS
       Code) flashes Visual Studio's taskbar button until you come back.

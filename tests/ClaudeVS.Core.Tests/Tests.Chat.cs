@@ -2202,6 +2202,24 @@ namespace ClaudeVS.Core.Tests
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
+        private static void Test_OpenElsewhere_Notice()
+        {
+            var running = new List<ClaudeVS.Core.Chat.RunningSession>
+            {
+                new ClaudeVS.Core.Chat.RunningSession { Pid = 10, SessionId = "a", Entrypoint = "sdk-cli", Status = "idle" },
+                new ClaudeVS.Core.Chat.RunningSession { Pid = 11, SessionId = "a", Entrypoint = "cli", Status = "idle" },
+                new ClaudeVS.Core.Chat.RunningSession { Pid = 12, SessionId = "a", Entrypoint = "claude-desktop", Status = "busy" },
+                new ClaudeVS.Core.Chat.RunningSession { Pid = 13, SessionId = "b", Entrypoint = "cli", Status = "idle" },
+            };
+            Eq(12, ClaudeVS.Core.Chat.OpenElsewhere.Find(running, "a", 10).Pid, "the one at work first");
+            Eq(null, ClaudeVS.Core.Chat.OpenElsewhere.Find(running, "b", 13), "only this chat's own process");
+            Eq(null, ClaudeVS.Core.Chat.OpenElsewhere.Find(running, "c", null));
+            Eq("This session is also open in Claude Desktop (working). The two don't see each other's work, though both add to the same session. Close the other one before you go on here, or continue in a copy.",
+                ClaudeVS.Core.Chat.OpenElsewhere.Notice(running[2], false));
+            True(ClaudeVS.Core.Chat.OpenElsewhere.Notice(running[0], true).StartsWith("This session is also open in another chat window here (idle)."), "a chat here");
+            Eq(null, ClaudeVS.Core.Chat.OpenElsewhere.Notice(null, false));
+        }
+
         private static void Test_RunningSessions_Registry()
         {
             string dir = Path.Combine(Path.GetTempPath(), "claudevs-run-" + Guid.NewGuid().ToString("N"));

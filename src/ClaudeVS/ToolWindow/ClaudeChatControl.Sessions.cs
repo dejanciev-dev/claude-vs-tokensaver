@@ -365,6 +365,7 @@ namespace ClaudeVS.ToolWindow
                 OpenInNewWindow(s, fork);
                 return;
             }
+            int? ownPid = _session?.ProcessId; // may still be in the registry when this chat's own session is opened again
             DisposeSession(); ClearWaitingNotice();
             ResetNotices(); // another conversation (DisposeSession skips this when no process was running)
             ResetMeter();
@@ -381,7 +382,8 @@ namespace ClaudeVS.ToolWindow
             int generation = ++_resumeGeneration;
             Jtf.RunAsync(async () =>
             {
-                var transcript = await System.Threading.Tasks.Task.Run(() => SessionTranscript.Read(s.FilePath));
+                var (transcript, other) = await System.Threading.Tasks.Task.Run(() =>
+                    (SessionTranscript.Read(s.FilePath), fork ? null : OpenElsewhere.Find(RunningSessions.Read(), s.Id, ownPid))); // a fork is a copy already
                 await Jtf.SwitchToMainThreadAsync();
                 if (generation != _resumeGeneration || _session != null) return; // another session was opened, or a prompt already sent
                 RenderTranscript(transcript);
@@ -391,6 +393,7 @@ namespace ClaudeVS.ToolWindow
                     SetMode(resumed);
                     Append($"Resumed in {resumed.Describe().Label} mode, as the session was left (Shift+Tab changes it).");
                 }
+                if (other != null) SayOpenElsewhere(s, other);
                 var now = DateTime.UtcNow;
                 Tip(CacheWindow.ResumeNote(s.LastWriteUtc, transcript.LastContextTokens, now)); // a cold cache costs the first prompt
                 // …and a /compact button by the meter, until the conversation's first turn redraws the advice
@@ -406,6 +409,24 @@ namespace ClaudeVS.ToolWindow
         }
 
         private int _resumeGeneration;
+
+        private void SayOpenElsewhere(SessionInfo s, RunningSession other)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            bool here;
+            lock (Instances) here = Instances.Any(i => i != this && i._session?.ProcessId == other.Pid);
+            Notice(OpenElsewhere.Notice(other, here), important: true);
+            _view.AppendActions(new List<(string, string, Action)>
+            {
+                ("Continue in a copy", "Forks the session (--fork-session): your next prompt goes on in the copy, the original stays with the other window",
+                    (Action)(() =>
+                    {
+                        ThreadHelper.ThrowIfNotOnUIThread();
+                        if ((_session?.SessionId ?? _resumeId) != s.Id || _forkNext) return; // another conversation by now, or the copy already
+                        ForkSession(s.Id, _fullTitle ?? s.Title, keepTranscript: true);
+                    })),
+            });
+        }
 
         private void OpenInNewWindow(SessionInfo s, bool fork)
         {

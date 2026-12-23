@@ -45,6 +45,19 @@ namespace ClaudeVS.Core.Chat
         }
     }
 
+    /// <summary>What the chat says when it opens a session that another process has open (Phase 133, as Claude Code 2.1.354).</summary>
+    public static class OpenElsewhere
+    {
+        /// <summary>The other process on <paramref name="sessionId"/>, one at work first; null when there is none.</summary>
+        public static RunningSession Find(IEnumerable<RunningSession> running, string sessionId, int? ownPid) =>
+            running.Where(r => r.SessionId == sessionId && r.Pid != ownPid).OrderBy(r => r.StatusText == "working" ? 0 : 1).FirstOrDefault();
+
+        public static string Notice(RunningSession other, bool chatWindowHere) =>
+            other == null ? null
+            : $"This session is also open in {(chatWindowHere ? "another chat window here" : other.Where)} ({other.StatusText}). The two don't see each other's work, though both add to the same session. "
+              + "Close the other one before you go on here, or continue in a copy.";
+    }
+
     /// <summary>
     /// Reads Claude Code's registry of running sessions, <c>~/.claude/sessions/&lt;pid&gt;.json</c> (2.1.317): one file
     /// per process with its session id, folder, entrypoint and status. Entries whose process is gone are ignored
