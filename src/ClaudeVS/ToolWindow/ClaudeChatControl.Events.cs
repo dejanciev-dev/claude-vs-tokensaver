@@ -158,6 +158,7 @@ namespace ClaudeVS.ToolWindow
                         SetStalled(false);
                         if (!ShowInteractiveCard(ev)) ShowPermission(ev);
                         NoticeIfOutOfView(ev); // a chat out of view says so in VS's main window (Phase 93)
+                        FlashIfElsewhere(); // you are in another program (Phase 133)
                         break;
                     case ClaudeEventKind.Task:
                         OnTaskEvent(ev);

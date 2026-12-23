@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Flash the taskbar when Claude needs you** (Options → Chat, off by default): Visual Studio's taskbar button flashes
+  when Claude asks for permission, has a question or a plan while you are in another program (as VS Code 2.1.354's
+  notifications).
 - **Opening a session that is open elsewhere says so**: in a terminal, VS Code, Claude Desktop or another chat window
   here, and whether Claude is working there. **Continue in a copy** goes on in a fork, so the two don't get in each
   other's way (as Claude Code 2.1.354).

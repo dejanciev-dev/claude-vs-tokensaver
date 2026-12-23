@@ -521,6 +521,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Type a message in one chat window without sending it, wait three seconds, then open a second chat window | The second window's box is empty; the first keeps its message |
 | While Claude works on a long answer, open the sessions list and pick another session; do it again with a session's *Fork* button | Each opens in a new chat window with its history; the first chat goes on answering. Picking the session at work only closes the list |
 | Open a session in a terminal (`claude --resume`), then pick the same session in the chat's sessions list | Under its history: "This session is also open in a terminal (idle)…" with **Continue in a copy**; clicking it says "Forked…", and the next prompt goes to a new session. A session's *Fork* button gives no notice |
+| Options → **Flash the taskbar when Claude needs you** on; in Manual mode ask for an edit and switch to another program at once. Again while staying in Visual Studio, and with the option off | The taskbar button flashes and stays amber until you come back to Visual Studio; nothing the other two times |
 
 ## 35. Release (Phase 5)
 
