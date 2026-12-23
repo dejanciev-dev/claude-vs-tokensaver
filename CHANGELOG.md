@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Opening a session that is open elsewhere says so**: in a terminal, VS Code, Claude Desktop or another chat window
+  here, and whether Claude is working there. **Continue in a copy** goes on in a fork, so the two don't get in each
+  other's way (as Claude Code 2.1.354).
 - **A memory index that is too long says so.** Claude Code sends only the first 200 lines or 25 KB of `MEMORY.md`; the
   *Memory files* list now counts just that part and warns when Claude doesn't see the rest.
 - **A tip when prompt caching is turned off**, for every model or for one (`DISABLE_PROMPT_CACHING_OPUS` and the like),
