@@ -4147,10 +4147,14 @@ sandbox, `claude agents`, Remote Control, Code Review and Claude Desktop entries
       chip drops "no thinking" there and is redrawn on each init, when the models are known. The
       `alwaysThinkingEnabled` text in *Settings that cost* says so too. `Test_ModelCatalog_RealCli_2_1_357`; 356
       offline tests pass, Release build clean
-- [ ] **A failed request waiting to be tried again.** VS Code 2.1.354 fixed "the panel giving no sign that a failed
+- [x] **A failed request waiting to be tried again.** VS Code 2.1.354 fixed "the panel giving no sign that a failed
       request is waiting to be retried". Here too: `system` / `api_retry` (attempt, `max_retries`, `retry_delay_ms`,
       `error_status`, `error`) is dropped, so the strip says "Pondering…" while the API is overloaded. Say so in the
       activity strip, with a countdown. Parser and text in Core, with a real capture.
+      `ClaudeEventKind.ApiRetry` and `ApiRetry` (which retry, the wait, the reason; a connection error has no status).
+      The strip turns amber, "Waiting to try again… (12s · overloaded (529) · retry 2 of 10 in 8s)", until Claude
+      answers, and "Not responding" counts from when the request goes out again. Captured from 2.1.357 against a local
+      server answering 529: no cost. `Test_ApiRetry_RealCli_2_1_357`; 357 offline tests pass, Release build clean
 - [ ] **Prompt caching off for one model.** VS Code 2.1.354 warns when `DISABLE_PROMPT_CACHING` "or a per-model variable
       such as `DISABLE_PROMPT_CACHING_OPUS` turns prompt caching off". Here *Settings that cost* knows only the first, and
       only from settings files; nothing says so unasked. Know the per-model ones, read Visual Studio's environment too,

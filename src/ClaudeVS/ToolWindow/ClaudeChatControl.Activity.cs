@@ -68,6 +68,8 @@ namespace ClaudeVS.ToolWindow
         private bool _thoughtFromCli;        // this thinking block was timed by the CLI (thinking_duration_ms, 2.1.319)
         private string _hookRunning;         // a hook that runs long ("PreToolUse"), from the CLI's heartbeat (2.1.323)
         private DateTime _hookSinceUtc;
+        private ApiRetry _retry;             // a failed API request that Claude Code will send again (Phase 132)
+        private DateTime _retryAtUtc;        // when it does
         private Brush _activityColor;
 
         private void InitActivity()
@@ -120,6 +122,7 @@ namespace ClaudeVS.ToolWindow
             _thinkingSinceUtc = null;
             _thoughtFromCli = false;
             _hookRunning = null;
+            _retry = null;
             var verbs = ClaudeSettings.Verbs(_spinnerVerbs, Verbs); // your spinnerVerbs (Claude Code's settings) added or instead
             _turnVerb = verbs[Rng.Next(verbs.Length)];
             _activityTip.Text = "⎿  Tip: " + Tips[Rng.Next(Tips.Length)];
@@ -132,8 +135,16 @@ namespace ClaudeVS.ToolWindow
         private void OnActivityEvent(ClaudeEvent ev)
         {
             if (ev.Kind != ClaudeEventKind.HookRunning && ev.Kind != ClaudeEventKind.Task) _hookRunning = null; // anything else: the hook is done
+            // A retry is over once Claude answers; an agent, a hook or a limits event says nothing about it
+            if (ev.Kind != ClaudeEventKind.HookRunning && ev.Kind != ClaudeEventKind.Task && ev.Kind != ClaudeEventKind.RateLimit
+                && ev.Kind != ClaudeEventKind.ControlResponse && !ev.IsSubagent) _retry = null;
             switch (ev.Kind)
             {
+                case ClaudeEventKind.ApiRetry:
+                    _retry = ApiRetry.Parse(ev.Payload as Newtonsoft.Json.Linq.JObject);
+                    _retryAtUtc = DateTime.UtcNow + (_retry?.Delay ?? TimeSpan.Zero);
+                    _phase = Phase.Starting; // whatever it was writing, that request failed
+                    break;
                 case ClaudeEventKind.HookRunning:
                     // Every 30 s while a hook runs long; also keeps the "Not responding" notice away (any event does).
                     _hookRunning = ev.ToolName ?? "a";
@@ -227,6 +238,13 @@ namespace ClaudeVS.ToolWindow
                     label = _session?.IsRunning == true ? _turnVerb + "…" : "Starting Claude Code…";
                     color = a.Brand;
                     break;
+            }
+
+            if (_retry != null && phase != Phase.Waiting)
+            {
+                label = "Waiting to try again…";
+                what = _retry.Text(_retryAtUtc - DateTime.UtcNow);
+                color = a.Running;
             }
 
             int secs = (int)(DateTime.UtcNow - _turnStartedUtc).TotalSeconds;

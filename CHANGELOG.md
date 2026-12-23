@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **A failed request that is waiting to be tried again says so.** While the API is overloaded or can't be reached, the
+  activity strip shows why, which retry is next and a countdown to it, not just "Pondering…" (as VS Code 2.1.354).
 - **Opus 5.6 and Sonnet 5.6** (Claude Code 2.1.354) are named and priced like the other current models: in the model
   picker before any turn, the meter, the reports and the price while typing. They cost what the 5.5 models do, which
   stay priced too. A conversation that moves from 5.5 to 5.6 says that the model change rebuilt its cache.
