@@ -4155,10 +4155,14 @@ sandbox, `claude agents`, Remote Control, Code Review and Claude Desktop entries
       The strip turns amber, "Waiting to try again… (12s · overloaded (529) · retry 2 of 10 in 8s)", until Claude
       answers, and "Not responding" counts from when the request goes out again. Captured from 2.1.357 against a local
       server answering 529: no cost. `Test_ApiRetry_RealCli_2_1_357`; 357 offline tests pass, Release build clean
-- [ ] **Prompt caching off for one model.** VS Code 2.1.354 warns when `DISABLE_PROMPT_CACHING` "or a per-model variable
+- [x] **Prompt caching off for one model.** VS Code 2.1.354 warns when `DISABLE_PROMPT_CACHING` "or a per-model variable
       such as `DISABLE_PROMPT_CACHING_OPUS` turns prompt caching off". Here *Settings that cost* knows only the first, and
       only from settings files; nothing says so unasked. Know the per-model ones, read Visual Studio's environment too,
       and tip once per conversation.
+      `SettingsCheck` knows `DISABLE_PROMPT_CACHING_OPUS`, `_SONNET`, `_HAIKU`, `_FABLE` and `_MYTHOS` (the names in
+      2.1.357), and reads all of them as Claude Code does: its settings' `env` first, then Visual Studio's environment.
+      `CachingOffTip` goes through the token tips, once per conversation. `Test_SettingsCheck`; 357 offline tests pass,
+      Release build clean
 - [ ] **A memory index too long to load.** 2.1.354 warns when auto memory's `MEMORY.md` is over its 200-line or 25 KB load
       limit. Here the memory dialog counts the whole file's tokens as sent with every request. Count what is loaded, and
       say that the rest isn't read. In Core with tests.

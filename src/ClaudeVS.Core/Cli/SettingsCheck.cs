@@ -91,6 +91,36 @@ namespace ClaudeVS.Core.Cli
 
         private static bool IsOn(string v) => v != null && (v.Trim() == "1" || v.Trim().Equals("true", StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>
+        /// The variables that turn prompt caching off, as Claude Code gets them (<see cref="EnvAsUsed"/>): for every model
+        /// (only that one, then), or for single families ("Opus").
+        /// </summary>
+        private static IEnumerable<(string Name, string Value, string Source, string Family)> CachingOffVariables(JObject getSettingsResponse, Func<string, string> processEnv)
+        {
+            const string all = "DISABLE_PROMPT_CACHING";
+            var every = EnvAsUsed(getSettingsResponse, all, processEnv);
+            if (IsOn(every.Value)) { yield return (all, every.Value, every.Source, null); yield break; }
+            foreach (var family in new[] { "Opus", "Sonnet", "Haiku", "Fable", "Mythos" })
+            {
+                string name = all + "_" + family.ToUpperInvariant();
+                var one = EnvAsUsed(getSettingsResponse, name, processEnv);
+                if (IsOn(one.Value)) yield return (name, one.Value, one.Source, family);
+            }
+        }
+
+        /// <summary>
+        /// Said once per conversation when prompt caching is off, for every model or some (Phase 132): the dearest setting
+        /// there is, and easily left over from a test. Null when it is on.
+        /// </summary>
+        public static string CachingOffTip(JObject getSettingsResponse, Func<string, string> processEnv = null)
+        {
+            var off = CachingOffVariables(getSettingsResponse, processEnv).ToList();
+            if (off.Count == 0) return null;
+            string models = off[0].Family == null ? "" : " for " + string.Join(", ", off.Select(o => o.Family));
+            string set = string.Join(", ", off.Select(o => $"{o.Name} in {Where(o.Source)}"));
+            return $"Prompt caching is off{models} ({set}): every turn sends the whole conversation again at the full input price instead of a tenth or less. Remove it unless you need it.";
+        }
+
         public static List<CostlySetting> Find(JObject getSettingsResponse, Func<string, string> processEnv = null)
         {
             var found = new List<CostlySetting>();
@@ -140,9 +170,8 @@ namespace ClaudeVS.Core.Cli
             if (ClaudeSettings.Effort((string)effort.Value) is EffortChoice e && e >= EffortChoice.High)
                 Add("effortLevel: " + (string)effort.Value, effort.Source, "turns the chat doesn't route (and the terminal) run at high effort or more: more thinking and longer answers. The chat's effort picker overrides it");
 
-            var caching = Env("DISABLE_PROMPT_CACHING");
-            if (caching.Value == "1" || string.Equals(caching.Value, "true", StringComparison.OrdinalIgnoreCase))
-                Add("env DISABLE_PROMPT_CACHING=" + caching.Value, caching.Source, "the prompt cache is off: every turn sends the whole conversation at the full input price instead of a tenth. Remove it");
+            foreach (var (name, value, source, off) in CachingOffVariables(getSettingsResponse, processEnv))
+                Add("env " + name + "=" + value, source, $"the prompt cache is off{(off == null ? "" : " for " + off)}: every turn sends the whole conversation at the full input price instead of a tenth or less. Remove it");
 
             var output = EnvAsUsed(getSettingsResponse, "CLAUDE_CODE_MAX_OUTPUT_TOKENS", processEnv); // Visual Studio's environment too: Claude Code gets it
             // Behind a gateway it may be the most its model takes (Phase 73's link sets it from the model's refusal)

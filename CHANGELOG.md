@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **A tip when prompt caching is turned off**, for every model or for one (`DISABLE_PROMPT_CACHING_OPUS` and the like),
+  in Claude Code's settings or in Visual Studio's environment. *Settings that cost* lists them too.
 - **A failed request that is waiting to be tried again says so.** While the API is overloaded or can't be reached, the
   activity strip shows why, which retry is next and a countdown to it, not just "Pondering…" (as VS Code 2.1.354).
 - **Opus 5.6 and Sonnet 5.6** (Claude Code 2.1.354) are named and priced like the other current models: in the model
