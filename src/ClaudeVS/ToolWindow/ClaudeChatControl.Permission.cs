@@ -283,9 +283,7 @@ namespace ClaudeVS.ToolWindow
 
             feedback = string.IsNullOrWhiteSpace(feedback) ? null : feedback.Trim();
             JArray rules = always ? prompt?.AlwaysAllow : null;
-            if (allow) Append(rules != null ? $"  ✔ Allowed, and from now on: {string.Join(", ", prompt.AlwaysAllowRules)}\n" : "  ✔ Allowed\n");
-            if (movedWords) Append("  An Allow takes no words: what you typed is in the message box, to send next.\n");
-            else Append(feedback != null ? $"  ✖ Denied: {feedback}\n" : "  ✖ Denied\n");
+            Append(PermissionPrompt.AnswerText(allow, rules != null ? prompt.AlwaysAllowRules : null, movedWords, feedback));
             // Claude Code may keep the rule for this session only (2.1.323); checked when the call's result comes.
             string settingsFile = allow && rules != null && req.ToolUseId != null
                 ? PermissionPrompt.SettingsPath(prompt.AlwaysAllowDestination, _sessionDir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) : null;

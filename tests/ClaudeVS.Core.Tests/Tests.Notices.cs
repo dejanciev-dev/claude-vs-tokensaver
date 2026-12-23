@@ -160,6 +160,16 @@ namespace ClaudeVS.Core.Tests
         }
 
         /// <summary>The shape of 2.1.326's get_settings answer (sources as in a probe with these settings in .claude/settings.json).</summary>
+        /// <summary>What the chat writes for your answer: an Allow was followed by "Denied" since Phase 126.</summary>
+        private static void Test_PermissionPrompt_AnswerText()
+        {
+            Eq("  ✔ Allowed\n", PermissionPrompt.AnswerText(true, null, false, null), "an Allow, and nothing more");
+            Eq("  ✔ Allowed, and from now on: Bash(git status), Bash(git diff *)\n", PermissionPrompt.AnswerText(true, new[] { "Bash(git status)", "Bash(git diff *)" }, false, null));
+            Eq("  ✔ Allowed\n  An Allow takes no words: what you typed is in the message box, to send next.\n", PermissionPrompt.AnswerText(true, null, true, null));
+            Eq("  ✖ Denied\n", PermissionPrompt.AnswerText(false, null, false, null));
+            Eq("  ✖ Denied: use rg\n", PermissionPrompt.AnswerText(false, null, false, "use rg"));
+        }
+
         /// <summary>Claude Code 2.1.357 against a server that answers 529 (Phase 132).</summary>
         private static void Test_ApiRetry_RealCli_2_1_357()
         {

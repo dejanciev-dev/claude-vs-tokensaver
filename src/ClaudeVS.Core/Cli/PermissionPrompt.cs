@@ -134,6 +134,17 @@ namespace ClaudeVS.Core.Cli
         }
 
         /// <summary>
+        /// The chat's line for your answer: "✔ Allowed" (with the rules it adds), or "✖ Denied" (with what you said to do
+        /// instead). <paramref name="movedWords"/>: words were typed for an Allow, which takes none, and are in the box.
+        /// </summary>
+        public static string AnswerText(bool allow, IEnumerable<string> newRules, bool movedWords, string feedback)
+        {
+            if (!allow) return feedback != null ? $"  ✖ Denied: {feedback}\n" : "  ✖ Denied\n";
+            return (newRules != null ? $"  ✔ Allowed, and from now on: {string.Join(", ", newRules)}\n" : "  ✔ Allowed\n")
+                + (movedWords ? "  An Allow takes no words: what you typed is in the message box, to send next.\n" : "");
+        }
+
+        /// <summary>
         /// The settings file an "Always allow" goes to: <paramref name="projectDir"/>/.claude/settings.local.json,
         /// …/settings.json, or ~/.claude/settings.json; null for <c>session</c>, unknown destinations or no folder.
         /// </summary>
