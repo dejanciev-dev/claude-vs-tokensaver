@@ -358,6 +358,13 @@ namespace ClaudeVS.ToolWindow
         private void ResumeSession(SessionInfo s, bool fork)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            if (_busy)
+            {
+                // Resuming here would end the turn Claude is working on (Phase 133): a window of its own, as VS Code 2.1.354
+                if (!fork && s.Id == (_session?.SessionId ?? _resumeId)) { _prompt.Focus(); return; } // the one at work here
+                OpenInNewWindow(s, fork);
+                return;
+            }
             DisposeSession(); ClearWaitingNotice();
             ResetNotices(); // another conversation (DisposeSession skips this when no process was running)
             ResetMeter();
@@ -399,6 +406,22 @@ namespace ClaudeVS.ToolWindow
         }
 
         private int _resumeGeneration;
+
+        private void OpenInNewWindow(SessionInfo s, bool fork)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            Jtf.RunAsync(async () =>
+            {
+                ClaudeChatControl chat = null;
+                string error = null;
+                try { chat = await ClaudeVSPackage.Instance.NewChatWindowAsync(); }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is NotSupportedException) { error = ex.Message; }
+                await Jtf.SwitchToMainThreadAsync();
+                if (chat == null) { AppendError("[sessions] ", error + $" Stop Claude first ({StopHow}), then open the session here."); return; }
+                chat.ResumeSession(s, fork);
+                ClaudeOutputPane.WriteLine($"Claude is working in this chat: session {s.Id} opened in a new chat window");
+            }).FileAndForget("ClaudeVS/ChatControl/OpenInNewWindow");
+        }
 
         private void RenderTranscript(SessionTranscript t)
         {
