@@ -35,7 +35,7 @@ Preview (0.15).
 | Layer | State |
 |---|---|
 | Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 323 automated tests, many replaying real CLI output (2.1.316–2.1.332) |
-| Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.353 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
+| Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.357 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
 | Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it into a hive of its own and works the chat through UI Automation with Haiku: the window, its commands and Options; a conversation (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop); Ask Claude About Selection, the attach commands and Add to Chat; the token-saving setup and /compact; every theme, with the text's contrast measured; Markdown as drawn, Insert into the editor, file links, tool rows, find and export. ⚠️ Keystrokes, the spend warnings, the savings report, tips and what needs a special setup (a proxy, a full disk, VS 2022) are still checked by hand: [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) marks which rows the test does |
 
 ## Why this exists
@@ -73,7 +73,7 @@ This extension attacks all three, and shows the numbers so you can see the effec
 
 | Feature | What it does |
 |---|---|
-| **Activity strip** | While Claude works, a strip above the input box shows what it is doing, like the terminal: `✻ Imagining… (1m 05s · ↓ 9.5k tokens · thinking)`, then *Writing…*, *Running… dotnet test*, *Editing…*, *Waiting for you*, colored by phase, with a tip underneath. Once Claude stops thinking, it says for how long (`· thought for 4s`). |
+| **Activity strip** | While Claude works, a strip above the input box shows what it is doing, like the terminal: `✻ Imagining… (1m 05s · ↓ 9.5k tokens · thinking)`, then *Writing…*, *Running… dotnet test*, *Editing…*, *Waiting for you*, colored by phase, with a tip underneath. Once Claude stops thinking, it says for how long (`· thought for 4s`). While a failed request waits to be sent again, it says why and counts down (`overloaded (529) · retry 2 of 10 in 8s`). |
 | **Live token meter** | Context fill %, session tokens and cost, cache-hit rate and the current model, colored: context green / amber / red at the /compact thresholds, cache hits green when high. Suggests `/compact` at 60% context and urges it at 85%. Click it for a breakdown of what fills the context (system prompt, tools, memory files, tool results…), from the CLI with no model call. Its tooltip also says what the prompt cache saved in the conversation, and what you spent today and this month in all conversations against the next cost warning, and each of the last 7 days. The cost turns amber, with ⚠, once the daily or monthly warning has been passed. |
 | **Next prompt's price** | While you type, the line under the input box says what sending costs in input: `~$0.02 to send (context cached)`, or `~$0.25 to send (cache expired: ~100.0k tokens of context at the full price)`, or that another model has no cache for this conversation yet. Output and tool calls come on top. |
 | **Per-turn footer** | `✓ 3.1s · 12.4k tok · $0.004 · claude-haiku-5-5`, showing what subagents cost of it (`$0.020 ($0.012 agents)`), the model that *actually* answered, the effort it was sent with (`· high effort`), its thinking tokens (`· 1.2k thinking`), answers cut off at the output limit that Claude Code asked to go on (`· cut off 2× ($0.004 to go on)`, also on the agent's row and in the savings report), hover it for what the cost was made of (input, output, thinking, cache reads and writes, subagents), how much input came from the cache and what that saved (`· 94% cached (saved $0.018)`), and how many subagents the turn started and what they used (`· 2 agents (31.0k tok)`); refused or failed subagents are pointed out. |
@@ -234,7 +234,7 @@ claude --print --input-format stream-json --output-format stream-json --verbose
 
 Requirements:
 - Visual Studio 2022 (17.x) or 2026 (18.x), x64 or ARM64
-- [Claude Code](https://claude.com/product/claude-code) **2.1.318 or newer** (tested with 2.1.353), installed and
+- [Claude Code](https://claude.com/product/claude-code) **2.1.318 or newer** (tested with 2.1.357), installed and
   logged in, so that `claude` works in a terminal. `claude --version` shows yours; `claude update` updates it.
   Older versions lack control requests the extension uses (Stop for one agent, settings changes, rewind
   checkpoints in headless mode) and resume fixes. On Windows, recent versions also fix tool calls refused on some
