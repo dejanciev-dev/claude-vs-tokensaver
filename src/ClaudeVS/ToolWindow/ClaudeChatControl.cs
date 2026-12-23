@@ -111,19 +111,57 @@ namespace ClaudeVS.ToolWindow
             if (string.IsNullOrEmpty(text)) return;
             _prompt.Text = text;
             _prompt.CaretIndex = text.Length;
+            KeepOpenDraft();
             Append("Your unsent message from last time is back in the box.\n");
+        }
+
+        // While you type, the message is kept every two seconds (Phase 133), so a crash of Visual Studio doesn't lose it
+        private readonly string _draftOwner = DraftStore.NewOwner();
+        private System.Windows.Threading.DispatcherTimer _draftTimer;
+        private bool _draftOpen; // this chat's file is there
+
+        /// <summary>The box's text changed: it is kept shortly, or no longer once the box is empty (sent, or cleared).</summary>
+        private void OnDraftTyped()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_prompt.Text.Length == 0) { _draftTimer?.Stop(); if (_draftOpen) KeepOpenDraft(); return; }
+            if (_draftTimer == null)
+            {
+                _draftTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(2) };
+                _draftTimer.Tick += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); _draftTimer.Stop(); KeepOpenDraft(); };
+            }
+            if (!_draftTimer.IsEnabled) _draftTimer.Start(); // not put off by more typing
+        }
+
+        private void KeepOpenDraft(bool drop = false)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string text = drop ? "" : _prompt.Text, solution = null;
+            try { solution = VsContext.GetSolutionDirectory() ?? _draftSolution; }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException || ex is InvalidOperationException) { solution = _draftSolution; }
+            try
+            {
+                DraftFile.SaveOpen(_draftOwner, solution, text, DateTime.UtcNow);
+                _draftOpen = solution != null && !string.IsNullOrWhiteSpace(text);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { ClaudeOutputPane.WriteLine("Could not keep the message being typed: " + ex.Message); }
         }
 
         /// <summary>When the chat closes (its window, or Visual Studio): keeps the box's text for the solution, if any.</summary>
         internal void SaveDraft()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (string.IsNullOrWhiteSpace(_prompt.Text)) return; // nothing to keep; another window's draft stays
+            _draftTimer?.Stop();
+            if (string.IsNullOrWhiteSpace(_prompt.Text)) { if (_draftOpen) KeepOpenDraft(); return; } // nothing to keep; another window's draft stays
             string solution = _draftSolution;
             try { solution = VsContext.GetSolutionDirectory() ?? solution; }
             catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException || ex is InvalidOperationException) { } // Visual Studio closing
             if (solution == null) return;
-            try { DraftFile.Save(solution, _prompt.Text, DateTime.UtcNow); }
+            try
+            {
+                DraftFile.Save(solution, _prompt.Text, DateTime.UtcNow);
+                if (_draftOpen) KeepOpenDraft(drop: true); // the solution's draft now, for the next chat to take
+            }
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { ClaudeOutputPane.WriteLine("Could not keep the unsent message: " + ex.Message); }
         }
 
@@ -243,6 +281,7 @@ namespace ClaudeVS.ToolWindow
                 if (_prompt.Text.Length > 0) ClearSuggestion(); // typing clears it; it doesn't come back when the box is emptied
                 _placeholder.Visibility = _prompt.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (_prompt.Text.Length == 0) _pastes.Clear();
+                OnDraftTyped();
                 _routeTimer.Stop();
                 _routeTimer.Start();
                 UpdateFilePicker();
@@ -1406,6 +1445,7 @@ namespace ClaudeVS.ToolWindow
             lock (Instances) Instances.Remove(this);
             _flushTimer.Stop();
             _routeTimer.Stop();
+            _draftTimer?.Stop();
             _stallTimer.Stop();
             _agentsTimer?.Stop();
             _haikuRouter?.Dispose();

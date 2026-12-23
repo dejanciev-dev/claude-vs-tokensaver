@@ -517,6 +517,8 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Turn the network off, send a prompt, and turn it on again after a few seconds | The activity strip turns amber: "Waiting to try again… (no answer from the API · retry 1 of 10 in 1s)", counting down; no "Not responding"; then the answer comes |
 | With `DISABLE_PROMPT_CACHING_HAIKU=1` in `.claude/settings.local.json`, start a chat; then `/` → *Settings that cost* | One tip, "Prompt caching is off for Haiku (…)"; the list has the same variable and where it is set. Remove it again |
 | `/` → *Memory files*, in a project whose `MEMORY.md` has more than 200 lines (copy the file first, and put it back) | Under *MEMORY.md*, "⚠ Too long: Claude reads only the first 200 of its … lines"; its token count is that part's |
+| Type a message without sending it, wait three seconds, end `devenv.exe` in Task Manager, open the solution again and show the chat | The message is back in the box, with "Your unsent message from last time is back in the box." |
+| Type a message in one chat window without sending it, wait three seconds, then open a second chat window | The second window's box is empty; the first keeps its message |
 
 ## 35. Release (Phase 5)
 
