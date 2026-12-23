@@ -174,6 +174,8 @@ namespace ClaudeVS.Core.Cli
         /// <c>thinking_duration_ms</c> on the block's assistant message (2.1.319; older versions do not send it).
         /// </summary>
         ThinkingDuration,
+        /// <summary>A failed API request is waiting to be sent again; the system message is in Payload (see <see cref="ApiRetry"/>).</summary>
+        ApiRetry,
         Error,
         /// <summary>
         /// A hook is still running (2.1.323: a heartbeat every 30 s while hooks run long in <c>-p</c>, as a

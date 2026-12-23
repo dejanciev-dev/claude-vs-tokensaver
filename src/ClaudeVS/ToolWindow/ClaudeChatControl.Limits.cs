@@ -62,7 +62,9 @@ namespace ClaudeVS.ToolWindow
         private void CheckStalled()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            var quiet = DateTime.UtcNow - new DateTime(System.Threading.Interlocked.Read(ref _lastOutputTicks), DateTimeKind.Utc);
+            var since = new DateTime(System.Threading.Interlocked.Read(ref _lastOutputTicks), DateTimeKind.Utc);
+            if (_retry != null && _retryAtUtc > since) since = _retryAtUtc; // silence is expected until a failed request is sent again
+            var quiet = DateTime.UtcNow - since;
             SetStalled(_busy && !_waitingForUser && quiet >= StallAfter, quiet);
             if (_limitBanner.Visibility == Visibility.Visible) UpdateLimitBanner(); // hide it once the limit has reset
             if (_signInBanner.Visibility == Visibility.Visible && !_signInExpired) UpdateSignInBanner(); // days left, then expired

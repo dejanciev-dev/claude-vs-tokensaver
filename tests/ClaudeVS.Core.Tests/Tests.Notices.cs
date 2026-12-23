@@ -160,6 +160,29 @@ namespace ClaudeVS.Core.Tests
         }
 
         /// <summary>The shape of 2.1.326's get_settings answer (sources as in a probe with these settings in .claude/settings.json).</summary>
+        /// <summary>Claude Code 2.1.357 against a server that answers 529 (Phase 132).</summary>
+        private static void Test_ApiRetry_RealCli_2_1_357()
+        {
+            var parser = new ClaudeStreamParser();
+            var events = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.357-api-retry.jsonl"))
+                .Where(l => l.Trim().Length > 0).SelectMany(l => parser.Parse(l)).ToList();
+            Eq(3, events.Count, "three retries; the status line says nothing new");
+            True(events.All(e => e.Kind == ClaudeEventKind.ApiRetry), "all retries");
+            var retries = events.Select(e => ApiRetry.Parse((JObject)e.Payload)).ToList();
+            Eq(1152.0, retries[0].Delay.TotalMilliseconds);
+            Eq("overloaded (529) · retry 1 of 3 in 2s", retries[0].Text(retries[0].Delay));
+            Eq("overloaded (529) · retry 3 of 3 now", retries[2].Text(TimeSpan.Zero));
+            Eq("overloaded (529) · retry 3 of 3 now", retries[2].Text(TimeSpan.FromSeconds(-5)), "sent; no answer yet");
+
+            ApiRetry Of(string json) => ApiRetry.Parse(JObject.Parse(json));
+            Eq("no answer from the API · retry 2 of 10 in 1m 05s",
+                Of("{\"subtype\":\"api_retry\",\"attempt\":2,\"max_retries\":10,\"retry_delay_ms\":65000,\"error_status\":null,\"error\":\"unknown\"}").Text(TimeSpan.FromSeconds(65)), "a connection error");
+            Eq("error 500 · retry now", Of("{\"subtype\":\"api_retry\",\"error_status\":500}").Text(TimeSpan.Zero), "fields missing");
+            Eq("rate limit (429)", Of("{\"subtype\":\"api_retry\",\"error_status\":429,\"error\":\"rate_limit\"}").Reason);
+            Eq(null, Of("{\"subtype\":\"init\"}"), "another message");
+            Eq(null, ApiRetry.Parse(null));
+        }
+
         private static void Test_SettingsCheck()
         {
             var r = JObject.Parse(@"{""effective"":{},""applied"":{""effort"":""low""},""sources"":[

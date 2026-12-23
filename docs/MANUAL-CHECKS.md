@@ -509,7 +509,14 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Click the copy button under an answer with a heading, a list, a table and a C# block; paste into Word or Outlook, then into Notepad | Word/Outlook get a heading, a bulleted list, a table and colored code in a gray block; Notepad gets the Markdown |
 | **UI test `find`, partly** · `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web. *By hand:* how the page looks in a browser: the test reads the file for the cost line and the folded output |
 
-## 34. Release (Phase 5)
+## 34. Claude Code 2.1.357 (Phases 132–133)
+
+| Do | Expect |
+|---|---|
+| Open the model menu in a chat on Sonnet or Opus after the first answer | *Extended thinking* is checked and gray, "Sonnet 5.6 always thinks: a lower effort thinks less"; the model chip never says "no thinking" |
+| Turn the network off, send a prompt, and turn it on again after a few seconds | The activity strip turns amber: "Waiting to try again… (no answer from the API · retry 1 of 10 in 1s)", counting down; no "Not responding"; then the answer comes |
+
+## 35. Release (Phase 5)
 
 These need you rather than a check list:
 
