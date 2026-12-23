@@ -4120,6 +4120,71 @@ Checked, nothing to change:
   with text in it
 - A warning before the sign-in ends (VS Code 2.1.352): the meter warns 10 days ahead (`SignInExpiry`)
 
+## Phase 132 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.354–2.1.357)
+
+Planned on 2026-12-23 with 2.1.357 installed (2.1.355–2.1.357 are bug fixes only). Read as Phase 130 was, the `[VSCode]`
+entries too, each checked against the extension's code first; gateway, cloud provider, self-hosted runner, terminal,
+sandbox, `claude agents`, Remote Control, Code Review and Claude Desktop entries are left out.
+
+- [ ] **Opus 5.6 and Sonnet 5.6.** 2.1.354 makes them the default Opus and Sonnet, at the 5.5 models' prices. Here
+      `PriceTable.PricedIds` knows only 5.5, so `claude-opus-5-6` counts as an older model whose price must be learned
+      from a bill first: the model picker shows no price for it. Price both generations from Options. And a conversation
+      that moves from 5.5 to 5.6 rewrites its cache: `CacheBreakWatch` compares families, so it blames CLAUDE.md or the
+      tools; compare model IDs. Check with 2.1.357's models list and a real bill.
+- [ ] **The Thinking switch on models that always think.** 2.1.357's models list has `supportsThinkingOff: false` for
+      Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2. Probed: with thinking off at high effort Haiku thought 1,391 tokens
+      (1,350 with it on) and Sonnet 387 (382). The menu says "Off answers faster and cheaper". Say that the model always
+      thinks and that a lower effort thinks less; keep the switch for models that take it. `ModelCatalog` with tests.
+- [ ] **A failed request waiting to be tried again.** VS Code 2.1.354 fixed "the panel giving no sign that a failed
+      request is waiting to be retried". Here too: `system` / `api_retry` (attempt, `max_retries`, `retry_delay_ms`,
+      `error_status`, `error`) is dropped, so the strip says "Pondering…" while the API is overloaded. Say so in the
+      activity strip, with a countdown. Parser and text in Core, with a real capture.
+- [ ] **Prompt caching off for one model.** VS Code 2.1.354 warns when `DISABLE_PROMPT_CACHING` "or a per-model variable
+      such as `DISABLE_PROMPT_CACHING_OPUS` turns prompt caching off". Here *Settings that cost* knows only the first, and
+      only from settings files; nothing says so unasked. Know the per-model ones, read Visual Studio's environment too,
+      and tip once per conversation.
+- [ ] **A memory index too long to load.** 2.1.354 warns when auto memory's `MEMORY.md` is over its 200-line or 25 KB load
+      limit. Here the memory dialog counts the whole file's tokens as sent with every request. Count what is loaded, and
+      say that the rest isn't read. In Core with tests.
+- [ ] **Verify with 2.1.357 and raise `CliVersion.Tested`.** All live tests with 2.1.357; README, the Marketplace
+      overview, CONTRIBUTING and the changelog say so.
+
+Checked, nothing to change:
+- Effort starting at medium on the 5.6 models: the footer and the usage log already take the effort Claude Code says it
+  applies (`get_settings`), and Auto sends one with each prompt
+- Fast mode on Opus 5.6: the chat has no fast mode switch, and 2.1.357 lists none for it (`supportsFastMode` is missing)
+- Number keys for permission prompts from the message box (VS Code): as in Phase 131, the bar takes no number keys
+- Sending files to connectors and saving theirs (not with `-p`, which the chat runs)
+- A queued message taking the lines selected for the next one: the chat reads the selection when you send
+
+## Phase 133 — More of VS Code's 2.1.354 fixes that were missing here
+
+Planned on 2026-12-23 on Phase 132's branch. The rest of the `[VSCode]` entries, each checked against the extension's
+code first, and one bug found on the way.
+
+- [ ] **"Allowed" followed by "Denied".** Found while reading for this phase, there since Phase 126: allowing a permission
+      with no words typed writes "✔ Allowed" and then "✖ Denied" in the chat. The answer sent to Claude Code was right.
+      The text in Core with tests.
+- [ ] **An unsent message kept over a crash.** VS Code 2.1.354 fixed "an unsent prompt in the side bar sometimes being
+      lost when VS Code crashes". Here it is saved only when the window closes, so a crash loses it. Save it while you
+      type; another chat window or another Visual Studio must not take a message still being typed. `DraftStore` with
+      tests.
+- [ ] **A session opened while Claude works.** VS Code 2.1.354 opens the picked session in a new tab while Claude is
+      working, so the work isn't stopped. Here picking one ends the running turn. Open it in a new chat window then.
+- [ ] **A session that is open elsewhere.** 2.1.354 adds "a notice when you resume a conversation in a terminal while it's
+      still open in the desktop app or another terminal, because the two can't see each other's work". The sessions list
+      marks those, but opening one says nothing. Say it in the chat, with **Continue in a copy**.
+- [ ] **A sign in Windows when Claude needs you.** VS Code 2.1.354 adds optional system notifications "for when Claude
+      needs you while you're in another window". Here the info bar is inside Visual Studio. An option (off, as in VS
+      Code) flashes Visual Studio's taskbar button until you come back.
+
+Checked, nothing to change:
+- The chat jumping to the end when you answer after scrolling up: the view follows only when it was at the end
+- Rewind leaving out prompts from before a compaction: the list is read from the whole session file (Phase 127)
+- Claude finishing a rewound prompt in the original session, plan mode lost on a rewind or fork at the first prompt:
+  Rewind here puts files back only, and a fork keeps the chat's mode
+- Saving a terminal diff losing your text: edits here are accepted in the chat, never by saving a diff tab
+
 ---
 
 ## Working in Visual Studio — daily loop
