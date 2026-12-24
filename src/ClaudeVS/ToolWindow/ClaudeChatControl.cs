@@ -185,7 +185,8 @@ namespace ClaudeVS.ToolWindow
         private string _fileIndexDir;
         private string _indexingDir;
         private AtMention _mention;
-        private ClaudeEvent _pendingPermission;
+        private readonly OpenRequests _requests = new OpenRequests(); // what waits for your answer (Phase 138)
+        private ClaudeEvent _pendingPermission => _requests.InBar;
         private string _adviceCommand;
         private string _turnModel;
         // Model families requested per sent prompt (null = Auto/default), matched to turns in order.
@@ -1445,6 +1446,8 @@ namespace ClaudeVS.ToolWindow
             _contextUsage = null;
             UpdateMeterTooltip();
             lock (_pendingText) _pendingText.Clear();
+            _requests.Clear();
+            _permPrompt = null;
             _permission.Visibility = Visibility.Collapsed;
         }
 

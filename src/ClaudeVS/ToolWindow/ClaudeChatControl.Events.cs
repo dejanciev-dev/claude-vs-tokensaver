@@ -156,7 +156,9 @@ namespace ClaudeVS.ToolWindow
                         ClearSuggestion();
                         _waitingForUser = true; // Claude waits for you; not a stall
                         SetStalled(false);
-                        if (!ShowInteractiveCard(ev)) ShowPermission(ev);
+                        if (ShowInteractiveCard(ev)) _requests.AddCard(ev);
+                        else if (_requests.AddToBar(ev)) ShowPermission(ev);
+                        else ShowPermissionNote(); // the bar holds one: this waits its turn (Phase 138)
                         NoticeIfOutOfView(ev); // a chat out of view says so in VS's main window (Phase 93)
                         FlashIfElsewhere(); // you are in another program (Phase 133)
                         break;
@@ -504,9 +506,7 @@ namespace ClaudeVS.ToolWindow
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
                 if (session != _session || session == null) { Append("\n  (that conversation has ended; the answer was not sent)\n"); return; }
-                ClearWaitingNotice();
-                _waitingForUser = false;
-                RenderActivity();
+                RequestDone(ev.RequestId);
                 System.Threading.Interlocked.Exchange(ref _lastOutputTicks, DateTime.UtcNow.Ticks);
                 Append($"  {note}\n");
                 Fire(() => session.RespondToPermissionAsync(ev.RequestId, input ?? ev.ToolInput ?? new JObject(), allow, denyMessage));

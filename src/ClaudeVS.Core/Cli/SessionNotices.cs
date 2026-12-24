@@ -505,11 +505,11 @@ namespace ClaudeVS.Core.Cli
         /// Claude Code's process ended while it waited for you (Phase 93): what was open and how to go on. Sending a
         /// prompt starts it again in the same conversation.
         /// </summary>
-        public static string EndedWhileWaiting(bool permission, int cards)
+        public static string EndedWhileWaiting(int permissions, int cards)
         {
-            int open = (permission ? 1 : 0) + System.Math.Max(0, cards);
+            int open = permissions + System.Math.Max(0, cards);
             if (open == 0) return null;
-            string what = open == 1 ? (permission ? "its permission request" : "its question") : $"its {open} open requests";
+            string what = open == 1 ? (permissions == 1 ? "its permission request" : "its question") : $"its {open} open requests";
             return $"Claude Code stopped before you answered {what}, so no answer can be sent now. Send your prompt again to go on in this conversation.";
         }
 
