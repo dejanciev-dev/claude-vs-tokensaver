@@ -20,7 +20,7 @@ namespace ClaudeVS.Core.Tests
         /// <summary>
         /// Set for the started process; its words are the answers to the <c>set_model</c> requests in turn:
         /// "unreachable" (the API couldn't be asked), "refused" (not a model you can use), anything else, or none left: taken.
-        /// "strange": each prompt is answered only after the host answered a request of a kind it can't know.
+        /// "plans": Claude enters plan mode at the first prompt. "strange": each prompt is answered only after the host answered a request of a kind it can't know.
         /// </summary>
         public const string Variable = "CVS_FAKE_CLAUDE";
 
@@ -71,6 +71,7 @@ namespace ClaudeVS.Core.Tests
             var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             string model = "claude-sonnet-5-6"; // what plan mode makes of the alias "haiku"
             void Result(string text) => output.WriteLine(new JObject { ["type"] = "result", ["subtype"] = "success", ["is_error"] = false, ["result"] = text, ["session_id"] = "00000000-0000-0000-0000-000000000134", ["total_cost_usd"] = 0 }.ToString(Formatting.None));
+            void Mode(string mode) => output.WriteLine(new JObject { ["type"] = "system", ["subtype"] = "status", ["status"] = null, ["permissionMode"] = mode }.ToString(Formatting.None));
             while (input.ReadLine() is string line)
             {
                 var j = JObject.Parse(line);
@@ -92,11 +93,18 @@ namespace ClaudeVS.Core.Tests
                     }
                     else if (subtype == "cancel_async_message") // it has only one prompt it hasn't started on
                         response["response"] = new JObject { ["cancelled"] = (string)j.SelectToken("request.message_uuid") == "waiting", ["message_uuid"] = j.SelectToken("request.message_uuid") };
+                    else if (subtype == "set_permission_mode")
+                    {
+                        System.Threading.Thread.Sleep(200); // a second switch sent right after is on its way by now
+                        response["response"] = new JObject { ["mode"] = j.SelectToken("request.mode") };
+                    }
                     output.WriteLine(new JObject { ["type"] = "control_response", ["response"] = response }.ToString(Formatting.None));
+                    if (subtype == "set_permission_mode") Mode((string)j.SelectToken("request.mode"));
                 }
                 else if ((string)j["type"] == "user")
                 {
                     output.WriteLine(new JObject { ["type"] = "system", ["subtype"] = "init", ["session_id"] = "00000000-0000-0000-0000-000000000134", ["model"] = model, ["claude_code_version"] = "2.1.358" }.ToString(Formatting.None));
+                    if (script == "plans" && (string)j.SelectToken("message.content[0].text") == "prompt 0") Mode("plan");
                     if (script == "strange") output.WriteLine("{\"type\":\"control_request\",\"request_id\":\"s1\",\"request\":{\"subtype\":\"dance\"}}");
                     else Result("ok");
                 }

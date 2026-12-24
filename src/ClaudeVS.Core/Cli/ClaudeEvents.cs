@@ -235,6 +235,11 @@ namespace ClaudeVS.Core.Cli
         /// stopped, after its result.
         /// </summary>
         PromptDropped,
+        /// <summary>
+        /// Claude Code is in another permission mode (its name in <see cref="ClaudeEvent.Text"/>): Claude entered plan mode, or
+        /// you approved the plan (Phase 141; <c>{type: "system", subtype: "status", permissionMode}</c>, verified with 2.1.358).
+        /// </summary>
+        ModeChanged,
     }
 
     /// <summary>The phase of the main agent's current response (<see cref="ClaudeEventKind.Activity"/>).</summary>

@@ -105,6 +105,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **The mode chip follows Claude.** After you approved a plan, or when Claude entered plan mode by itself, the chat went on
+  showing the mode before it: with Auto, prompts were still routed as in plan mode (Sonnet where Haiku would do), and
+  Claude Code restarted in plan mode.
 - **A prompt sent while Claude works** no longer leaves the chat busy for good. Claude Code takes one sent during a tool
   call into the running turn, and runs several waiting ones together: one answer for all of them. The chat waited for one
   each, so it showed *Stop* forever, and every later footer, cost and bookmark belonged to the prompt before. The
