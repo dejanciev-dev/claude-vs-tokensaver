@@ -235,6 +235,14 @@ namespace ClaudeVS.Core.Cli
             RequestAsync(new JObject { ["subtype"] = "stop_task", ["task_id"] = taskId }, TimeSpan.FromSeconds(15));
 
         /// <summary>
+        /// What a background command has printed so far, or printed until it ended. Null when the process isn't running or
+        /// doesn't answer; throws <see cref="InvalidOperationException"/> when Claude Code refuses (not a command's id, or an
+        /// older version).
+        /// </summary>
+        public async Task<TaskOutput> GetTaskOutputAsync(string taskId) =>
+            TaskOutput.Parse(await RequestAsync(new JObject { ["subtype"] = "get_task_output", ["task_id"] = taskId }, TimeSpan.FromSeconds(10)).ConfigureAwait(false));
+
+        /// <summary>
         /// Moves a running foreground agent or command to the background (control request <c>background_tasks</c> with the
         /// tool call's id, verified with 2.1.318 for an agent and 2.1.358 for a command): Claude gets on with the turn and
         /// is told when it finishes.

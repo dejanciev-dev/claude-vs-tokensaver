@@ -4498,7 +4498,9 @@ has printed, without a model call; and when the process ends, its background wor
 - [x] **A long command can go on in the background**, as an agent can: *Background* on its row.
       The same request takes a command's id. Claude Code lists a foreground command once it has run about 3 seconds.
       `Test_Background_MoveACommand`; 395 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **What a background command prints.** *Output* on its row, kept up to date while it runs.
+- [x] **What a background command prints.** *Output* on its row, kept up to date while it runs.
+      `TaskOutput`, `ClaudeChatControl.TaskOutput.cs`: read every 2 seconds while it is open, the last 8 KB, once more at the
+      end. `Test_Background_Output`; 396 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **The list keeps step.** An agent that is resumed runs again, housekeeping tasks stay out, and one that is gone from
       Claude Code's list doesn't run forever.
 - [ ] **Nothing in the background ends without a word.** New chat, a restart, another folder or a rewound conversation end

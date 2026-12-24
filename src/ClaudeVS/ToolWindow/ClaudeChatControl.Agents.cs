@@ -48,6 +48,7 @@ namespace ClaudeVS.ToolWindow
                 if (t != null && t.IsBackgrounded && t.ParentTaskId == null) _lastBackgroundDone = t.Description;
                 _view.ShowAgentUsage(t?.ToolUseId, Core.Cli.ToolCallView.AgentUsageLine(t, _session?.Models)); // stays when the panel is cleared
                 Tip(SessionNotices.ForkCost(t));
+                if (t != null) ReadOutput(t.TaskId); // when it is open: its last lines and exit code
             }
             RefreshAgentsPanel();
         }
@@ -110,7 +111,9 @@ namespace ClaudeVS.ToolWindow
         private void ForgetFinishedTasks()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (_tasks.RemoveFinished()) RefreshAgentsPanel();
+            if (!_tasks.RemoveFinished()) return;
+            foreach (var id in _outputs.Keys.Where(k => _tasks.Find(k) == null).ToList()) _outputs.Remove(id);
+            RefreshAgentsPanel();
         }
 
         /// <summary>Empties the panel (called from ClearTurns, which runs on the UI thread).</summary>
@@ -118,6 +121,7 @@ namespace ClaudeVS.ToolWindow
         {
             _tasks.Clear();
             _autoStopped.Clear();
+            _outputs.Clear();
             _lastBackgroundDone = null;
             _agentDetails.Clear();
             _agentsTimer?.Stop();
@@ -143,10 +147,10 @@ namespace ClaudeVS.ToolWindow
             // to the one-line headline, since the commands and their output are in the chat above.
             bool allDone = _tasks.RunningCount == 0;
             if (!allDone) _agentsDoneOpen = false;
-            bool collapsed = allDone ? !_agentsDoneOpen : _agentsCollapsed;
+            bool collapsed = allDone ? !_agentsDoneOpen && _outputs.Count == 0 : _agentsCollapsed; // an open output stays
             void Toggle()
             {
-                if (allDone) _agentsDoneOpen = !_agentsDoneOpen;
+                if (allDone) { _agentsDoneOpen = collapsed; if (!collapsed) _outputs.Clear(); }
                 else _agentsCollapsed = !_agentsCollapsed;
                 RefreshAgentsPanel();
             }
@@ -190,7 +194,11 @@ namespace ClaudeVS.ToolWindow
             if (!collapsed)
             {
                 var rows = _tasks.Tree();
-                foreach (var (task, depth) in rows.Take(MaxAgentRows)) stack.Children.Add(AgentRow(task, depth, accents));
+                foreach (var (task, depth) in rows.Take(MaxAgentRows))
+                {
+                    stack.Children.Add(AgentRow(task, depth, accents));
+                    if (OutputBox(task, depth) is TextBox output) stack.Children.Add(output);
+                }
                 if (rows.Count > MaxAgentRows)
                 {
                     var more = new TextBlock { Text = $"+{rows.Count - MaxAgentRows} more", FontSize = 11, Margin = new Thickness(16, 2, 0, 0) };
@@ -208,9 +216,16 @@ namespace ClaudeVS.ToolWindow
         {
             var row = new DockPanel { Margin = new Thickness(4 + depth * 14, 3, 0, 0) };
 
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+            if (t.IsCommand && t.IsBackgrounded && _session?.IsRunning == true)
+            {
+                bool open = _outputs.ContainsKey(t.TaskId);
+                var output = SmallButton(open ? "Hide output" : "Output", open ? "Hide what it printed" : "What it has printed so far (reading it costs nothing)");
+                output.Click += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); ToggleOutput(t); };
+                buttons.Children.Add(output);
+            }
             if (t.IsRunning && _session != null)
             {
-                var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
                 if (t.CanMoveToBackground)
                 {
                     var bg = SmallButton("Background", "Run in background: Claude carries on now and is told when this " + (t.IsAgent ? "agent" : "command") + " finishes");
@@ -220,6 +235,9 @@ namespace ClaudeVS.ToolWindow
                 var stop = SmallButton("Stop", t.IsAgent ? "Stop this agent (and anything it started)" : "Stop this command");
                 stop.Click += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); stop.IsEnabled = false; StopTask(t); };
                 buttons.Children.Add(stop);
+            }
+            if (buttons.Children.Count > 0)
+            {
                 DockPanel.SetDock(buttons, Dock.Right);
                 row.Children.Add(buttons);
             }
@@ -354,8 +372,10 @@ namespace ClaudeVS.ToolWindow
                 _agentsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
                 _agentsTimer.Tick += (s, e) =>
                 {
+                    ThreadHelper.ThrowIfNotOnUIThread();
                     var now = DateTime.UtcNow;
                     foreach (var (line, task) in _agentDetails) line.Text = AgentDetail(task, now);
+                    RefreshOutputs();
                 };
             }
             if (_agentsTimer == null) return;
