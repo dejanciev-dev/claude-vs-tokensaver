@@ -4308,7 +4308,9 @@ Planned on 2026-12-24, after Phase 135, from the same reading of `MarkdownParser
       `EmphasisEnd` skips code, escaped markers and markers of another length; three in a row close both. `**C:\src\**` is
       still bold: the backslash ends a folder. Code is closed by as many backticks as opened it (`CodeSpan`). While an answer
       arrives, open code keeps what follows. `Test_Markdown_EmphasisAroundCode`; 366 offline tests pass, Release build clean
-- [ ] **Escaped < > | & and $.** `List\<string\>` and `\$5` are drawn with their backslashes.
+- [x] **Escaped < > | & and $.** `List\<string\>` and `\$5` are drawn with their backslashes.
+      The five join the characters a backslash escapes; quotes and braces stay as they were, as in Windows paths.
+      `Test_Markdown_Escapes`; 367 offline tests pass, Release build clean
 - [ ] **Code blocks in quotes.** `> \`\`\`csharp` draws the fences and the code as quoted text, one line each. Draw a code
       block, also inside a `[!NOTE]`.
 - [ ] **Reference links.** `[the docs][1]` with `[1]: https://…` further down is drawn as written. Make it the link, and
