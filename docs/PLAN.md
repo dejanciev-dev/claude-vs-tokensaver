@@ -4340,8 +4340,11 @@ and Playwright (not installed) from their documented output.
       recognized (node's pass and fail lines, mocha's "passing (30ms)", Playwright's "Running … tests" or "passed (30.1s)"). A
       flaky Playwright test counts as passed. mocha's failing tests aren't named (they span lines).
       `Test_RunResults_MoreRunners`; 370 offline tests pass, Release build clean
-- [ ] **git merge, pull and rebase.** "Merged · 1 file · +1 −1", "Fast-forwarded …", "Up to date", "Rebased feat", and the
+- [x] **git merge, pull and rebase.** "Merged · 1 file · +1 −1", "Fast-forwarded …", "Up to date", "Rebased feat", and the
       files in conflict, in red.
+      `GitConflict` comes before the check for git's "error:", which a stopped rebase also prints; more than one file is listed
+      under the line. "Up to date" only when git said nothing else. `Test_RunResults_GitMerges` with captured output; 371
+      offline tests pass, Release build clean
 - [ ] **git switch, stash, and a branch that has diverged.** "On main", "Stashed", a commit on a detached HEAD (not read
       today), and "1 ahead, 1 behind" beside "Clean".
 

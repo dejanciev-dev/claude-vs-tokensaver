@@ -1150,6 +1150,22 @@ namespace ClaudeVS.Core.Tests
             Eq("Committed a0b4892 · 3 files · +2 −1", row.Lines.Single(), "the row");
         }
 
+        private static void Test_RunResults_GitMerges()
+        {
+            // Phase 137: as git 2.x printed them in a scratch repository
+            string G(string o) { var r = RunResults.Git(o); return r == null ? null : r.Line + (r.Failed ? "!" : "") + (r.Details.Count > 0 ? " {" + string.Join("; ", r.Details) + "}" : ""); }
+            Eq("Fast-forwarded · 1 file · +1 −1", G("Updating 36bc452..9084e55\nFast-forward\n a.txt | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)"), "git merge or git pull");
+            Eq("Merged · 1 file · +1 −1", G("Merge made by the 'ort' strategy.\n a.txt | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)"), "a merge commit");
+            Eq("Up to date", G("Already up to date."), "nothing to merge");
+            Eq("Up to date", G("From github.com:o/r\n * branch            main       -> FETCH_HEAD\nAlready up to date.\nShell cwd was reset to C:\\r"), "git pull origin main");
+            Eq(null, G("Already up to date.\nHello"), "with something else after it");
+            Eq("✗ Conflict in a.txt!", G("Auto-merging a.txt\nCONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed; fix conflicts and then commit the result."), "a conflict");
+            Eq("✗ Conflicts in 2 files! {my file.txt; b.txt}", G("CONFLICT (content): Merge conflict in my file.txt\nCONFLICT (modify/delete): b.txt deleted in HEAD and modified in feat.  Version feat of b.txt left in tree.\nAutomatic merge failed; fix conflicts and then commit the result."), "two");
+            Eq("✗ Conflict in a.txt!", G("Rebasing (1/2)\rRebasing (2/2)\rAuto-merging a.txt\nCONFLICT (content): Merge conflict in a.txt\nerror: could not apply 6257cb5... m\nhint: Resolve all conflicts manually"), "in a rebase, which also says error:");
+            Eq("Rebased feat", G("Rebasing (1/1)\rSuccessfully rebased and updated refs/heads/feat."), "git rebase");
+            True(ToolCallView.Summarize("Bash", "CONFLICT (content): Merge conflict in a.txt", true).IsError, "red on the row");
+        }
+
         private static void Test_RunResults_Install()
         {
             // Phase 111: what a package install did; npm and dotnet as they printed it here, the others as documented
