@@ -21,7 +21,7 @@ namespace ClaudeVS.ToolWindow
     /// (FlowDocument, no extra dependencies). The answer being streamed is re-rendered as it grows.
     /// Code blocks get Copy and Insert-at-cursor buttons. UI thread only.
     /// </summary>
-    internal sealed class TranscriptView
+    internal sealed partial class TranscriptView
     {
         private static readonly FontFamily Mono = new FontFamily("Cascadia Mono, Consolas");
         // Translucent overlays work on light and dark themes alike.

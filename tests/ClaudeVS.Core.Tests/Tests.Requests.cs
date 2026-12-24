@@ -99,5 +99,72 @@ namespace ClaudeVS.Core.Tests
             var answer = r.Sent.Single(j => (string)j["type"] == "control_response");
             Eq("s1|error|Unsupported control request subtype: dance", string.Join("|", answer.SelectToken("response.request_id"), answer.SelectToken("response.subtype"), answer.SelectToken("response.error")), "as Claude Code expects of a host");
         }
+
+        private static List<ClaudeEvent> McpRequests_2_1_358() =>
+            File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.358-mcp-requests.jsonl")).SelectMany(l => new ClaudeStreamParser().Parse(l)).ToList();
+
+        private static void Test_McpQuestion_Form_2_1_358()
+        {
+            var ev = McpRequests_2_1_358()[0];
+            Eq(ClaudeEventKind.McpQuestion, ev.Kind, "passed on by Claude Code");
+            var q = McpQuestion.Parse(ev.Payload);
+            Eq("desk|Which table?|False", q.Server + "|" + q.Message + "|" + q.IsLink, "who asks what");
+            Eq("Name:Text:True,Guests:Integer:False,Terrace:YesNo:False,Time:OneOf:True", string.Join(",", q.Fields.Select(f => f.Label + ":" + f.Kind + ":" + f.Required)), "its fields, in the server's order");
+            Eq("2|1 to 8", q.Fields[1].Default.Single() + "|" + q.Fields[1].Hint, "a default and a range");
+            Eq("18:00,20:00", string.Join(",", q.Fields[3].Options.Select(o => o.Label)), "what to pick from");
+
+            Eq("Needed", q.Fields[0].Check(new[] { " " }), "a required name");
+            Eq("Pick one", q.Fields[3].Check(new string[0]), "a required choice");
+            Eq("Must be 1 to 8", q.Fields[1].Check(new[] { "9" }), "out of range");
+            Eq("Not a whole number", q.Fields[1].Check(new[] { "2.5" }), "not whole");
+            Eq(null, q.Fields[1].Check(new[] { "" }), "optional: may stay empty");
+
+            // The shape the real CLI took: the server got {"action":"accept","content":{…}} with these types
+            var answer = q.Accept(new Dictionary<string, IReadOnlyList<string>> { ["name"] = new[] { "Ada" }, ["guests"] = new[] { "3" }, ["terrace"] = new[] { "true" }, ["time"] = new[] { "20:00" } });
+            Eq("{\"action\":\"accept\",\"content\":{\"name\":\"Ada\",\"guests\":3,\"terrace\":true,\"time\":\"20:00\"}}", answer.ToString(Newtonsoft.Json.Formatting.None), "typed as the schema says");
+            Eq("{\"name\":\"Ada\",\"terrace\":false}", q.Accept(new Dictionary<string, IReadOnlyList<string>> { ["name"] = new[] { "Ada" }, ["guests"] = new[] { "" } })["content"].ToString(Newtonsoft.Json.Formatting.None), "an empty optional field is left out");
+            Eq("decline", (string)McpQuestion.Decline()["action"]);
+        }
+
+        private static void Test_McpQuestion_Schemas()
+        {
+            McpField F(string schema, bool required = false) => McpQuestion.Parse(JObject.Parse("{\"requested_schema\":{\"properties\":{\"f\":" + schema + "}" + (required ? ",\"required\":[\"f\"]" : "") + "}}")).Fields.Single();
+            string Check(McpField f, params string[] v) => f.Check(v);
+            string Content(McpField f, params string[] v) => f.Value(v)?.ToString(Newtonsoft.Json.Formatting.None);
+
+            var titled = F("{\"type\":\"string\",\"oneOf\":[{\"const\":\"#f00\",\"title\":\"Red\"},{\"const\":\"#0f0\",\"title\":\"Green\"}],\"default\":\"#0f0\"}");
+            Eq("OneOf|Red,Green|#0f0", titled.Kind + "|" + string.Join(",", titled.Options.Select(o => o.Label)) + "|" + titled.Default.Single(), "titles shown");
+            Eq("\"#f00\"", Content(titled, "#f00"), "the value sent");
+            Eq("Small", F("{\"type\":\"string\",\"enum\":[\"s\"],\"enumNames\":[\"Small\"]}").Options.Single().Label, "enumNames, the older way");
+
+            var some = F("{\"type\":\"array\",\"minItems\":1,\"maxItems\":2,\"items\":{\"anyOf\":[{\"const\":\"a\",\"title\":\"A\"},{\"const\":\"b\"},{\"const\":\"c\"}]},\"default\":[\"a\"]}", required: true);
+            Eq("SomeOf|1 to 2 of them|Pick 1 to 2 of them|Pick 1 to 2 of them|", some.Kind + "|" + some.Hint + "|" + Check(some) + "|" + Check(some, "a", "b", "c") + "|" + Check(some, "a"), "several to pick");
+            Eq("[\"a\",\"b\"]", Content(some, "a", "b"));
+
+            Eq("Not an e-mail address|", Check(F("{\"type\":\"string\",\"format\":\"email\"}"), "ada") + "|" + Check(F("{\"type\":\"string\",\"format\":\"email\"}"), "ada@example.com"), "email");
+            True(Check(F("{\"type\":\"string\",\"format\":\"date\"}"), "24.12.2026") != null && Check(F("{\"type\":\"string\",\"format\":\"date\"}"), "2026-12-24") == null, "date");
+            True(Check(F("{\"type\":\"string\",\"format\":\"date-time\"}"), "2026-12-24") != null && Check(F("{\"type\":\"string\",\"format\":\"date-time\"}"), "2026-12-24T18:00:00Z") == null, "date-time");
+            Eq("Must be at least 3 characters", Check(F("{\"type\":\"string\",\"minLength\":3}"), "ab"), "too short");
+            Eq(null, Check(F("{\"type\":\"string\",\"maxLength\":1}"), char.ConvertFromUtf32(0x1F680)), "an emoji is one character");
+            True(Check(F("{\"type\":\"string\",\"pattern\":\"^[A-Z]{2}$\"}"), "abc") != null, "the server's pattern");
+            Eq(null, Check(F("{\"type\":\"string\",\"pattern\":\"([\"}"), "abc"), "one that can't be read is the server's to check");
+            Eq("2.5|Not a number (such as 2.5)", Content(F("{\"type\":\"number\"}"), "2.5") + "|" + Check(F("{\"type\":\"number\"}"), "2,5"), "a number, whatever the PC's language");
+            Eq("Text", F("{\"type\":[\"null\",\"string\"]}").Kind.ToString(), "a list of types");
+            Eq("Text|f", F("7").Kind + "|" + F("7").Label, "a schema that isn't one: a text box");
+            Eq(0, McpQuestion.Parse(new JObject()).Fields.Count, "no form: Send or Decline");
+        }
+
+        private static void Test_McpQuestion_Link()
+        {
+            var real = McpQuestion.Parse(McpRequests_2_1_358()[1].Payload);
+            Eq("True|https://example.com/login?x=1|example.com", real.IsLink + "|" + real.Address + "|" + real.Site, "as 2.1.358 passes it on");
+            Eq("{\"action\":\"accept\"}", real.Accept(null).ToString(Newtonsoft.Json.Formatting.None), "opened: no content");
+            McpQuestion Link(string url) => McpQuestion.Parse(new JObject { ["mode"] = "url", ["url"] = url });
+            Eq("evil.example", Link("https://github.com@evil.example/login").Site, "the site it really goes to");
+            True(Link("https://g" + (char)0x456 + "thub.com/").Site.StartsWith("xn--"), "a letter that looks like another");
+            Eq("localhost:8080", Link("http://localhost:8080/cb").Site, "with its port");
+            foreach (string bad in new[] { "file:///C:/Windows/System32/calc.exe", "ms-settings:about", "javascript:alert(1)", "calc.exe", "" })
+                Eq(null, Link(bad).Link, bad + ": never opened");
+        }
     }
 }

@@ -159,6 +159,11 @@ namespace ClaudeVS.Core.Cli
         /// the error in <see cref="ClaudeEvent.Text"/>, as Claude Code expects of a host (it waits for some answer).
         /// </summary>
         UnsupportedRequest,
+        /// <summary>
+        /// An MCP server asks you something during a call (control_request <c>elicitation</c>): the request is in
+        /// <see cref="ClaudeEvent.Payload"/> (see <see cref="Cli.McpQuestion"/>); answer with <see cref="ClaudeSession.AnswerMcpQuestionAsync"/>.
+        /// </summary>
+        McpQuestion,
         Compacted,
         TurnCompleted,
         ControlResponse,

@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Questions from MCP servers.** A server that asks you for something during a call (MCP's elicitation) gets a card in the
+  chat: its form, checked before it goes, or the web page it wants opened, with the full address and the site it goes to.
+  Before, nothing showed and Claude waited forever.
 - **Flash the taskbar when Claude needs you** (Options → Chat, off by default): Visual Studio's taskbar button flashes
   when Claude asks for permission, has a question or a plan while you are in another program (as VS Code 2.1.354's
   notifications).
