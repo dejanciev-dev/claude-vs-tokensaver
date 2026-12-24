@@ -4263,8 +4263,8 @@ plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
 - [x] **Live tests side by side.** `--live-all` takes 3 minutes one after another. Run them four at a time, each in its own
       process, the Haiku router's (it checks answer times) alone; each test's output whole, and the same summary.
       `SideBySide` starts the test program once per test, four at a time, and prints each one's output whole as it ends;
-      `--live-all` goes longest first, then the router alone. 24 of 24 with 2.1.358, 2.5 min instead of 7.3 min of test time
-      end to end. The offline tests run the same way in four parts (they change static state, so processes, not threads):
+      `--live-all` goes longest first, then the router alone. 24 of 24 with 2.1.358 in 2.5 min (one after
+      another took 2.9 min with 2.1.353). The offline tests run the same way in four parts (they change static state, so processes, not threads):
       7 s instead of 13; `--part Markdown` runs those with that word in their name. `build.ps1` builds with `/m`, as CI does.
       361 offline tests pass, Release build clean
 - [x] **Verify with 2.1.358 and raise `CliVersion.Tested`.** All live tests with 2.1.358; README, the Marketplace
@@ -4272,6 +4272,21 @@ plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
       The first run, before this phase's fixes, passed 22 of 24: the API was out of reach for a while, which failed the plan
       mode test (the bug above) and the router's (answers over 4 s; it passes on its own). With them `--live-all` passes 24 of
       24 ($0.2306, 2.5 min). `Tested` is 2.1.358, `Required` stays 2.1.318. 361 offline tests pass, Release build clean
+
+## Phase 135 — Headings, code fences and links that Claude writes about C#
+
+Planned on 2026-12-24 on Phase 132's branch. Found by running answers' Markdown through `MarkdownParser`: each of these was
+drawn wrong in the chat, the web-page export and the formatted copy.
+
+- [ ] **A heading that ends in C#.** `## Learn C#` is drawn "Learn C": its "#" is taken for the closing ones, which
+      Markdown has only after a blank.
+- [ ] **Fences with more than a language.** ````csharp title="A.cs"````, ````c# Program.cs````, ````csharp:src/A.cs```` and
+      ````js {1,3}```` aren't fences here, so the code is drawn as text and the closing fence opens a block that takes the
+      rest of the answer.
+- [ ] **Brackets before a link.** "items[0] is null, see [docs](…)" makes one link of all from "0" on, and so does
+      "Put [Fact] on it in [Test.cs](…)". A link's text ends at its own bracket.
+- [ ] **Link addresses with parentheses, titles and <>.** `…/wiki/C_(lang)` is cut at the first ")", and
+      `(https://a.b "Title")` and `(<my file.cs>)` keep what isn't the address, so they open nothing.
 
 ---
 
