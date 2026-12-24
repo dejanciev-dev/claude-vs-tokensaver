@@ -836,6 +836,29 @@ namespace ClaudeVS.Core.Tests
             True(open.SameAs(ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines("**see `Lo", true)[0]), "same children");
         }
 
+        private static void Test_Markdown_EmphasisAroundCode()
+        {
+            // Phase 136: a marker inside code, or of another length, ended bold and italic text
+            string Tree(IEnumerable<ClaudeVS.Core.Markdown.MdInline> list) =>
+                string.Join(",", list.Select(x => x.Children == null ? x.ToString() : $"{x.Kind}[{Tree(x.Children)}]"));
+            string P(string s, bool open = false) => Tree(ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines(s, open));
+            Eq("Bold[Code:src/**/*.cs],Text: files", P("**`src/**/*.cs`** files"), "a glob in bold");
+            Eq("Bold[Text:Match ,Code:a ** b,Text: here]", P("**Match `a ** b` here**"), "a power in bold");
+            Eq("Italic[Text:use ,Code:a*b,Text: now]", P("*use `a*b` now*"), "a product in italic");
+            Eq("Strike[Code:~~x]", P("~~`~~x`~~"), "tildes in struck code");
+            Eq("Italic[Text:a ,Bold[Text:b],Text: c]", P("*a **b** c*"), "bold in italic");
+            Eq("Bold[Text:a ,Italic[Text:b],Text: c]", P("**a *b* c**"), "italic in bold");
+            Eq("Bold[Italic[Text:both]]", P("***both***"), "both");
+            Eq("Bold[Text:a ,Italic[Text:b]]", P("**a *b***"), "ending together");
+            Eq("Italic[Text:a ,Bold[Text:b]]", P("*a **b***"), "the other way round");
+            Eq("Code:a`b,Text: and ,Code:a``b", P("``a`b`` and `a``b`"), "code closed by as many backticks");
+            Eq("Text:``a`", P("``a`"), "not closed");
+            Eq("Bold[Text:C:\\src\\],Text: and ,Bold[Text:D:\\x\\]", P("**C:\\src\\** and **D:\\x\\**"), "folders in bold");
+            Eq("Bold[Text:a*b]", P("**a\\*b**"), "an escaped marker");
+            Eq("Text:*.cs and *.vb, 2 ** 3 ** 4", P("*.cs and *.vb, 2 ** 3 ** 4"), "globs and powers stay");
+            Eq("Bold[Text:see ,Code:a/**]", P("**see `a/**", open: true), "still arriving");
+        }
+
         private static void Test_PromptHistory_BrowseAndDraft()
         {
             var h = new ClaudeVS.Core.Chat.PromptHistory(max: 3);

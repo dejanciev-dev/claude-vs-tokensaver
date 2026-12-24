@@ -4303,8 +4303,11 @@ drawn wrong in the chat, the web-page export and the formatted copy.
 
 Planned on 2026-12-24, after Phase 135, from the same reading of `MarkdownParser`.
 
-- [ ] **Bold and italic around code and each other.** A glob in bold, `**\`src/**/*.cs\`**`, ends at the stars inside the code;
+- [x] **Bold and italic around code and each other.** A glob in bold, `**\`src/**/*.cs\`**`, ends at the stars inside the code;
       `*a **b** c*` and `***both***` show stars. A marker closes only one of its own length, never from inside code.
+      `EmphasisEnd` skips code, escaped markers and markers of another length; three in a row close both. `**C:\src\**` is
+      still bold: the backslash ends a folder. Code is closed by as many backticks as opened it (`CodeSpan`). While an answer
+      arrives, open code keeps what follows. `Test_Markdown_EmphasisAroundCode`; 366 offline tests pass, Release build clean
 - [ ] **Escaped < > | & and $.** `List\<string\>` and `\$5` are drawn with their backslashes.
 - [ ] **Code blocks in quotes.** `> \`\`\`csharp` draws the fences and the code as quoted text, one line each. Draw a code
       block, also inside a `[!NOTE]`.
