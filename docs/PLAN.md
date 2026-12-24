@@ -4470,8 +4470,10 @@ in the Agent SDK's types (0.3.358) and probed with 2.1.358 on Haiku; the chat dr
       `SaidLine`; level "info", which Claude Code keeps for its detailed view, goes to the Output pane. When several prompts
       share the turn, it isn't said which one was blocked: then the whole message shows and nothing goes back.
       `Test_SaidLine_Hooks`; 391 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **/clear clears the chat.** Claude Code starts a new session (`conversation_reset`), but the old conversation stays on
+- [x] **/clear clears the chat.** Claude Code starts a new session (`conversation_reset`), but the old conversation stays on
       screen, its *Rewind* and meter with it, and its name is given to the new one.
+      `OnConversationReset`; the process, the attachments and the messages that wait behind /clear stay. Claude Code's own
+      totals start at 0 too. `Test_ConversationReset_Clear`; 392 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **What a permission request says about itself.** Why a safety check asks, that auto mode's check did not run, and when
       no *Always allow* may be offered.
 - [ ] **Verified with the real CLI.** A live test of the mode, a hook's words and /clear; docs.

@@ -105,6 +105,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **/clear starts the chat over.** Claude Code forgot the conversation, but the chat went on showing it, with its *Rewind*
+  buttons, meter and notes, and gave its name to the new session. Now the chat is cleared with it and the meter starts at
+  0; the conversation before is in the sessions list.
 - **What hooks say shows in the chat.** A message that a `UserPromptSubmit` hook blocked ended with nothing at all; now the
   chat gives the hook's reason and puts the message back in the box, with its attachments. A hook's `systemMessage` shows
   too.

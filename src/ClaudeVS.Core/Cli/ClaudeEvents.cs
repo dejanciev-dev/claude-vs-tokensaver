@@ -245,6 +245,12 @@ namespace ClaudeVS.Core.Cli
         /// <c>{type: "system", subtype: "informational", content, level}</c> in Payload, see <see cref="SaidLine"/>).
         /// </summary>
         Said,
+        /// <summary>
+        /// Claude Code dropped the conversation and goes on in a new session (Phase 141): /clear. Verified with 2.1.358:
+        /// <c>{type: "conversation_reset", trigger: "clear"}</c>, then an init with the new session's id; its totals start at 0.
+        /// The message's <c>new_conversation_id</c> is not that id.
+        /// </summary>
+        ConversationReset,
     }
 
     /// <summary>The phase of the main agent's current response (<see cref="ClaudeEventKind.Activity"/>).</summary>

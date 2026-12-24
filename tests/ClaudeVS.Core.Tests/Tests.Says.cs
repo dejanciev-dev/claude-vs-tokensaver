@@ -31,6 +31,30 @@ namespace ClaudeVS.Core.Tests
             Eq(null, Said("{'type':'system','subtype':'informational'}"), "no text at all");
         }
 
+        private static void Test_ConversationReset_Clear()
+        {
+            // As 2.1.358 sent them on /clear, with the turns before and after it
+            string Result(string session, string cost) => "{'type':'result','subtype':'success','is_error':false,'session_id':'" + session + "','total_cost_usd':" + cost + ",'usage':{'input_tokens':2,'output_tokens':4}}";
+            var parser = new ClaudeStreamParser();
+            var meter = new TokenMeter();
+            var log = new List<string>();
+            foreach (string line in new[]
+            {
+                Result("old", "0.0034"),
+                "{'type':'conversation_reset','new_conversation_id':'neither','trigger':'clear','session_id':'old'}",
+                "{'type':'system','subtype':'init','session_id':'new','model':'claude-haiku-5-5'}",
+                Result("new", "0"),
+                Result("new", "0.002"),
+            })
+                foreach (var ev in parser.Parse(line.Replace('\'', '"')))
+                {
+                    if (ev.Kind == ClaudeEventKind.ConversationReset) { meter = new TokenMeter(); meter.FreshSession(); log.Add(ev.Text + " in " + parser.SessionId); }
+                    meter.Observe(ev);
+                    if (ev.Kind == ClaudeEventKind.TurnCompleted) log.Add(ev.SessionId + " $" + meter.SessionCostUsd.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture));
+                }
+            Eq("old $0.0034; clear in old; new $0.0000; new $0.0020", string.Join("; ", log), "the new session's id comes with its init, and its cost starts at 0");
+        }
+
         private static void Test_ModeChanged_ByClaudeCode()
         {
             var modes = new List<string>();
