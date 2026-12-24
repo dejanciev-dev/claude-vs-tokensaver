@@ -296,6 +296,29 @@ namespace ClaudeVS.Core.Chat
         }
 
         /// <summary>
+        /// What you typed in a session file's entry, a text for each prompt: those that waited together are one message
+        /// with a text block each. One sent during a tool call isn't a message but an attachment (<c>queued_command</c>,
+        /// 2.1.358), as are background tasks' and other agents' reports, which are left out. Empty for any other entry.
+        /// </summary>
+        internal static IReadOnlyList<string> Prompts(JObject o)
+        {
+            JToken content = null;
+            if (Str(o["type"]) == "user" && !o.Flag("isMeta") && !o.Flag("isCompactSummary")) content = o.SelectToken("message.content");
+            else if (IsJoinedPrompt(o)) content = o["attachment"]["prompt"];
+            var texts = content?.Type == JTokenType.String ? new[] { (string)content }
+                : (content as JArray)?.OfType<JObject>().Where(b => Str(b["type"]) == "text").Select(b => Str(b["text"])) ?? Enumerable.Empty<string>();
+            return texts.Select(t => t?.Trim()).Where(t => !string.IsNullOrEmpty(t) && !IsCliWrapper(t) && !Cli.ClaudeSession.IsEditorNote(t)).ToList();
+        }
+
+        /// <summary>A prompt of yours that joined the running turn (Phase 140).</summary>
+        internal static bool IsJoinedPrompt(JObject o)
+        {
+            if (Str(o["type"]) != "attachment" || !(o["attachment"] is JObject a) || Str(a["type"]) != "queued_command" || a.Flag("isMeta")) return false;
+            string mode = Str(a["commandMode"]), origin = Str((a["origin"] as JObject)?["kind"]);
+            return (mode == null || mode == "prompt") && (origin == null || origin == "human");
+        }
+
+        /// <summary>
         /// The tags Claude Code wraps its own entries in, read from the 2.1.353 binary: a slash command and its output,
         /// a <c>!</c> command, a background task's report, a hook's or a teammate's message. Your own text can start
         /// with a tag too (<c>&lt;task&gt;</c>), which isn't one of these.

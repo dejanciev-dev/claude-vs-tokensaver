@@ -109,6 +109,8 @@ All notable changes to this project are listed here. The format follows
   call into the running turn, and runs several waiting ones together: one answer for all of them. The chat waited for one
   each, so it showed *Stop* forever, and every later footer, cost and bookmark belonged to the prompt before. The
   prompt's bubble now shows where Claude got it.
+- **A resumed conversation shows the prompts you sent while Claude worked.** Claude Code saves those apart from the other
+  messages, so they were missing from the chat, its export and the sessions list's search.
 - **Auto no longer switches the model under a running turn.** A short question sent while Opus worked was routed to Haiku,
   and Claude Code applied that to the rest of Opus's turn, writing the cache again. A prompt sent while Claude works now
   stays on the running turn's model and effort; a model you pick yourself still applies at once.
