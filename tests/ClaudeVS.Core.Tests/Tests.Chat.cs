@@ -1053,12 +1053,12 @@ namespace ClaudeVS.Core.Tests
                 File.WriteAllText(Path.Combine(root, "home", ".claude", "commands", "standup.md"), "Write my standup");
 
                 var all = ClaudeVS.Core.Chat.SlashCommands.Discover(Path.Combine(root, "sln"), Path.Combine(root, "home"));
-                Eq("compact,git:pr,review,standup", string.Join(",", all.Select(c => c.Name).OrderBy(n => n)), "names");
+                Eq("btw,compact,git:pr,review,standup", string.Join(",", all.Select(c => c.Name).OrderBy(n => n)), "names");
                 Eq("Review the diff", all.First(c => c.Name == "review").Description, "project wins, front matter");
                 Eq("Open a PR", all.First(c => c.Name == "git:pr").Description, "first line");
 
                 Eq("/review", string.Join(",", ClaudeVS.Core.Chat.SlashCommands.Match(all, "/rev")), "/review");
-                Eq(4, ClaudeVS.Core.Chat.SlashCommands.Match(all, "/").Count, "all");
+                Eq(5, ClaudeVS.Core.Chat.SlashCommands.Match(all, "/").Count, "all");
                 Eq(0, ClaudeVS.Core.Chat.SlashCommands.Match(all, "review").Count, "needs slash");
                 Eq("/git:pr", string.Join(",", ClaudeVS.Core.Chat.SlashCommands.Match(all, "/pr")), "the part after the folder");
                 Eq("/review", string.Join(",", ClaudeVS.Core.Chat.SlashCommands.Match(all, "/review now")), "arguments after the name");

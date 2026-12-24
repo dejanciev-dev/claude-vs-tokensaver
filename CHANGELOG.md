@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **`/btw`: a question on the side.** Claude answers it from the conversation, also while it works, in a panel above the
+  box; it stays out of the conversation, so no later message pays for it. Another `/btw` while the panel is open follows up
+  on it. It uses no tools. Before, Claude Code only said that `/btw` isn't available here.
 - **The output of a background command.** *Output* on its row in the list above the box shows the end of what it has
   printed, kept up to date while it runs, and its exit code after. Reading it makes no model call.
 - **A long command can go on in the background.** *Background*, in the list above the box, now also moves a shell command

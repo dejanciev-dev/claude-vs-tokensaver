@@ -243,6 +243,18 @@ namespace ClaudeVS.Core.Cli
             TaskOutput.Parse(await RequestAsync(new JObject { ["subtype"] = "get_task_output", ["task_id"] = taskId }, TimeSpan.FromSeconds(10)).ConfigureAwait(false));
 
         /// <summary>
+        /// Asks on the side (<see cref="SideExchange.Request"/>, verified with 2.1.358): answered from the conversation, without
+        /// tools, also during a turn and before the first one, and not kept in it. A model call, billed with the next result.
+        /// Starts the process if needed. Null without an answer; throws <see cref="InvalidOperationException"/> when Claude
+        /// Code refuses (an older version).
+        /// </summary>
+        public async Task<SideAnswer> AskAsideAsync(JObject request)
+        {
+            EnsureRunning();
+            return SideAnswer.Parse(await RequestAsync(request, TimeSpan.FromMinutes(3)).ConfigureAwait(false));
+        }
+
+        /// <summary>
         /// Moves a running foreground agent or command to the background (control request <c>background_tasks</c> with the
         /// tool call's id, verified with 2.1.318 for an agent and 2.1.358 for a command): Claude gets on with the turn and
         /// is told when it finishes.
