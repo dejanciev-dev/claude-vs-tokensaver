@@ -98,7 +98,7 @@ This extension attacks all three, and shows the numbers so you can see the effec
 | **Review each change** | In Manual mode, an edit or write with several changes asks with a card listing each one (− and + lines) with a check box. **Apply** only the checked ones, **Reject all**, or **Open diff** for the whole file. Claude is told which changes you rejected, so it neither assumes they are in the file nor applies them again. |
 | **Question cards** | When Claude asks a question, you get its options (plus "Other") and your answer goes back to Claude. By keyboard: `↑ ↓` move between a question's options (picking as they go on a single choice), `Enter` picks one and goes to the next question, or answers after the last; Space toggles on a multiple choice. Once answered, the question's row says what you picked (`Fruits: Apple, Banana`), also in a resumed conversation. |
 | **Plan approval cards** | Plans render as Markdown with **Approve** or **Request changes** (with feedback). |
-| **Permission card** | Other tool calls that need approval show a card: the question ("Run this command?"), Claude's description, why a hook asks for it (Claude Code 2.1.327 or newer), the command or file, and **Allow**, **Always allow** (the rule Claude Code suggests, saved for this project), **Deny**, or a line telling Claude what to do instead. Requests that come at once (two subagents) are asked in turn, with the agent's name and how many wait. For an MCP tool it shows every argument. |
+| **Permission card** | Other tool calls that need approval show a card: the question ("Run this command?"), Claude's description, why Claude Code or a hook asks for it, the command or file, and **Allow**, **Always allow** (the rule Claude Code suggests, saved for this project), **Deny**, or a line telling Claude what to do instead. Requests that come at once (two subagents) are asked in turn, with the agent's name and how many wait. For an MCP tool it shows every argument. |
 | **Messages while Claude works** | A message sent while Claude works waits above the box until Claude takes it: during a tool call it joins the running turn. **Edit** takes it back into the box, **Remove** drops it, **Send now** stops Claude and goes on with it. With Auto, it stays on the running turn's model, so the cache isn't written again. |
 | **Questions from MCP servers** | A server that asks for something during a call (MCP's elicitation) gets a card: its form, checked before it is sent, or the web page it wants opened, with the full address and the site it goes to; **Decline** goes on without. |
 | **Working folder** | Shown under the title: the folder Claude Code runs in (the solution folder by default), which relative paths are based on. Click it to pick another folder (a subfolder or another repository), go back to the solution folder, open it in File Explorer or copy the path. A new folder starts a new conversation. |
@@ -379,7 +379,7 @@ Requirements: Visual Studio 2022 17.14+ or 2026 with the **Visual Studio extensi
 the .NET 8 SDK.
 
 ```
-dotnet test tests/ClaudeVS.Core.Tests                                   # 392 offline tests
+dotnet test tests/ClaudeVS.Core.Tests                                   # 393 offline tests
 msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → src/ClaudeVS/bin/Release/ClaudeVS.vsix
 ```
 

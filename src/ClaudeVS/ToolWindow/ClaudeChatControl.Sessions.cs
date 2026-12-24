@@ -45,6 +45,7 @@ namespace ClaudeVS.ToolWindow
                 NoForks = o?.NoForks ?? false,
                 PromptSuggestions = (o?.SuggestNextPrompt ?? true) && (o?.ClaudeCodeSuggestions ?? false),
                 SessionName = _sessionName,
+                PersonAnswers = true,
                 EditNotesHook = true, // tells Claude which changes of an edit were rejected (review card)
             });
             if (o?.ErrorListTool ?? true)

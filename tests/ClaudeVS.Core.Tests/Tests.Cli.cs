@@ -526,12 +526,12 @@ namespace ClaudeVS.Core.Tests
             Eq(ClaudeEventKind.PermissionRequest, ev.Kind, "permission request");
             var p = PermissionPrompt.From(ev.ToolName, ev.ToolInput, ev.Payload);
             Eq("echo hello > out.txt", p.Detail, "the command");
-            Eq("PreToolUse hook (settings): Probe hook: confirm before running", p.HookReason, "the hook's reason");
+            Eq("PreToolUse hook (settings): Probe hook: confirm before running", p.Reason, "the hook's reason");
 
             var generic = PermissionPrompt.From("Bash", JObject.Parse("{\"command\":\"ls\"}"),
                 JObject.Parse("{\"decision_reason\":\"This command requires approval\",\"decision_reason_type\":\"other\"}"));
-            Eq(null, generic.HookReason, "a reason that isn't a hook's is not shown");
-            Eq(null, PermissionPrompt.From("Bash", JObject.Parse("{\"command\":\"ls\"}"), null).HookReason, "no request");
+            Eq(null, generic.Reason, "a reason that only says it is asked is not shown");
+            Eq(null, PermissionPrompt.From("Bash", JObject.Parse("{\"command\":\"ls\"}"), null).Reason, "no request");
         }
 
         /// <summary>

@@ -36,19 +36,35 @@ namespace ClaudeVS.Core.Cli
         public string AlwaysAllowDestination { get; private set; }
 
         /// <summary>
-        /// Why a hook asks for this call: "PreToolUse hook (settings): Confirm before running". Null when no hook asked.
+        /// Why this call is asked for; null when nothing more is known. A hook's reason: "PreToolUse hook (settings): Confirm before running".
         /// Verified with 2.1.327: a PreToolUse hook answering <c>permissionDecision: "ask"</c> with a
         /// <c>permissionDecisionReason</c> sends it as <c>decision_reason</c>, with <c>decision_reason_type: "hook"</c>,
-        /// <c>decision_reason_hook_event</c> and <c>decision_reason_hook_source</c>. Other reasons ("This command
-        /// requires approval") are generic and left out.
+        /// <c>decision_reason_hook_event</c> and <c>decision_reason_hook_source</c>.
+        ///
+        /// Or Claude Code's own reason (Phase 141, verified with 2.1.358): "This command changes directory before running a
+        /// version-control command, which can pick up untrusted hooks …"; that a file is protected (type
+        /// <c>safetyCheck</c>), which is why Accept edits asks for it; that auto mode's check did not run
+        /// (<c>auto_mode_unchecked</c>). Reasons that only say it must be asked ("This command requires approval") are left out.
         /// </summary>
-        public string HookReason { get; private set; }
+        public string Reason { get; private set; }
 
-        private static string HookReasonOf(JObject request)
+        private static readonly System.Text.RegularExpressions.Regex OnlyAsks = new System.Text.RegularExpressions.Regex(
+            @"^(This command requires approval|Claude requested permissions? .*, but you haven't granted it yet)\.?$", System.Text.RegularExpressions.RegexOptions.Singleline);
+
+        private static bool Is(JObject request, string flag) => request?[flag]?.Type == JTokenType.Boolean && (bool)request[flag];
+
+        private static string ReasonOf(string toolName, JObject request)
         {
-            string S(string k) => request?[k]?.Type == JTokenType.String ? (request.Str(k)).Trim() : null;
-            string reason = S("decision_reason");
-            if (S("decision_reason_type") != "hook" || string.IsNullOrEmpty(reason)) return null;
+            string S(string k) => request?[k]?.Type == JTokenType.String ? TerminalText.Strip(request.Str(k)).Trim() : null;
+            string reason = S("decision_reason"), type = S("decision_reason_type");
+            if (Is(request, "auto_mode_unchecked")) return "Auto mode's safety check did not run for this call, so only you decide.";
+            if (string.IsNullOrEmpty(reason)) return null;
+            if (type != "hook")
+            {
+                if (type != "mode" && !OnlyAsks.IsMatch(reason)) return reason;
+                bool file = toolName == "Write" || toolName == "Edit" || toolName == "MultiEdit" || toolName == "NotebookEdit";
+                return type == "safetyCheck" && file ? "Claude Code protects this file: it asks in Accept edits mode too." : null;
+            }
             string evt = S("decision_reason_hook_event"), source = S("decision_reason_hook_source");
             string who = (string.IsNullOrEmpty(evt) ? "A hook" : evt + " hook") + (string.IsNullOrEmpty(source) ? "" : $" ({source})");
             return $"{who}: {reason}";
@@ -120,9 +136,11 @@ namespace ClaudeVS.Core.Cli
 
             string description = request?["description"]?.Type == JTokenType.String ? request.Str("description") : allShown ? null : Arg("description");
             if (!string.IsNullOrWhiteSpace(description) && description.Trim() != p.Detail) p.Description = description.Trim();
-            p.HookReason = HookReasonOf(request);
+            p.Reason = ReasonOf(toolName, request);
 
-            var allow = new JArray((request?["permission_suggestions"] as JArray ?? new JArray()).OfType<JObject>()
+            // An "Always allow" would allow more than what is asked, or Claude Code would not keep it (Phase 141)
+            bool once = Is(request, "suppress_always_allow_rule") || Is(request, "auto_mode_unchecked");
+            var allow = new JArray((once ? new JArray() : request?["permission_suggestions"] as JArray ?? new JArray()).OfType<JObject>()
                 .Where(s => s.Str("type") == "addRules" && s.Str("behavior") == "allow" && s["rules"] is JArray r && r.Count > 0));
             if (allow.Count > 0)
             {

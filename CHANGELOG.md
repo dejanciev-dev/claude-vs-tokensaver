@@ -8,6 +8,11 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Why Claude Code asks, in the permission bar.** Its own reason shows, not only a hook's: "This command changes directory
+  before running a version-control command, which can pick up untrusted hooks …", or that a file is protected and so is
+  asked for in Accept edits mode too. **Always allow** isn't offered where Claude Code says it must not be.
+- **Auto mode asks you when its safety check can't run** (behind some gateways). Before, such an action was refused and the
+  turn ended as failed.
 - **Edit, Remove and Send now on queued messages.** A message sent while Claude works waits above the box; **Edit** takes it
   back into the box with its attachments, **Remove** drops it, and **Send now** stops what Claude is doing and goes on with
   it, as in VS Code. If Claude Code stops unexpectedly, the messages still waiting go back into the box.

@@ -31,6 +31,24 @@ namespace ClaudeVS.Core.Tests
             Eq(null, Said("{'type':'system','subtype':'informational'}"), "no text at all");
         }
 
+        private static void Test_PermissionPrompt_Reasons_2_1_358()
+        {
+            const string rule = "'permission_suggestions':[{'type':'addRules','rules':[{'toolName':'Bash','ruleContent':'x *'}],'behavior':'allow','destination':'localSettings'}]";
+            PermissionPrompt Ask(string tool, string request) => PermissionPrompt.From(tool, new JObject(), JObject.Parse("{" + request.Replace('\'', '"').Replace('^', '\'') + "}"));
+            Eq("This command changes directory before running a version-control command, which can pick up untrusted hooks. Approve only if you trust it.",
+                Ask("Bash", "'decision_reason':'This command changes directory before running a version-control command, which can pick up untrusted hooks. Approve only if you trust it.','decision_reason_type':'other'").Reason, "Claude Code's warning");
+            const string notGranted = "'decision_reason':'Claude requested permissions to write to C:/x/.claude/settings.local.json, but you haven^t granted it yet.','decision_reason_type':";
+            True(Ask("Write", notGranted + "'safetyCheck'").Reason.Contains("protects this file"), "why Accept edits asks");
+            Eq(null, Ask("Write", notGranted + "'other'").Reason, "says only that it is asked");
+            Eq(null, Ask("Bash", "'decision_reason':'Current mode requires approval for this','decision_reason_type':'mode'").Reason, "the mode you chose");
+            Eq("x *", (string)Ask("Bash", rule).AlwaysAllow[0]["rules"][0]["ruleContent"], "a rule to keep");
+            Eq(null, Ask("Bash", rule + ",'suppress_always_allow_rule':true").AlwaysAllow, "none may be offered");
+            var p = Ask("Bash", rule + ",'auto_mode_unchecked':true,'decision_reason':'x','decision_reason_type':'classifier'");
+            True(p.AlwaysAllow == null && p.Reason.StartsWith("Auto mode's safety check did not run"), "an Allow is for this call only");
+            Eq(null, ClaudeSession.BuildInitialize().SelectToken("request.askWhenAutoModeCannotCheck"), "not where nobody answers");
+            Eq(true, (bool)ClaudeSession.BuildInitialize(personAnswers: true).SelectToken("request.askWhenAutoModeCannotCheck"), "the chat is asked");
+        }
+
         private static void Test_ConversationReset_Clear()
         {
             // As 2.1.358 sent them on /clear, with the turns before and after it

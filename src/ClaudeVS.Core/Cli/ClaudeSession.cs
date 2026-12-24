@@ -100,7 +100,7 @@ namespace ClaudeVS.Core.Cli
                 // The initialize request goes first (we hold _gate), as the Agent SDK does: it registers our hooks (with
                 // EditNotesHook), and its answer carries the output styles and the models' full IDs (Haiku in plan mode).
                 {
-                    var initRequest = BuildInitialize(Options.EditNotesHook);
+                    var initRequest = BuildInitialize(Options.EditNotesHook, Options.PersonAnswers);
                     // Its answer carries the output styles (and more); keep it for GetOutputStylesAsync.
                     var tcs = new TaskCompletionSource<JObject>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _pending[(string)initRequest["request_id"]] = tcs;
@@ -683,7 +683,7 @@ namespace ClaudeVS.Core.Cli
         /// The initialize control request with a PostToolUse hook on Edit and Write; the CLI then sends a
         /// <c>hook_callback</c> after each of those calls (verified with 2.1.318).
         /// </summary>
-        public static JObject BuildInitialize(bool editNotesHook = true)
+        public static JObject BuildInitialize(bool editNotesHook = true, bool personAnswers = false)
         {
             var request = new JObject { ["subtype"] = "initialize" };
             if (editNotesHook)
@@ -691,6 +691,9 @@ namespace ClaudeVS.Core.Cli
                 {
                     ["PostToolUse"] = new JArray(new JObject { ["matcher"] = "Edit|Write", ["hookCallbackIds"] = new JArray(EditNotesCallbackId) }),
                 };
+            // Auto mode couldn't check a call (a gateway without its safety check): ask, where it was refused and the turn
+            // ended as failed (Phase 141; from the Agent SDK's types, not probed). Only where a person answers: the chat.
+            if (personAnswers) request["askWhenAutoModeCannotCheck"] = true;
             return new JObject { ["type"] = "control_request", ["request_id"] = "init-" + Guid.NewGuid().ToString("N"), ["request"] = request };
         }
 

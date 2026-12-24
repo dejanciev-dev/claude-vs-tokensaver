@@ -212,6 +212,9 @@ namespace ClaudeVS.Core.Cli
         /// (<see cref="ClaudeSession.SetToolResultNote"/>), e.g. when the user applied only part of an edit.
         /// </summary>
         public bool EditNotesHook { get; set; }
+
+        /// <summary>Permission requests go to a person (the chat): Claude Code may also ask about calls that auto mode could not check.</summary>
+        public bool PersonAnswers { get; set; }
         /// <summary>
         /// <c>--prompt-suggestions true</c>: after a turn's result the CLI sends a predicted next prompt
         /// (<see cref="ClaudeEventKind.PromptSuggestion"/>; 2.1.325). Off by default: each one is a model call whose
