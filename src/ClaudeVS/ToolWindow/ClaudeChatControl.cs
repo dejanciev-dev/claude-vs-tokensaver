@@ -1453,6 +1453,7 @@ namespace ClaudeVS.ToolWindow
             _shell = null; // the next process's shell starts in its folder
             _shellCommands.Clear();
             _worktreeCalls.Clear();
+            LogUnbilledAsides(_sessionDir);
             LogUnbilledSuggestion(_sessionDir); // no later turn of this process will bill it
             var old = _session;
             old.EventReceived -= OnEvent;

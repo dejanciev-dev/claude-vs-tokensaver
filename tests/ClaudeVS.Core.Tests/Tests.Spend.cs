@@ -1387,7 +1387,7 @@ namespace ClaudeVS.Core.Tests
             Eq("", lines[3], "ends with a line break");
             True(ColumnsInOrder(UsageCsv.Columns, "session", "effort", "tools", "turn", "cache_rewrite", "end_reason", "pause_s", "prompt_chars", "attached_lines", "attached_files",
                 "suggestion", "side", "side_cost_usd", "output_retries", "output_retry_cost_usd", "ref_ceiling_tokens", "ref_read_tokens", "quiet_runs", "quiet_tokens",
-                "repeat_read_tokens", "loud_runs", "loud_tokens", "read_folders", "agent_reread_tokens"),
+                "repeat_read_tokens", "loud_runs", "loud_tokens", "read_folders", "agent_reread_tokens", "asides", "aside_cost_usd"),
                 "session id … pause_s, then what was sent, the suggestion shown before it, Claude Code's own requests billed with the turn, the cut-off retries, then the reads and commands");
             Eq(UsageCsv.Columns.Length, UsageCsv.Columns.Distinct().Count(), "no column twice");
             var withSession = new StringWriter();

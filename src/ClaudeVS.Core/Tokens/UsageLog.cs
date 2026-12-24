@@ -162,6 +162,21 @@ namespace ClaudeVS.Core.Tokens
         /// </summary>
         [JsonProperty("noTurn", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool NoTurn { get; set; }
 
+        /// <summary>
+        /// Questions on the side (/btw, Phase 143) billed with this turn, and their part of <see cref="CostUsd"/>: apart from
+        /// <see cref="SideCostUsd"/>. With <see cref="NoTurn"/>: those no turn billed, estimated.
+        /// </summary>
+        [JsonProperty("asides", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Asides { get; set; }
+        [JsonProperty("asideCost", DefaultValueHandling = DefaultValueHandling.Ignore)] public double AsideCostUsd { get; set; }
+
+        /// <summary>The record for questions on the side after a conversation's last turn (see <see cref="NoTurn"/>).</summary>
+        public static UsageRecord LastAsides(string solution, string sessionId, string model, int count, double estimatedUsd, DateTime nowUtc) => new UsageRecord
+        {
+            Timestamp = nowUtc, Solution = solution, SessionId = sessionId, ModelUsed = model, NoTurn = true,
+            Asides = count, AsideCostUsd = estimatedUsd, CostUsd = estimatedUsd,
+            RouteReason = "Questions on the side at the end of the conversation (estimated: no later turn billed them)",
+        };
+
         /// <summary>The record for an unbilled last suggestion (see <see cref="NoTurn"/>).</summary>
         public static UsageRecord LastSuggestion(string solution, string sessionId, string model, double estimatedUsd, DateTime nowUtc) => new UsageRecord
         {

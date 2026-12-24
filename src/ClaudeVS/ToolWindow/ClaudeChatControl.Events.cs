@@ -362,7 +362,7 @@ namespace ClaudeVS.ToolWindow
             _lastTurnPromptChars = 0;
             var side = _meterModel?.LastTurnSide ?? default;
             if (!side.IsEmpty)
-                ClaudeOutputPane.WriteLine($"Claude Code's own request{(_meterModel.LastTurnSideIsCompact ? " (/compact summary)" : " (suggested prompt)")} billed with this turn: "
+                ClaudeOutputPane.WriteLine($"Claude Code's own request{(_meterModel.LastTurnSideIsCompact ? " (/compact summary)" : _meterModel.LastTurnAsides > 0 ? $" ({_meterModel.LastTurnAsides} on the side, ~${_meterModel.LastTurnAsideCostUsd:0.0000})" : " (suggested prompt)")} billed with this turn: "
                     + $"{TokenMeter.Format(side.Total)} tok, ${_meterModel.LastTurnSideCostUsd:0.0000}");
             CountSuggestionCost(); // and the tip when Claude Code's suggestions don't pay
             _lastTurnReferences = null;
@@ -427,9 +427,15 @@ namespace ClaudeVS.ToolWindow
             rec.OutputRetryCostUsd = _meterModel?.LastTurnOutputRetryCostUsd ?? 0;
             if (!side.IsEmpty)
             {
-                rec.SideKind = _meterModel.LastTurnSideIsCompact ? UsageRecord.SideCompact : UsageRecord.SideSuggestion;
-                rec.SideTokens = side.Total;
-                rec.SideCostUsd = _meterModel.LastTurnSideCostUsd;
+                rec.Asides = _meterModel.LastTurnAsides;
+                rec.AsideCostUsd = _meterModel.LastTurnAsideCostUsd;
+                double own = _meterModel.LastTurnSideCostUsd - rec.AsideCostUsd;
+                if (rec.Asides == 0 || own > 0)
+                {
+                    rec.SideKind = _meterModel.LastTurnSideIsCompact ? UsageRecord.SideCompact : UsageRecord.SideSuggestion;
+                    rec.SideTokens = side.Total; // with those on the side: their tokens aren't told apart
+                    rec.SideCostUsd = own;
+                }
             }
             _ = System.Threading.Tasks.Task.Run(() =>
             {

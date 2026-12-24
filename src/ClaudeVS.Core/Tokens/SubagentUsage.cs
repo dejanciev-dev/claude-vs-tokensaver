@@ -61,6 +61,12 @@ namespace ClaudeVS.Core.Tokens
         public TokenUsage LastSide { get; private set; }
 
         /// <summary>
+        /// Questions on the side (/btw) asked while another model ran the conversation than the turn's, by model: Claude Code
+        /// bills them with the turn, and no message of a subagent explains them.
+        /// </summary>
+        public Dictionary<string, TokenUsage> LastAsides { get; } = new Dictionary<string, TokenUsage>(StringComparer.Ordinal);
+
+        /// <summary>
         /// The turn ended: the subagents' usage per model (empty when none). <paramref name="mainModel"/> answered the
         /// main agent's <paramref name="mainUsage"/>; the rest of its growth that no subagent message explains is
         /// <see cref="LastSide"/>.
@@ -70,9 +76,10 @@ namespace ClaudeVS.Core.Tokens
         /// a resumed session's first turn, so no earlier reading is needed.
         /// </param>
         public Dictionary<string, TokenUsage> TurnCompleted(Dictionary<string, ModelUsageEntry> modelUsage, string mainModel, TokenUsage mainUsage,
-            Dictionary<string, ModelUsageEntry> sinceLastResult = null)
+            Dictionary<string, ModelUsageEntry> sinceLastResult = null, ICollection<string> asideModels = null)
         {
             LastSide = default;
+            LastAsides.Clear();
             var streamed = new Dictionary<string, TokenUsage>(StringComparer.Ordinal);
             foreach (var g in _streamed.Values.GroupBy(s => s.Model))
             {
@@ -104,6 +111,11 @@ namespace ClaudeVS.Core.Tokens
                     side.Thinking = Math.Min(side.Thinking, side.Output);
                     LastSide = side;
                     grew = TokenUsage.Minus(grew, side);
+                }
+                else if (asideModels != null && asideModels.Contains(kv.Key))
+                {
+                    var aside = TokenUsage.Minus(grew, streamed.TryGetValue(kv.Key, out var agents) ? agents : default);
+                    if (aside.Input + aside.CacheRead + aside.CacheCreation > 0) { LastAsides[kv.Key] = aside; grew = TokenUsage.Minus(grew, aside); }
                 }
                 if (grew.Total > 0) result[kv.Key] = grew;
             }
