@@ -4260,8 +4260,13 @@ plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
       `SessionNotices.SwitchRefused` words it ("Couldn't switch to Opus: … Sonnet answers this prompt; the next one asks
       again."), once per model and reason in a chat; the "asked for …, but … answered" warning is left out for that turn.
       `Test_ModelSwitch_Refused`; the line in the chat itself is not seen in VS yet. 361 offline tests pass, Release build clean
-- [ ] **Live tests side by side.** `--live-all` takes 3 minutes one after another. Run them four at a time, each in its own
+- [x] **Live tests side by side.** `--live-all` takes 3 minutes one after another. Run them four at a time, each in its own
       process, the Haiku router's (it checks answer times) alone; each test's output whole, and the same summary.
+      `SideBySide` starts the test program once per test, four at a time, and prints each one's output whole as it ends;
+      `--live-all` goes longest first, then the router alone. 24 of 24 with 2.1.358, 2.5 min instead of 7.3 min of test time
+      end to end. The offline tests run the same way in four parts (they change static state, so processes, not threads):
+      7 s instead of 13; `--part Markdown` runs those with that word in their name. `build.ps1` builds with `/m`, as CI does.
+      361 offline tests pass, Release build clean
 - [ ] **Verify with 2.1.358 and raise `CliVersion.Tested`.** All live tests with 2.1.358; README, the Marketplace
       overview, CONTRIBUTING and the changelog say so.
 

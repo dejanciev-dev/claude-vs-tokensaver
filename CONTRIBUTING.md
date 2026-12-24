@@ -15,7 +15,8 @@ dotnet test tests/ClaudeVS.Core.Tests        # Core tests (exit code 0 = all pas
 msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror
 ```
 
-Or both at once, from any shell: `pwsh ./build.ps1` (`-NoTests` to build only). It finds MSBuild with `vswhere`, so it
+The Core tests run in four processes side by side (about 7 seconds); `dotnet run --project tests/ClaudeVS.Core.Tests --
+--part Markdown` runs only those with that word in their name. Or both at once, from any shell: `pwsh ./build.ps1` (`-NoTests` to build only). It finds MSBuild with `vswhere`, so it
 works outside a Developer prompt, Git Bash included (`powershell -ExecutionPolicy Bypass -File build.ps1`).
 
 To check the Core code against the real CLI (costs real money, never runs in CI), run every live test at once:
@@ -24,8 +25,9 @@ To check the Core code against the real CLI (costs real money, never runs in CI)
 dotnet run --project tests/ClaudeVS.Core.Tests -- --live-all
 ```
 
-It runs them one after another, each in an empty temp folder and asking for Haiku, then prints a summary with each
-test's cost and the total (24 tests, about $0.23 and 3 minutes with Claude Code 2.1.357; a single `--live-…` test
+It runs them four at a time, each in its own process and empty temp folder and asking for Haiku, then the Haiku
+router's alone (it checks how fast answers come), and prints a summary with each test's cost and the total (24 tests,
+about $0.23 and 2.5 minutes with Claude Code 2.1.357; a single `--live-…` test
 prints its cost too). The exit code is 0 only when all pass. `live (Plan)` checks that plan mode still answers with
 Haiku: Claude Code turns the alias `haiku` into Sonnet there, so the session asks for Haiku by its full ID. It does so
 for four turns: two in one process, one after the process was killed (restarted with `--resume`), one in a new session

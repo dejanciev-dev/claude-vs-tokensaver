@@ -17,11 +17,12 @@ namespace ClaudeVS.Core.Tests
         private static int Main(string[] args)
         {
             if (Environment.GetEnvironmentVariable(FakeClaude.Variable) is string script) return FakeClaude.Run(script);
+            if (Console.IsOutputRedirected) Console.OutputEncoding = new System.Text.UTF8Encoding(false); // "·" and "✗" as SideBySide reads them
             if (args.Length > 0 && args[0] == "--live-all") return LiveSmoke.RunAll();
             if (args.Length > 0 && args[0].StartsWith("--live", StringComparison.Ordinal))
             {
                 int code = RunOneLive(args);
-                Console.WriteLine($"live cost: ${LiveSmoke.Spent:0.0000} (the CLI's total_cost_usd)");
+                Console.WriteLine(FormattableString.Invariant($"live cost: ${LiveSmoke.Spent:0.0000} (the CLI's total_cost_usd)"));
                 return code;
             }
             if (args.Length > 1 && args[0] == "--scan")
@@ -32,8 +33,20 @@ namespace ClaudeVS.Core.Tests
                 Console.WriteLine($"~{ClaudeMdGenerator.EstimateTokens(md)} tokens");
                 return 0;
             }
-            return RunUnitTests();
+            if (args.Length > 1 && args[0] == "--part") return RunUnitTests(args[1]);
+            // Four parts side by side, each in its own process: tests change static state, so not on threads of one
+            var parts = SideBySide.Run(Enumerable.Range(1, Parts).Select(k => (k.ToString(), new[] { "--part", k.ToString() })), Parts, d =>
+                Console.Write(string.Concat(d.Output.Split('\n').Where(l => l.StartsWith("PASS ") || l.StartsWith("FAIL ")).Select(l => l.TrimEnd('\r') + Environment.NewLine))
+                    + (d.Code == 0 || d.Output.Contains("FAIL ") ? "" : d.Output)));
+            int total = UnitTests().Count, passed = parts.Sum(d => d.Output.Split('\n').Count(l => l.StartsWith("PASS ")));
+            Console.WriteLine($"{passed}/{total} passed");
+            return passed == total && parts.All(d => d.Code == 0) ? 0 : 1;
         }
+
+        private const int Parts = 4;
+
+        private static List<MethodInfo> UnitTests() =>
+            typeof(Program).GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Where(m => m.Name.StartsWith("Test_")).OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
 
         /// <summary>One `--live-…` test (see LiveSmoke); 2 = skipped or unknown switch.</summary>
         private static int RunOneLive(string[] args)
@@ -73,9 +86,11 @@ namespace ClaudeVS.Core.Tests
             return 2;
         }
 
-        private static int RunUnitTests()
+        /// <summary>`--part 2`: every fourth test, from the second; `--part Markdown`: those with that in their name.</summary>
+        private static int RunUnitTests(string part)
         {
-            var tests = typeof(Program).GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Where(m => m.Name.StartsWith("Test_")).ToList();
+            var tests = int.TryParse(part, out int k) ? UnitTests().Where((_, i) => i % Parts == k - 1).ToList()
+                : UnitTests().Where(t => t.Name.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             int failed = 0;
             foreach (var t in tests)
             {

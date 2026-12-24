@@ -55,61 +55,59 @@ namespace ClaudeVS.Core.Tests
         }
 
         /// <summary>
-        /// `--live-all`: every live test in order, with a summary and the total cost (about $0.26 on Haiku with
-        /// 2.1.328). Plan mode is in it since Phase 67: Claude Code turns the alias "haiku" into Sonnet there, and the
-        /// session switches to Haiku's full ID, so "answered by Haiku" checks that this still works. Exit code 0 only
-        /// when every test passed.
+        /// `--live-all`: every live test with a summary and the total cost (about $0.24 on Haiku with 2.1.358). Each runs
+        /// as its own process (as `--live-…` does) in its own temp folder, four at a time, the longest first (Phase 134);
+        /// then the Haiku router's alone, as it checks how fast answers come. Plan mode is in it since Phase 67: Claude
+        /// Code turns the alias "haiku" into Sonnet there, and the session switches to Haiku's full ID, so "answered by
+        /// Haiku" checks that this still works. Exit code 0 only when every test passed.
         /// </summary>
         public static int RunAll()
         {
             if (ClaudeCliLocator.Resolve("") == null) { Console.WriteLine("SKIP: claude CLI not found"); return 2; }
             const string ask = "Use the AskUserQuestion tool once to ask me which fruits I like (multi-select: Apple, Banana, Cherry), then repeat my answer in one line.";
-            var steps = new (string Name, Func<int> Run)[]
+            var steps = new (string Name, string[] Args)[]
             {
-                ("dialogs", RunDialogs),
-                ("mcp", () => RunMcp()),
-                ("mcp-restart", RunMcpRestart), // an MCP server turned off stays off after a restart in place (Phase 77); no cost
-                ("haiku-router", RunHaikuRouter),
-                ("setup", () => RunSetup(null)),
-                ("edit-review", RunEditReview),
-                ("edit-review-interrupt", () => RunEditReviewInterrupted(null)),
-                ("edit-stop-allow", () => RunEditReviewInterrupted(null, allowPlain: true)),
-                ("live (Accept Edits)", () => Run(null, PermissionModeChoice.AcceptEdits)),
-                ("live (Plan)", () => Run(null, PermissionModeChoice.Plan)), // Haiku's full ID keeps plan mode on Haiku
-                ("ask", () => RunInteractive(null, PermissionModeChoice.Default, ask)),
-                ("webfetch", RunWebFetch), // a site's 404 is a failed row though Claude Code sends no error (Phase 89)
-                ("links", RunLinks), // a file reference in a real answer links to the file and line (Phase 95)
-                ("markdown", RunMarkdown), // tasks, struck text, a <br> in a table, a diff and a note in a real answer (Phase 99)
-                ("ansi", RunAnsi), // a Bash result's color codes cleaned and colored (Phase 104)
-                ("tools", RunTools), // a real dotnet build and test run summarized on their rows (Phase 110)
-                ("git", RunGit), // git status, commit, push and log summarized on their rows (Phase 114)
-                ("export", RunExport), // a real session file exported with its tool output and cost (Phase 114)
-                ("session", RunSession),
-                ("long-prompt", RunLongPrompt),
-                ("prompt-tokens", RunPromptTokens),
-                ("env", RunEnv), // a setting written, the process restarted into the same conversation (Phase 73)
-                ("restart", RunRestart), // a CLAUDE.md written mid-conversation, read after a restart in place (Phase 76)
-                ("session-rules", RunSessionRules), // what you allowed for the session, kept across a restart in place (Phase 79)
+                ("prompt-tokens", new[] { "--live-prompt-tokens" }),
+                ("live (Plan)", new[] { "--live", "", "Plan" }), // Haiku's full ID keeps plan mode on Haiku
+                ("live (Accept Edits)", new[] { "--live" }),
+                ("restart", new[] { "--live-restart" }), // a CLAUDE.md written mid-conversation, read after a restart in place (Phase 76)
+                ("session", new[] { "--live-session" }),
+                ("git", new[] { "--live-git" }), // git status, commit, push and log summarized on their rows (Phase 114)
+                ("tools", new[] { "--live-tools" }), // a real dotnet build and test run summarized on their rows (Phase 110)
+                ("edit-review-interrupt", new[] { "--live-edit-review-interrupt" }),
+                ("env", new[] { "--live-env" }), // a setting written, the process restarted into the same conversation (Phase 73)
+                ("session-rules", new[] { "--live-session-rules" }), // what you allowed for the session, kept across a restart in place (Phase 79)
+                ("setup", new[] { "--live-setup" }),
+                ("edit-stop-allow", new[] { "--live-edit-stop-allow" }),
+                ("mcp-restart", new[] { "--live-mcp-restart" }), // an MCP server turned off stays off after a restart in place (Phase 77); no cost
+                ("long-prompt", new[] { "--live-long-prompt" }),
+                ("links", new[] { "--live-links" }), // a file reference in a real answer links to the file and line (Phase 95)
+                ("dialogs", new[] { "--live-dialogs" }),
+                ("edit-review", new[] { "--live-edit-review" }),
+                ("webfetch", new[] { "--live-webfetch" }), // a site's 404 is a failed row though Claude Code sends no error (Phase 89)
+                ("mcp", new[] { "--live-mcp" }),
+                ("ansi", new[] { "--live-ansi" }), // a Bash result's color codes cleaned and colored (Phase 104)
+                ("export", new[] { "--live-export" }), // a real session file exported with its tool output and cost (Phase 114)
+                ("markdown", new[] { "--live-markdown" }), // tasks, struck text, a <br> in a table, a diff and a note in a real answer (Phase 99)
+                ("ask", new[] { "--live-ask", "", "Default", ask }),
             };
-            var results = new List<(string Name, int Code, double Cost, TimeSpan Time)>();
-            foreach (var (name, run) in steps)
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            void Print(SideBySide.Done d) => Console.WriteLine($"=== {d.Name}\n{d.Output.TrimEnd()}\n");
+            var results = SideBySide.Run(steps, 4, Print);
+            results.AddRange(SideBySide.Run(new[] { ("haiku-router", new[] { "--live-haiku-router" }) }, 1, Print));
+            double Cost(SideBySide.Done d)
             {
-                Console.WriteLine($"=== {name}");
-                double before = Spent;
-                var sw = System.Diagnostics.Stopwatch.StartNew();
-                int code;
-                try { code = run(); }
-                catch (Exception ex) { Console.WriteLine("  FAIL threw: " + (ex.InnerException ?? ex).Message); code = 1; }
-                results.Add((name, code, Spent - before, sw.Elapsed));
-                Console.WriteLine();
+                var m = System.Text.RegularExpressions.Regex.Match(d.Output, @"^live cost: \$([\d.]+)", System.Text.RegularExpressions.RegexOptions.Multiline);
+                return m.Success ? double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
             }
             Console.WriteLine("=== summary");
             foreach (var r in results)
-                Console.WriteLine($"  {(r.Code == 0 ? "PASS" : r.Code == 2 ? "SKIP" : "FAIL"),-4}  {r.Name,-24} ${r.Cost,7:0.0000}  {r.Time.TotalSeconds,5:0} s");
+                Console.WriteLine($"  {(r.Code == 0 ? "PASS" : r.Code == 2 ? "SKIP" : "FAIL"),-4}  {r.Name,-24} ${Cost(r),7:0.0000}  {r.Time.TotalSeconds,5:0} s");
             int failed = results.Count(r => r.Code != 0);
-            Console.WriteLine($"  {results.Count - failed} of {results.Count} passed · total ${Spent:0.0000} · {TimeSpan.FromTicks(results.Sum(r => r.Time.Ticks)).TotalMinutes:0.0} min");
+            Console.WriteLine($"  {results.Count - failed} of {results.Count} passed · total ${results.Sum(Cost):0.0000} · {clock.Elapsed.TotalMinutes:0.0} min");
             return failed == 0 ? 0 : 1;
         }
+
         /// <summary>
         /// `-- --live-haiku-router`: warms up the trimmed Haiku router, routes four prompts, and compares each with the
         /// local rules. Checks the answers are usable, warm routes take under 4 s, and the cost stays tiny (~$0.001).

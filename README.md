@@ -377,14 +377,14 @@ Requirements: Visual Studio 2022 17.14+ or 2026 with the **Visual Studio extensi
 the .NET 8 SDK.
 
 ```
-dotnet test tests/ClaudeVS.Core.Tests                                   # 323 offline tests
+dotnet test tests/ClaudeVS.Core.Tests                                   # 361 offline tests
 msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → src/ClaudeVS/bin/Release/ClaudeVS.vsix
 ```
 
 - **Debug in VS:** set **ClaudeVS** as the startup project and press **F5** to open the experimental instance.
 - **Live check against your CLI** (opt-in, costs a few cents, never runs in CI):
   `dotnet run --project tests/ClaudeVS.Core.Tests -- --live`. `--live-edit-review` checks a partly applied edit (about $0.005). `--live-dialogs` reads every dialog (no cost). `--live-setup` checks the installed hook and deny rules (about $0.005), `--live-session` the meter, model switching and /compact (about $0.05). `--live-haiku-router` routes four prompts with the Haiku router (about $0.001). `--live-mcp` checks that the CLI connects to the
-  Error List server, with no prompt and no cost. `--live-all` runs every live test in a row (24, about $0.24); see CONTRIBUTING.
+  Error List server, with no prompt and no cost. `--live-all` runs every live test, four at a time (24, about $0.24); see CONTRIBUTING.
 - **In Visual Studio** (opt-in, takes the screen for about 13 minutes, a few cents with Haiku):
   `pwsh tests/ui-smoke/ui-smoke.ps1 -Ui` installs the VSIX into VS 2026 and drives the chat; `-Steps window,conversation`
   for a quick run. See CONTRIBUTING.
