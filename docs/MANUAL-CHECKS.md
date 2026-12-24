@@ -509,7 +509,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Click the copy button under an answer with a heading, a list, a table and a C# block; paste into Word or Outlook, then into Notepad | Word/Outlook get a heading, a bulleted list, a table and colored code in a gray block; Notepad gets the Markdown |
 | **UI test `find`, partly** · `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web. *By hand:* how the page looks in a browser: the test reads the file for the cost line and the folded output |
 
-## 34. Claude Code 2.1.357 (Phases 132–133)
+## 34. Claude Code 2.1.357–2.1.358 (Phases 132–137)
 
 | Do | Expect |
 |---|---|
@@ -522,6 +522,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | While Claude works on a long answer, open the sessions list and pick another session; do it again with a session's *Fork* button | Each opens in a new chat window with its history; the first chat goes on answering. Picking the session at work only closes the list |
 | Open a session in a terminal (`claude --resume`), then pick the same session in the chat's sessions list | Under its history: "This session is also open in a terminal (idle)…" with **Continue in a copy**; clicking it says "Forked…", and the next prompt goes to a new session. A session's *Fork* button gives no notice |
 | Options → **Flash the taskbar when Claude needs you** on; in Manual mode ask for an edit and switch to another program at once. Again while staying in Visual Studio, and with the option off | The taskbar button flashes and stays amber until you come back to Visual Studio; nothing the other two times |
+| After an answer from Sonnet, turn the network off, pick Opus in the model menu and send a prompt; turn it on again | "⚠ Couldn't switch to Opus: Claude Code couldn't reach the API to check it. Sonnet answers this prompt; the next one asks again.", once; the next prompt is answered by Opus |
 
 ## 35. Release (Phase 5)
 

@@ -229,7 +229,6 @@ namespace ClaudeVS.Core.Cli
             return r != null && (r.Value<bool?>("backgrounded") ?? true);
         }
 
-        /// <summary>Switch model on the running process (no restart). NOTE: a model switch starts a new prompt cache.</summary>
         /// <summary>
         /// A typed <c>/model</c> already switched Claude Code (Phase 123): the session takes that model as its own, so
         /// the next <see cref="SetModelAsync"/> switches only when another is asked for, and a restart keeps it.
@@ -251,13 +250,21 @@ namespace ClaudeVS.Core.Cli
             Options.Effort = effort;
         }
 
-        public async Task SetModelAsync(ModelChoice model)
+        /// <summary>
+        /// Switch model on the running process (no restart). NOTE: a model switch starts a new prompt cache. Null when it
+        /// was switched (or was that model already); Claude Code's refusal when it wasn't (Phase 134): the model stays
+        /// <see cref="CurrentModel"/>, so the next prompt asks again.
+        /// </summary>
+        public async Task<ControlRefusedException> SetModelAsync(ModelChoice model)
         {
-            if (model == ModelChoice.Auto || model == CurrentModel) return;
-            if (!IsRunning) { Options.Model = model; CurrentModel = model; return; }
-            await SendControlAsync(new JObject { ["subtype"] = "set_model", ["model"] = await ModelArgAsync(model).ConfigureAwait(false) }).ConfigureAwait(false);
+            if (model == ModelChoice.Auto || model == CurrentModel) return null;
+            if (!IsRunning) { Options.Model = model; CurrentModel = model; return null; }
+            string arg = await ModelArgAsync(model).ConfigureAwait(false);
+            try { await RequestAsync(new JObject { ["subtype"] = "set_model", ["model"] = arg }, ModelSwitchWait).ConfigureAwait(false); }
+            catch (ControlRefusedException ex) { return ex; }
             CurrentModel = model;
             await GetSettingsAsync().ConfigureAwait(false); // a cap can be per model: the effort applied may change with it
+            return null;
         }
 
         // ---- Haiku in plan mode ----

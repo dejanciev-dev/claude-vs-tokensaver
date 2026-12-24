@@ -4253,9 +4253,13 @@ plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
       Any other refusal is final. `ControlRefusedException` carries the answer's `error_code`. `FakeClaude`: the test program
       itself, started by a real `ClaudeSession` with `CVS_FAKE_CLAUDE` set, answers as captured. The live test (Plan) passes
       again twice, on its own. `Test_ModelSwitch_Refused`; 361 offline tests pass, Release build clean
-- [ ] **A refused model switch says so.** `SetModelAsync` takes the new model as the current one whatever Claude Code
+- [x] **A refused model switch says so.** `SetModelAsync` takes the new model as the current one whatever Claude Code
       answers, so the next turn doesn't ask again. Keep the old one, and say in the chat that the switch was refused and
       which model answers.
+      `SetModelAsync` waits for the answer and returns the refusal; `CurrentModel` changes only when the switch was made.
+      `SessionNotices.SwitchRefused` words it ("Couldn't switch to Opus: … Sonnet answers this prompt; the next one asks
+      again."), once per model and reason in a chat; the "asked for …, but … answered" warning is left out for that turn.
+      `Test_ModelSwitch_Refused`; the line in the chat itself is not seen in VS yet. 361 offline tests pass, Release build clean
 - [ ] **Live tests side by side.** `--live-all` takes 3 minutes one after another. Run them four at a time, each in its own
       process, the Haiku router's (it checks answer times) alone; each test's output whole, and the same summary.
 - [ ] **Verify with 2.1.358 and raise `CliVersion.Tested`.** All live tests with 2.1.358; README, the Marketplace
