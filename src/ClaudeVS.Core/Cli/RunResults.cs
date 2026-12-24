@@ -32,8 +32,12 @@ namespace ClaudeVS.Core.Cli
         private static readonly Regex Jest = new Regex(@"^Tests:\s+(?<parts>.*?\d+ total)", RegexOptions.Compiled | RegexOptions.Multiline);
         // Vitest: "      Tests  2 failed | 10 passed | 1 skipped (13)"
         private static readonly Regex Vitest = new Regex(@"^\s*Tests\s+(?<parts>\d+ \w+(?: \| \d+ \w+)*)\s+\(\d+\)", RegexOptions.Compiled | RegexOptions.Multiline);
-        // pytest: "==== 2 failed, 10 passed, 1 skipped in 0.12s ===="
-        private static readonly Regex Pytest = new Regex(@"^=+ (?<parts>(?:\d+ \w+(?:, )?)+) in [\d.]+s", RegexOptions.Compiled | RegexOptions.Multiline);
+        // Its own summary, when the test program runs by itself (Phase 137): "Test run summary: Failed! - …", then "  total: 13", "  failed: 2" …
+        private static readonly Regex MtpRun = new Regex(@"^Test run summary: .*\n(?<counts>(?:[ \t]+[\w ]+: .*(?:\n|\z))+)", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex MtpCount = new Regex(@"^\s+(?<w>failed|succeeded|skipped): (?<n>\d+)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        // pytest: "==== 2 failed, 10 passed, 1 skipped in 0.12s ====", with -q (Phase 137) without the ====
+        private static readonly Regex Pytest = new Regex(@"^(?:=+ )?(?<parts>\d+ (?:failed|passed|skipped|errors?|xfailed|xpassed|deselected|warnings?)\b(?:, \d+ \w+)*) in [\d.]+s\b", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex PytestNone = new Regex(@"^(?:=+ )?no tests ran in [\d.]+s\b", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex Part = new Regex(@"(?<n>\d+) (?<w>failed|passed|skipped|errors?|xfailed|xpassed|todo|pending)", RegexOptions.Compiled);
         // go test: "ok  	example.com/pkg	0.012s", "FAIL	example.com/pkg	0.010s"
         private static readonly Regex GoPackage = new Regex(@"^(?<r>ok|FAIL)\s+\S+\s+(?:[\d.]+s|\(cached\))", RegexOptions.Compiled | RegexOptions.Multiline);
@@ -46,6 +50,15 @@ namespace ClaudeVS.Core.Cli
             bool found = false;
             foreach (var re in new[] { VsTest, Mtp })
                 foreach (Match m in re.Matches(output)) { found = true; failed += N(m.Groups["f"]); passed += N(m.Groups["p"]); skipped += N(m.Groups["s"]); }
+            foreach (Match run in MtpRun.Matches(output))
+                foreach (Match c in MtpCount.Matches(run.Groups["counts"].Value))
+                {
+                    found = true;
+                    if (c.Groups["w"].Value == "failed") failed += N(c.Groups["n"]);
+                    else if (c.Groups["w"].Value == "succeeded") passed += N(c.Groups["n"]);
+                    else skipped += N(c.Groups["n"]);
+                }
+            if (!found && PytestNone.IsMatch(output)) return new RunSummary { Line = "No tests ran" };
             if (!found)
             {
                 var m = Jest.Match(output);

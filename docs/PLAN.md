@@ -4328,9 +4328,12 @@ Planned on 2026-12-24 on Phase 132's branch. Rows whose first three lines say li
 outputs gave no summary. git and `node --test` captured here, as is Microsoft.Testing.Platform's; pytest, cargo, mocha
 and Playwright (not installed) from their documented output.
 
-- [ ] **A test program's own summary, and quiet pytest.** Microsoft.Testing.Platform prints "Test run summary: Failed!"
+- [x] **A test program's own summary, and quiet pytest.** Microsoft.Testing.Platform prints "Test run summary: Failed!"
       and a line per count when the test program is run itself; `pytest -q` prints its last line without the "=====". Neither
       is read.
+      `MtpRun` reads the indented counts under "Test run summary:" (captured from MSTest 4.0.2; several are summed); `Pytest`
+      takes its last line with or without "====" when it starts with a count of tests; "no tests ran" is said.
+      `Test_RunResults_Tests`; 369 offline tests pass, Release build clean
 - [ ] **cargo test, node --test, mocha and Playwright.** Counts and failing tests' names, as for the others; a cargo
       build's warnings counted too.
 - [ ] **git merge, pull and rebase.** "Merged · 1 file · +1 −1", "Fast-forwarded …", "Up to date", "Rebased feat", and the

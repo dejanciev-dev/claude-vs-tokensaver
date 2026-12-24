@@ -1062,6 +1062,13 @@ namespace ClaudeVS.Core.Tests
             Eq("✗ 2 failed · 10 passed · 1 skipped", L(" Test Files  1 failed | 3 passed (4)\n      Tests  2 failed | 10 passed | 1 skipped (13)"), "Vitest");
             Eq("✗ 3 failed · 10 passed · 1 skipped", L("...\n===== 2 failed, 10 passed, 1 skipped, 1 error in 0.52s =====\n"), "pytest, an error is a failure");
             Eq("✓ 5 passed", L("============ 5 passed in 0.01s ============"), "pytest, all passed");
+            // Phase 137: -q leaves out the ====, and a test program run by itself has its own summary (MSTest 4.0.2, captured)
+            Eq("✗ 1 failed · 10 passed", L("F..........\nFAILED tests/test_a.py::test_x - assert 1 == 2\n1 failed, 10 passed, 2 warnings in 0.12s"), "pytest -q");
+            Eq("✓ 10 passed", L(".......... [100%]\n10 passed in 65.43s (0:01:05)"), "pytest -q, over a minute");
+            Eq("No tests ran", L("no tests ran in 0.01s"), "pytest, nothing found");
+            Eq(null, L("3 files copied in 0.1s\n2 passed the review in 3s"), "other lines with a count and a time");
+            Eq("✗ 1 failed · 1 passed · 1 skipped", L("failed AddsWrong (14ms)\n  Assert.AreEqual failed.\nskipped Later (0ms)\n\nTest run summary: Failed! - C:\\t\\Calc.dll (net10.0|x64)\n  total: 3\n  failed: 1\n  succeeded: 1\n  skipped: 1\n  duration: 319ms\n"), "Microsoft.Testing.Platform, by itself");
+            Eq("✓ 4 passed", L("Test run summary: Passed!\r\n  total: 2\r\n  failed: 0\r\n  succeeded: 2\r\n  skipped: 0\r\n  duration: 1s 065ms\r\nTest run summary: Passed!\r\n  total: 2\r\n  failed: 0\r\n  succeeded: 2\r\n  skipped: 0\r\n"), "two of them summed");
             Eq("✗ 1 package failed · 2 passed", L("ok  \texample.com/a\t0.01s\nok  \texample.com/b\t(cached)\n--- FAIL: TestX\nFAIL\texample.com/c\t0.02s"), "go test");
             Eq(null, L("Build succeeded.\n    0 Warning(s)"), "not a test run");
             Eq(null, L(null), "nothing");
