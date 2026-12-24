@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ClaudeVS.Core.Chat;
 using ClaudeVS.Core.Cli;
 using Newtonsoft.Json.Linq;
 
@@ -123,6 +124,70 @@ namespace ClaudeVS.Core.Tests
                     }
                     check(asked != null && asked == takenBack, "Stop with a request open: it is taken back");
                     check(!Directory.Exists(Path.Combine(dir, "b1")), "and its command didn't run");
+                }
+            });
+        }
+
+        /// <summary>
+        /// `--live-queued`: prompts sent while Claude works (Phase 140). During a tool call one joins the turn and one is
+        /// taken back; during plain text two wait and run together. The queue must end empty each time, or the chat would
+        /// stay busy, and the saved session must show each prompt Claude got.
+        /// </summary>
+        public static int RunQueued()
+        {
+            if (ClaudeCliLocator.Resolve("") == null) { Console.WriteLine("SKIP: claude CLI not found"); return 2; }
+            return WithFolder("queued", (dir, check) =>
+            {
+                var events = new BlockingCollection<ClaudeEvent>();
+                using (var session = NewSession(new ClaudeLaunchOptions { WorkingDirectory = dir, Model = ModelChoice.Haiku, Effort = EffortChoice.Low, PermissionMode = PermissionModeChoice.Default }))
+                {
+                    session.EventReceived += (s, e) => events.Add(e);
+                    var prompts = new PromptQueue<string>();
+                    string Send(string text)
+                    {
+                        string id = Guid.NewGuid().ToString();
+                        prompts.Add(id, text);
+                        session.SendPromptAsync(text, id).Wait();
+                        return id;
+                    }
+                    // Until nothing waits any more, then a moment longer for a turn too many; what happened to each prompt
+                    string Follow(Func<ClaudeEvent, bool> cue, Action whenCued)
+                    {
+                        var log = new List<string>();
+                        bool cued = false;
+                        var deadline = DateTime.UtcNow.AddSeconds(60);
+                        while (DateTime.UtcNow < deadline && events.TryTake(out var ev, cued && prompts.Count == 0 ? TimeSpan.FromSeconds(2) : TimeSpan.FromSeconds(30)))
+                        {
+                            if (ev.Kind == ClaudeEventKind.PermissionRequest) session.RespondToPermissionAsync(ev.RequestId, ev.ToolInput, true).Wait();
+                            if (!cued && cue(ev)) { cued = true; whenCued(); }
+                            if (ev.Kind == ClaudeEventKind.PromptStarted && prompts.Started(ev.MessageId) is var (item, into) && item != null) log.Add(into == null ? item + " starts" : item + " joins");
+                            if (ev.Kind == ClaudeEventKind.SessionStarted && prompts.TurnStarted(() => "?")) log.Add("a turn of its own");
+                            if (ev.Kind == ClaudeEventKind.TurnCompleted) log.Add((prompts.Ended() ?? "nothing") + " ends: " + ev.Text?.Replace("\n", " "));
+                        }
+                        foreach (string l in log) Console.WriteLine("  " + (l.Length > 110 ? l.Substring(0, 110) + "…" : l));
+                        return string.Join("|", log);
+                    }
+
+                    const string tool = "Run this exact Bash command once: sleep 4; echo one. Then reply only: first done", banana = "Also say the word BANANA at the end.", cherry = "Also say the word CHERRY at the end.";
+                    Send(tool);
+                    bool takenBack = false, again = true;
+                    string log1 = Follow(ev => ev.Kind == ClaudeEventKind.PermissionRequest || ev.Kind == ClaudeEventKind.ToolUse, () =>
+                    {
+                        string first = Send(banana), second = Send(cherry);
+                        takenBack = session.TakeBackPromptAsync(second).Result && prompts.TakenBack(second) != null;
+                        again = session.TakeBackPromptAsync(second).Result;
+                    });
+                    check(takenBack && !again, "a waiting prompt is taken back, once");
+                    check(log1.Contains(banana + " joins") && log1.Contains("BANANA") && !log1.Contains("CHERRY"), "the other joins the running turn, whose answer has it");
+                    check(log1.Split('|').Count(l => l.Contains(" ends: ")) == 1 && prompts.Count == 0, "one result, and nothing left waiting");
+
+                    Send("Write 150 words about rivers. No tools.");
+                    string log2 = Follow(ev => ev.Kind == ClaudeEventKind.TextDelta, () => { Send("Reply only: APPLE"); Send("Reply only: PLUM"); });
+                    check(log2.Contains("APPLE starts") && log2.Contains("PLUM joins"), "two that wait run together");
+                    check(log2.Split('|').Count(l => l.Contains(" ends: ")) == 2 && prompts.Count == 0, "two results for three prompts, and nothing left waiting");
+
+                    var saved = SessionTranscript.Read(SessionHistory.SessionFile(null, dir, session.SessionId)).Items.Where(i => i.Kind == TranscriptItemKind.User).Select(i => i.Text).ToList();
+                    check(string.Join("|", saved) == string.Join("|", tool, banana, "Write 150 words about rivers. No tools.", "Reply only: APPLE", "Reply only: PLUM"), "the saved session has the five prompts Claude got: " + saved.Count);
                 }
             });
         }

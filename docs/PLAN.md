@@ -4448,7 +4448,11 @@ belongs to the prompt before. `command_lifecycle` says when Claude Code takes, s
       `SessionHistory.Prompts` reads both forms, and a message made of several prompts; background tasks' and agents' reports,
       kept the same way, stay out. No *Rewind* on a joined one: it has no checkpoint. `Test_JoinedPrompts_InSavedSession`;
       389 offline tests pass, Release build clean
-- [ ] **Verified with the real CLI.** A live test of a prompt that joins, prompts that run together and one taken back; docs.
+- [x] **Verified with the real CLI.** A live test of a prompt that joins, prompts that run together and one taken back; docs.
+      `--live-queued`: one result for the prompt that joins, two for three that wait, nothing left waiting, and the saved
+      session has the five prompts Claude got. Slash commands (`/compact`, `/clear`, `/model`, one that doesn't exist) each
+      start and end a turn of their own. `--live-all` with 2.1.358: 27 of 27 ($0.25, 2.6 min). MANUAL-CHECKS §34 has five new
+      rows for the messages above the box, none of them run yet
 
 ---
 

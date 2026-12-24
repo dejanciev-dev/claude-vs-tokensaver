@@ -509,7 +509,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Click the copy button under an answer with a heading, a list, a table and a C# block; paste into Word or Outlook, then into Notepad | Word/Outlook get a heading, a bulleted list, a table and colored code in a gray block; Notepad gets the Markdown |
 | **UI test `find`, partly** · `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web. *By hand:* how the page looks in a browser: the test reads the file for the cost line and the folded output |
 
-## 34. Claude Code 2.1.357–2.1.358 (Phases 132–139)
+## 34. Claude Code 2.1.357–2.1.358 (Phases 132–140)
 
 | Do | Expect |
 |---|---|
@@ -528,6 +528,11 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | The same again, but press **Stop** with the bar open; and once with a question card open (*Ask me one question with options*) | The bar goes and the card turns gray; nothing says "Allowed" |
 | `claude mcp add desk -- dotnet "<repo>/tests/ClaudeVS.Core.Tests/bin/Debug/net8.0/ClaudeVS.Core.Tests.dll" --mcp-server`, a new chat, then *Call the desk tool find with query {"status":"open"}, then book* | The bar shows `query: {"status":"open"}`; then a card "desk (MCP server) has a question" with a name, guests (2 filled in) and two times. **Send** while empty says what is needed under each field; guests 9 says "Must be 1 to 8"; filled in, Claude repeats the booking. In the Light theme too |
 | *Call the desk tool login* | The card shows the whole address and "Opens **example.com**"; **Open in browser** opens it, **Decline** goes on without. `claude mcp remove desk` afterwards |
+| With Auto on Haiku or Sonnet, ask *Run `sleep 20`, then say done*; meanwhile type *Also say BANANA* | While typing the hint says "Auto → stays on Haiku while Claude works". Sent, it waits above the box with **Send now**, **Edit** and **Remove**. When the command ends its bubble appears under the command's row, without *Rewind*, and the answer has both. Then the box shows *Send*, not *Stop*, and the footer comes once |
+| The same with two messages; **Edit** the first and **Remove** the second while the command runs | The first is back in the box with what was attached to it; neither reaches Claude. **Send now** on another one stops the command and Claude answers it |
+| Ask for a long answer without tools, and send two messages while it is written; when all is answered, *Rewind* on the first of the two | Both bubbles come after the long answer, and one answer for both; the rewind says which files it would put back, or that there are none, and gives no error |
+| With a message waiting, end the chat's `claude` process in Task Manager | The message is back in the box, and the chat says so |
+| Resume the first of these conversations from the sessions list; type *BANANA* in the list's filter | The message shows between the command and the answer; the filter finds the session |
 
 ## 35. Release (Phase 5)
 

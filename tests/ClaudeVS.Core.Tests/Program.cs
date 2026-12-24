@@ -57,6 +57,7 @@ namespace ClaudeVS.Core.Tests
             if (args.Length > 0 && args[0] == "--live-mcp-restart") return LiveSmoke.RunMcpRestart();
             if (args.Length > 0 && args[0] == "--live-mcp-questions") return LiveSmoke.RunMcpQuestions();
             if (args.Length > 0 && args[0] == "--live-requests") return LiveSmoke.RunRequests();
+            if (args.Length > 0 && args[0] == "--live-queued") return LiveSmoke.RunQueued();
             if (args.Length > 0 && args[0] == "--live-mcp") return LiveSmoke.RunMcp(args.Length > 1 ? args[1] : null);
             if (args.Length > 0 && args[0] == "--live-haiku-router") return LiveSmoke.RunHaikuRouter();
             if (args.Length > 0 && args[0] == "--live-session") return LiveSmoke.RunSession();
