@@ -24,6 +24,18 @@ namespace ClaudeVS.Core.Tests
         private const string ForegroundCommand = "'subtype':'task_started','task_id':'b2','run_id':'r1','tool_use_id':'t3','description':'npm run build','is_backgrounded':false,'task_type':'local_bash'";
         private const string AgentsCommand = "'subtype':'task_started','task_id':'b3','run_id':'r1','owned_by_subagent':true,'tool_use_id':'t4','description':'ls','is_backgrounded':true,'parent_task_id':'a1','task_type':'local_bash'";
 
+        private static void Test_Background_MoveACommand()
+        {
+            var list = Tasks(ForegroundCommand, AgentsCommand);
+            True(list.Find("b2").CanMoveToBackground, "Claude's own long command");
+            True(!list.Find("b3").CanMoveToBackground, "not an agent's");
+            // As 2.1.358 answers background_tasks: the list first, then the change
+            list.Apply(TaskMessage("'subtype':'background_tasks_changed','tasks':[{'task_id':'b2','run_id':'r1','task_type':'local_bash','description':'npm run build'}]"));
+            list.Apply(TaskMessage("'subtype':'task_updated','task_id':'b2','run_id':'r1','patch':{'is_backgrounded':true}"));
+            True(list.Find("b2").IsBackgrounded && !list.Find("b2").CanMoveToBackground, "it is there now");
+            Eq("the command “npm run build”", list.InBackgroundText());
+        }
+
         private static void Test_Background_StopLeavesIt()
         {
             Eq(null, Tasks(ForegroundCommand).GoesOnAfterStop(), "a foreground command ends with the turn");

@@ -61,6 +61,8 @@ namespace ClaudeVS.Core.Cli
         }
 
         public bool IsAgent => TaskType == "local_agent" || SubagentType != null;
+        /// <summary>A shell command.</summary>
+        public bool IsCommand => TaskType == "local_bash";
 
         /// <summary>An agent whose requests so far cost <paramref name="limitUsd"/> or more (0 or less: no limit).</summary>
         public bool CostsOver(double limitUsd) => IsAgent && limitUsd > 0 && CostUsd >= limitUsd;
@@ -70,8 +72,11 @@ namespace ClaudeVS.Core.Cli
             : $"Cost {FormatCost(CostUsd)} so far, past your warning at ${limitUsd.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}"
               + (IsRunning ? ": Stop ends it." : ".");
         public bool IsRunning => Status == AgentTaskStatus.Running;
-        /// <summary>A running foreground agent started by Claude itself: it can be moved to the background.</summary>
-        public bool CanMoveToBackground => IsRunning && IsAgent && !IsBackgrounded && ParentTaskId == null && ToolUseId != null;
+        /// <summary>
+        /// A running foreground agent or shell command started by Claude itself: it can be moved to the background (a command
+        /// since Phase 142; 2.1.358 lists one after it has run for about 3 seconds).
+        /// </summary>
+        public bool CanMoveToBackground => IsRunning && (IsAgent || IsCommand) && !IsBackgrounded && ParentTaskId == null && ToolUseId != null;
 
         /// <summary>The first line of the description (a command's can be the whole command), at most 60 characters.</summary>
         public string ShortDescription()
