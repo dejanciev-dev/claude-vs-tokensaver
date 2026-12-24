@@ -4510,7 +4510,10 @@ has printed, without a model call; and when the process ends, its background wor
       `EndsQuestion`, before a new chat, a fork, another folder and a restart (a rewind keeps the process, so it needs none).
       Closing the chat window or Visual Studio still ends it unasked. `Test_Background_AskBeforeItEnds`; 398 offline tests
       pass, Release build clean. Not yet run in VS
-- [ ] **Verified with the real CLI.** A live test of Stop, moving a command and its output; docs.
+- [x] **Verified with the real CLI.** A live test of Stop, moving a command and its output; docs.
+      `--live-background` ($0.008): Stop leaves the agent, its own Stop ends it; a command moved while Claude waits, its output
+      during and after. `--live-all` with 2.1.358: 29 of 29 ($0.26, 2.7 min). MANUAL-CHECKS §34 has three new rows, none of
+      them run yet
 
 ---
 
