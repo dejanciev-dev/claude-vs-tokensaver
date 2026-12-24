@@ -135,7 +135,7 @@ namespace ClaudeVS.Core.Markdown
     {
         // Any indent: more than three spaces is a fence only under a list item (Phase 97)
         private static readonly Regex Fence = new Regex(@"^( *)(```+|~~~+)\s*([\w#+.\-]*)\s*$", RegexOptions.Compiled);
-        private static readonly Regex HeadingRx = new Regex(@"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$", RegexOptions.Compiled);
+        private static readonly Regex HeadingRx = new Regex(@"^ {0,3}(#{1,6})\s+(.*?)(?:(?:^|\s+)#+)?\s*$", RegexOptions.Compiled); // closing #s only after a blank: "## C#" (Phase 135)
         private static readonly Regex Bullet = new Regex(@"^(\s*)[-*+]\s+(.*)$", RegexOptions.Compiled);
         private static readonly Regex Ordered = new Regex(@"^(\s*)(\d{1,9})[.)]\s+(.*)$", RegexOptions.Compiled);
         private static readonly Regex RuleRx = new Regex(@"^ {0,3}([-*_])(\s*\1){2,}\s*$", RegexOptions.Compiled);

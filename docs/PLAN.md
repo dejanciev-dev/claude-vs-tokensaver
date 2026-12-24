@@ -4278,8 +4278,10 @@ plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
 Planned on 2026-12-24 on Phase 132's branch. Found by running answers' Markdown through `MarkdownParser`: each of these was
 drawn wrong in the chat, the web-page export and the formatted copy.
 
-- [ ] **A heading that ends in C#.** `## Learn C#` is drawn "Learn C": its "#" is taken for the closing ones, which
+- [x] **A heading that ends in C#.** `## Learn C#` is drawn "Learn C": its "#" is taken for the closing ones, which
       Markdown has only after a blank.
+      `HeadingRx` drops closing #s only after a blank. `Test_Markdown_HeadingsWithSharps`; 362 offline tests pass, Release build
+      clean
 - [ ] **Fences with more than a language.** ````csharp title="A.cs"````, ````c# Program.cs````, ````csharp:src/A.cs```` and
       ````js {1,3}```` aren't fences here, so the code is drawn as text and the closing fence opens a block that takes the
       rest of the answer.
