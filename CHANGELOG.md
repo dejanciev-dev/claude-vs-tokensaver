@@ -117,6 +117,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Background work no longer ends without a word.** Claude Code's process takes its background agents and commands with it:
+  a new chat, a fork, another folder and a restart now ask first when some still run, and another session opens in a chat
+  window of its own.
 - **The list of agents and commands keeps step.** An agent that is sent another message after it finished shows as running
   again; Claude Code's own housekeeping tasks stay out; and a task that is gone without a word no longer runs forever.
 - **/clear starts the chat over.** Claude Code forgot the conversation, but the chat went on showing it, with its *Rewind*

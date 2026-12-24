@@ -333,6 +333,19 @@ namespace ClaudeVS.ToolWindow
             return b;
         }
 
+        /// <summary>True when nothing runs in the background, or you agree that <paramref name="what"/> ("A new chat") stops it.</summary>
+        private bool EndsBackgroundConfirmed(string what)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_session?.IsRunning != true || !(_tasks.EndsQuestion(what) is string question)) return true;
+            int answer = VsShellUtilities.ShowMessageBox(ClaudeVSPackage.Instance ?? (IServiceProvider)ServiceProvider.GlobalProvider,
+                question, "Claude's background work",
+                Microsoft.VisualStudio.Shell.Interop.OLEMSGICON.OLEMSGICON_WARNING,
+                Microsoft.VisualStudio.Shell.Interop.OLEMSGBUTTON.OLEMSGBUTTON_OKCANCEL,
+                Microsoft.VisualStudio.Shell.Interop.OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
+            return answer == 1; // IDOK
+        }
+
         private void StopTask(AgentTask t)
         {
             var session = _session;

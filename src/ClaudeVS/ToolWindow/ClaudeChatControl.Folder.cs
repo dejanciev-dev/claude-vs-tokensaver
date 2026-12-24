@@ -117,13 +117,14 @@ namespace ClaudeVS.ToolWindow
             string solution = VsContext.GetSolutionDirectory();
             if (folder != null && solution != null && string.Equals(folder.TrimEnd('\\'), solution.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) folder = null;
             string before = _sessionDir ?? WorkFolder;
+            if (!string.Equals(before.TrimEnd('\\'), (folder ?? solution ?? "").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && !EndsBackgroundConfirmed("Another folder")) return;
             _folderOverride = folder;
             _folderOverrideSolution = solution ?? "";
             string now = WorkFolder;
             if (!string.Equals(before.TrimEnd('\\'), now.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             {
                 bool hadConversation = _session != null || _resumeId != null;
-                if (hadConversation) NewChat(); // Claude Code keeps conversations per folder
+                if (hadConversation) StartNewChat(); // Claude Code keeps conversations per folder
                 Append($"Working folder: {now}" + (hadConversation ? "\nClaude Code keeps conversations per folder, so this is a new conversation." : ""));
             }
             UpdateFolderChip();
