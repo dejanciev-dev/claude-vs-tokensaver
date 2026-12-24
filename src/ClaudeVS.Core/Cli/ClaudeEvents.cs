@@ -224,6 +224,17 @@ namespace ClaudeVS.Core.Cli
         /// declined, <see cref="ClaudeEvent.Payload"/> the block; see <see cref="SessionNotices.ModelFallback"/>.
         /// </summary>
         ModelFallback,
+        /// <summary>
+        /// Claude Code starts on a prompt, by the id it was sent with (<see cref="ClaudeEvent.MessageId"/>): its own turn
+        /// starts, or it joins the running one (2.1.358, <c>command_lifecycle</c> with state "started"; see
+        /// <see cref="Chat.PromptQueue{T}"/>).
+        /// </summary>
+        PromptStarted,
+        /// <summary>
+        /// Claude Code dropped a prompt (state "cancelled"): a waiting one that was taken back, or the one whose turn you
+        /// stopped, after its result.
+        /// </summary>
+        PromptDropped,
     }
 
     /// <summary>The phase of the main agent's current response (<see cref="ClaudeEventKind.Activity"/>).</summary>

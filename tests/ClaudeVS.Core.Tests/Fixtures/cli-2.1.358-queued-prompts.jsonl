@@ -1,0 +1,51 @@
+{"case":"joined","type":"command_lifecycle","command_uuid":"3f735bad-26d7-4b77-bece-86ab67cbb077","state":"queued"}
+{"case":"joined","type":"command_lifecycle","command_uuid":"3f735bad-26d7-4b77-bece-86ab67cbb077","state":"started"}
+{"case":"joined","type":"system","subtype":"init","session_id":"joined","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"joined","type":"command_lifecycle","command_uuid":"064793e5-c2f9-497b-849e-a6a43bed7fbe","state":"queued"}
+{"case":"joined","type":"command_lifecycle","command_uuid":"7c39b814-400c-4d53-b15d-b7672dbfaad3","state":"queued"}
+{"case":"joined","type":"command_lifecycle","command_uuid":"064793e5-c2f9-497b-849e-a6a43bed7fbe","state":"started"}
+{"case":"joined","type":"command_lifecycle","command_uuid":"7c39b814-400c-4d53-b15d-b7672dbfaad3","state":"started"}
+{"case":"joined","type":"command_lifecycle","command_uuid":"064793e5-c2f9-497b-849e-a6a43bed7fbe","state":"completed"}
+{"case":"joined","type":"command_lifecycle","command_uuid":"7c39b814-400c-4d53-b15d-b7672dbfaad3","state":"completed"}
+{"case":"joined","type":"result","subtype":"success","is_error":false,"result":"first done BANANA CHERRY","user_message_uuids":["3f735bad-26d7-4b77-bece-86ab67cbb077","064793e5-c2f9-497b-849e-a6a43bed7fbe","7c39b814-400c-4d53-b15d-b7672dbfaad3"],"total_cost_usd":0.00303326,"usage":{"input_tokens":4,"output_tokens":331}}
+{"case":"joined","type":"command_lifecycle","command_uuid":"3f735bad-26d7-4b77-bece-86ab67cbb077","state":"completed"}
+{"case":"together","type":"command_lifecycle","command_uuid":"42aa62c7-4100-466e-a7d1-aae5789c304f","state":"queued"}
+{"case":"together","type":"command_lifecycle","command_uuid":"42aa62c7-4100-466e-a7d1-aae5789c304f","state":"started"}
+{"case":"together","type":"system","subtype":"init","session_id":"together","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"together","type":"command_lifecycle","command_uuid":"d8a02a90-9af6-4621-810f-861086f7ce06","state":"queued"}
+{"case":"together","type":"command_lifecycle","command_uuid":"ad8b8dbc-d80e-435f-bfdc-3760c56417f7","state":"queued"}
+{"case":"together","type":"result","subtype":"success","is_error":false,"result":"Rivers carve the land as patiently as an","user_message_uuids":["42aa62c7-4100-466e-a7d1-aae5789c304f"],"total_cost_usd":0.0027093300000000002,"usage":{"input_tokens":2,"output_tokens":381}}
+{"case":"together","type":"command_lifecycle","command_uuid":"42aa62c7-4100-466e-a7d1-aae5789c304f","state":"completed"}
+{"case":"together","type":"command_lifecycle","command_uuid":"d8a02a90-9af6-4621-810f-861086f7ce06","state":"started"}
+{"case":"together","type":"command_lifecycle","command_uuid":"ad8b8dbc-d80e-435f-bfdc-3760c56417f7","state":"started"}
+{"case":"together","type":"system","subtype":"init","session_id":"together","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"together","type":"result","subtype":"success","is_error":false,"result":"BANANA\nCHERRY","user_message_uuids":["d8a02a90-9af6-4621-810f-861086f7ce06","ad8b8dbc-d80e-435f-bfdc-3760c56417f7"],"total_cost_usd":0.00308573,"usage":{"input_tokens":2,"output_tokens":12}}
+{"case":"together","type":"command_lifecycle","command_uuid":"d8a02a90-9af6-4621-810f-861086f7ce06","state":"completed"}
+{"case":"together","type":"command_lifecycle","command_uuid":"ad8b8dbc-d80e-435f-bfdc-3760c56417f7","state":"completed"}
+{"case":"cancelled","type":"command_lifecycle","command_uuid":"b844f9ce-24bf-4480-926c-38f2a20246ed","state":"queued"}
+{"case":"cancelled","type":"command_lifecycle","command_uuid":"b844f9ce-24bf-4480-926c-38f2a20246ed","state":"started"}
+{"case":"cancelled","type":"system","subtype":"init","session_id":"cancelled","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"cancelled","type":"command_lifecycle","command_uuid":"60de1596-9a19-4cce-8470-483e6d9253d8","state":"queued"}
+{"case":"cancelled","type":"command_lifecycle","command_uuid":"60de1596-9a19-4cce-8470-483e6d9253d8","state":"cancelled"}
+{"case":"cancelled","type":"result","subtype":"success","is_error":false,"result":"first done","user_message_uuids":["b844f9ce-24bf-4480-926c-38f2a20246ed"],"total_cost_usd":0.0028773,"usage":{"input_tokens":4,"output_tokens":93}}
+{"case":"cancelled","type":"command_lifecycle","command_uuid":"b844f9ce-24bf-4480-926c-38f2a20246ed","state":"completed"}
+{"case":"stopped","type":"command_lifecycle","command_uuid":"61e4e23c-866e-4046-97e3-3f7e9bf593c3","state":"queued"}
+{"case":"stopped","type":"command_lifecycle","command_uuid":"61e4e23c-866e-4046-97e3-3f7e9bf593c3","state":"started"}
+{"case":"stopped","type":"system","subtype":"init","session_id":"stopped","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"stopped","type":"command_lifecycle","command_uuid":"427f1108-3c38-4a4a-b874-a30fbd599c44","state":"queued"}
+{"case":"stopped","type":"result","subtype":"error_during_execution","is_error":true,"user_message_uuids":["61e4e23c-866e-4046-97e3-3f7e9bf593c3"],"total_cost_usd":0.00256613,"usage":{"input_tokens":2,"output_tokens":89}}
+{"case":"stopped","type":"command_lifecycle","command_uuid":"61e4e23c-866e-4046-97e3-3f7e9bf593c3","state":"cancelled"}
+{"case":"stopped","type":"command_lifecycle","command_uuid":"427f1108-3c38-4a4a-b874-a30fbd599c44","state":"started"}
+{"case":"stopped","type":"system","subtype":"init","session_id":"stopped","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"stopped","type":"result","subtype":"success","is_error":false,"result":"BANANA","user_message_uuids":["427f1108-3c38-4a4a-b874-a30fbd599c44"],"total_cost_usd":0.00291948,"usage":{"input_tokens":2,"output_tokens":6}}
+{"case":"stopped","type":"command_lifecycle","command_uuid":"427f1108-3c38-4a4a-b874-a30fbd599c44","state":"completed"}
+{"case":"command","type":"command_lifecycle","command_uuid":"a838171d-2227-4cf7-81f8-34df8125702d","state":"queued"}
+{"case":"command","type":"command_lifecycle","command_uuid":"a838171d-2227-4cf7-81f8-34df8125702d","state":"started"}
+{"case":"command","type":"system","subtype":"init","session_id":"command","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"command","type":"command_lifecycle","command_uuid":"01c5cdcc-8bf3-4368-acd1-757326df1bc8","state":"queued"}
+{"case":"command","type":"result","subtype":"success","is_error":false,"result":"first done","user_message_uuids":["a838171d-2227-4cf7-81f8-34df8125702d"],"total_cost_usd":0.0028768799999999996,"usage":{"input_tokens":4,"output_tokens":93}}
+{"case":"command","type":"command_lifecycle","command_uuid":"a838171d-2227-4cf7-81f8-34df8125702d","state":"completed"}
+{"case":"command","type":"command_lifecycle","command_uuid":"01c5cdcc-8bf3-4368-acd1-757326df1bc8","state":"started"}
+{"case":"command","type":"system","subtype":"init","session_id":"command","model":"claude-haiku-5-5","claude_code_version":"2.1.358"}
+{"case":"command","type":"result","subtype":"success","is_error":false,"result":"## Context Usage\n\n**Model:** claude-haik","user_message_uuids":["01c5cdcc-8bf3-4368-acd1-757326df1bc8"],"total_cost_usd":0.0028768799999999996,"usage":{"input_tokens":0,"output_tokens":0}}
+{"case":"command","type":"command_lifecycle","command_uuid":"01c5cdcc-8bf3-4368-acd1-757326df1bc8","state":"completed"}

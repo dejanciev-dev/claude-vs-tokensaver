@@ -4425,9 +4425,14 @@ on Haiku: a prompt sent during a tool call joins the running turn, and prompts t
 so two or three prompts end in one result. The chat then stays busy for good, and every later footer, cost and bookmark
 belongs to the prompt before. `command_lifecycle` says when Claude Code takes, starts and drops each prompt, by its id.
 
-- [ ] **The chat keeps step with the turns.** Each prompt goes out with an id; one that joins the running turn is drawn there
+- [x] **The chat keeps step with the turns.** Each prompt goes out with an id; one that joins the running turn is drawn there
       and ends with it, one Claude Code starts by itself takes no prompt's place, and a Claude Code that sends no
       `command_lifecycle` is counted as before.
+      `PromptQueue` replaces four queues that had to stay in step; `ClaudeChatControl.Queue.cs` is the chat's side. The turn
+      is logged once, with what was sent with each of its prompts. Prompts that ran together are one message for Claude Code
+      with the last one's id: *Rewind* on the first one uses that. `Test_PromptQueue_Recorded_2_1_358` replays five recorded
+      conversations (`Fixtures/cli-2.1.358-queued-prompts.jsonl`), `_OwnTurns`, `Test_UsageRecord_Join`; 386 offline tests
+      pass, Release build clean. Not yet run in VS
 - [ ] **The running turn keeps its model.** `set_model` applies at once, also to the turn that runs: with Auto, a short question
       sent while Opus works moved the rest of Opus's turn to Haiku and wrote its cache again. A prompt sent while Claude
       works isn't routed; a model you picked yourself still switches, as `/model` does.

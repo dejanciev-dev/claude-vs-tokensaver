@@ -52,6 +52,28 @@ namespace ClaudeVS.Core.Tokens
         /// <summary>First characters of the prompt. Only written when the user opts in; enables router replay.</summary>
         [JsonProperty("prompt")] public string PromptPreview { get; set; }
 
+        /// <summary>
+        /// Another prompt joined this one's turn (<see cref="Chat.PromptQueue{T}"/>): what was sent with it counts here,
+        /// since the turn is logged once, with the cost of both.
+        /// </summary>
+        public void Join(UsageRecord other)
+        {
+            if (other == null) return;
+            PromptChars += other.PromptChars;
+            AttachedLines += other.AttachedLines;
+            AttachedFiles += other.AttachedFiles;
+            CharsAvoided += other.CharsAvoided;
+            RouterCostUsd += other.RouterCostUsd;
+            RouterMs += other.RouterMs;
+            RefFiles += other.RefFiles;
+            RefCeilingTokens += other.RefCeilingTokens;
+            RefPaths = Both(RefPaths, other.RefPaths);
+            RefPending = Both(RefPending, other.RefPending);
+        }
+
+        private static List<string> Both(List<string> a, List<string> b) =>
+            a == null ? b : b == null ? a : a.Union(b, StringComparer.OrdinalIgnoreCase).ToList();
+
         public const int PromptPreviewLength = 200;
 
         public static string Preview(string prompt)

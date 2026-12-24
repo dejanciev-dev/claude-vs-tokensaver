@@ -189,14 +189,11 @@ namespace ClaudeVS.ToolWindow
         private ClaudeEvent _pendingPermission => _requests.InBar;
         private string _adviceCommand;
         private string _turnModel;
-        // Model families requested per sent prompt (null = Auto/default), matched to turns in order.
-        private readonly Queue<string> _requestedFamilies = new Queue<string>();
         private bool _warnedModelMismatch;
         private readonly HashSet<string> _refusedSwitches = new HashSet<string>(); // "Opus|check_unreachable": said in this chat
         private string _lastHint;
         private readonly System.Collections.Generic.List<string> _attachedFiles = new System.Collections.Generic.List<string>();
         private System.Collections.Generic.IReadOnlyList<BuildError> _attachedErrors;
-        private readonly Queue<UsageRecord> _pendingUsages = new Queue<UsageRecord>();
         internal static readonly UsageLog Usage = new UsageLog(UsageLog.DefaultPath);
         internal static readonly BookmarkStore Bookmarks = new BookmarkStore(BookmarkStore.DefaultPath);
         internal static readonly SessionMetaStore SessionMeta = new SessionMetaStore(SessionMetaStore.DefaultPath);
@@ -208,19 +205,8 @@ namespace ClaudeVS.ToolWindow
         private readonly TextBox _titleEdit = new TextBox { Visibility = Visibility.Collapsed, FontWeight = FontWeights.SemiBold, FontSize = 13, Padding = new Thickness(1, 0, 1, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _bookmarksBtn = ChatTheme.IconButton(ChatTheme.IconBookmarks, "Bookmarks");
         private readonly BookmarksPanel _bookmarks = new BookmarksPanel();
-        // Answer text of the turn in progress, and the prompts still waiting for their answer (sent while busy).
+        // Answer text of the turn in progress (its prompts: ClaudeChatControl.Queue.cs).
         private readonly StringBuilder _turnAnswer = new StringBuilder();
-        private readonly Queue<TurnPrompt> _turnPrompts = new Queue<TurnPrompt>();
-        // Prompts sent while Claude was answering: shown above the input box until Claude starts on them.
-        private readonly Queue<TurnPrompt> _queuedBubbles = new Queue<TurnPrompt>();
-        private readonly StackPanel _queuedPanel = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 4) };
-        private sealed class TurnPrompt
-        {
-            public string Prompt;
-            public System.Windows.Documents.Block Anchor;
-            /// <summary>Draws the prompt bubble in the transcript (deferred for a queued prompt).</summary>
-            public Action Render;
-        }
         // Bookmark id → its prompt bubble in this transcript, so the panel can scroll there.
         private readonly Dictionary<string, System.Windows.Documents.Block> _bookmarkAnchors = new Dictionary<string, System.Windows.Documents.Block>();
 
@@ -1058,12 +1044,14 @@ namespace ClaudeVS.ToolWindow
             SetBusy(true);
             ForgetFinishedTasks();
 
+            TurnPrompt turn = null;
             Fire(async () =>
             {
                 try { await SendTurnAsync(); }
                 catch (Exception)
                 {
                     await Jtf.SwitchToMainThreadAsync();
+                    if (turn != null) { _prompts.Remove(turn); RefreshQueuedPanel(); } // no turn comes of it
                     PutBack(unsent); // then Fire says what went wrong
                     throw;
                 }
@@ -1098,7 +1086,7 @@ namespace ClaudeVS.ToolWindow
                 }
 
                 var offered = TakeOffered(); // the suggested prompt shown before this one, if any
-                _pendingUsages.Enqueue(new UsageRecord
+                var record = new UsageRecord
                 {
                     Solution = dir,
                     Suggestion = offered.Source,
@@ -1123,7 +1111,7 @@ namespace ClaudeVS.ToolWindow
                     LocalEffort = decision != null && decision != local ? local?.Effort.ToCli() : null,
                     RouterCostUsd = routerCost,
                     RouterMs = routerMs,
-                });
+                };
 
                 // Show the message right away; switching model/effort talks to the CLI first.
                 var meta = new List<string>();
@@ -1133,23 +1121,26 @@ namespace ClaudeVS.ToolWindow
                 if (built.AttachedErrors > 0) meta.Add($"{built.AttachedErrors} error(s)");
                 if (built.CharsAvoided > 0) meta.Add($"~{TokenEstimate.FromChars(built.CharsAvoided):N0} tokens of file content not sent");
                 if (images.Count > 0) meta.Add(ImageSummary(images));
-                // Our own id for the message, so its file changes can be rewound later (slash commands edit nothing).
-                string messageId = userText.StartsWith("/") ? null : Guid.NewGuid().ToString();
+                // Our own id for the message: Claude Code says by it when it starts on the prompt, and the prompt's file
+                // changes can be rewound later (slash commands edit nothing).
+                string messageId = Guid.NewGuid().ToString();
+                bool rewinds = !userText.StartsWith("/");
                 var previews = images.Select(i => (ImageSource)i.Preview).ToList();
-                var turn = new TurnPrompt { Prompt = userText };
-                turn.Render = () =>
+                turn = new TurnPrompt { Id = messageId, Prompt = userText, Record = record };
+                var shown = turn;
+                shown.Render = () =>
                 {
                     ThreadHelper.ThrowIfNotOnUIThread();
-                    _view.AppendUserMessage(userText, string.Join("  ·  ", meta), RewindAction(messageId, userText), previews, metaTip: routeTip,
+                    // One that joined a turn has no checkpoint of its own: the turn's first prompt puts the files back
+                    _view.AppendUserMessage(userText, string.Join("  ·  ", meta), rewinds && !shown.Joined ? RewindAction(messageId, userText) : null, previews, metaTip: routeTip,
                         onExportFrom: () => ExportConversation(messageId, userText));
-                    turn.Anchor = _view.LastUserMessage;
+                    shown.Anchor = _view.LastUserMessage;
                 };
-                _turnPrompts.Enqueue(turn);
+                _prompts.Add(messageId, turn);
                 // Like VS Code: a prompt sent while Claude works waits at the bottom until Claude starts on it.
-                if (queued && _turnPrompts.Count > 1) { _queuedBubbles.Enqueue(turn); RefreshQueuedPanel(); }
-                else turn.Render();
+                if (queued && _prompts.Count > 1) RefreshQueuedPanel();
+                else turn.Draw();
 
-                var sentRecord = _pendingUsages.LastOrDefault();
                 var refusal = await _session.SetModelAsync(model);
                 if (refusal != null)
                 {
@@ -1158,9 +1149,9 @@ namespace ClaudeVS.ToolWindow
                     ClaudeOutputPane.WriteLine(refused);
                     if (_refusedSwitches.Add(model + "|" + refusal.Code)) { Append("\n  ⚠ " + refused + "\n"); Announce(refused); }
                 }
-                _requestedFamilies.Enqueue(refusal != null || model == ModelChoice.Auto ? null : model.ToCli());
+                turn.RequestedFamily = refusal != null || model == ModelChoice.Auto ? null : model.ToCli();
                 await _session.SetEffortAsync(effort);
-                ConfirmEffort(sentRecord); // the effort Claude Code says it applies, when the process already runs
+                ConfirmEffort(record); // the effort Claude Code says it applies, when the process already runs
                 // Its real token count teaches the size estimate: text-only prompts that start a turn now (a queued one
                 // would be measured against another request)
                 if (!queued && routed && images.Count == 0) _meterModel?.Learner.PromptSent(built.Text.Length);
@@ -1202,6 +1193,7 @@ namespace ClaudeVS.ToolWindow
             _view.Clear();
             _bookmarkAnchors.Clear();
             _rewindPoints.Clear();
+            _ranTogether.Clear();
             _lastAnswer = null;
         }
 
@@ -1347,28 +1339,13 @@ namespace ClaudeVS.ToolWindow
         {
             _turnChanges.Clear();
             _fileCalls.Clear();
-            _turnPrompts.Clear();
+            _prompts.Clear();
             _turnAnswer.Clear();
-            _queuedBubbles.Clear();
             RefreshQueuedPanel();
             _waitingForUser = false;
             RenderActivity();
             SetStalled(false);
             ClearTasks(); // the process is gone (exit, new session), and its tasks with it
-        }
-
-        private void RefreshQueuedPanel()
-        {
-            _queuedPanel.Children.Clear();
-            foreach (var q in _queuedBubbles)
-            {
-                string text = SessionMetaStore.Clean(q.Prompt) ?? "(image)";
-                var label = new TextBlock { Text = "Queued · " + text, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = q.Prompt };
-                ChatTheme.Muted(label);
-                var box = new Border { Child = label, CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 0, 2), BorderThickness = new Thickness(1), BorderBrush = ChatTheme.Hover };
-                _queuedPanel.Children.Add(box);
-            }
-            _queuedPanel.Visibility = _queuedBubbles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void AppendError(string prefix, string text)
@@ -1439,8 +1416,6 @@ namespace ClaudeVS.ToolWindow
             // Anything the old session still reports is ignored (DrainEvents and Exited check the session).
             _ = System.Threading.Tasks.Task.Run(() => old.Dispose());
             _sessionDir = null;
-            _pendingUsages.Clear();
-            _requestedFamilies.Clear();
             ClearTurns();
             _warnedModelMismatch = false;
             _refusedSwitches.Clear();
