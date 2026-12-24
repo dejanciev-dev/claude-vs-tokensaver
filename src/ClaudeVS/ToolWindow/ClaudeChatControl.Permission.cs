@@ -146,7 +146,7 @@ namespace ClaudeVS.ToolWindow
             MoveWordsToBox(_permFeedback.Text); // left from a request that was dropped unanswered (Phase 126)
             _permFeedback.Clear();
             _permission.Visibility = Visibility.Visible;
-            Announce($"Claude asks: {p.Title} {p.Description ?? p.Detail}.{(p.HookReason == null ? "" : " " + p.HookReason + ".")} The Allow and Deny buttons are above the prompt box.", assertive: true);
+            Announce($"Claude asks: {p.Title} {Short(p.Description ?? p.Detail)}.{(p.HookReason == null ? "" : " " + p.HookReason + ".")} The Allow and Deny buttons are above the prompt box.", assertive: true);
         }
 
         private System.Windows.Documents.Run _permTitleNote;

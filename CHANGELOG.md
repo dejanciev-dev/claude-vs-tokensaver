@@ -91,6 +91,9 @@ All notable changes to this project are listed here. The format follows
 - **Accept edits says that moving files asks:** since Claude Code 2.1.340 the mode asks before every `mv`, while
   edits, new files and deletes (`rm` too) still go ahead. The mode picker and the option's help say so.
 
+- **The permission bar shows everything an MCP tool is given**, one argument per line. It showed only a few it knew by
+  name, so a `{"sql": "DROP TABLE orders"}` read just "Allow db · run?".
+
 ### Fixed
 
 - **Two permission requests at once.** When a second subagent asked for permission before you had answered the first, its

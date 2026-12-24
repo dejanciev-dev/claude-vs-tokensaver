@@ -4388,8 +4388,11 @@ one that the extension loses leaves the turn hanging. Probed with 2.1.358 on Hai
 
 Planned on 2026-12-24 with Phase 138, on its branch. Rows and the permission bar name only the arguments they know.
 
-- [ ] **The permission bar shows all of an MCP tool's arguments.** For a tool that isn't Claude Code's own it shows
+- [x] **The permission bar shows all of an MCP tool's arguments.** For a tool that isn't Claude Code's own it shows
       `query`, `url` and a few more, else only its name: "Allow db · run?" for `{"sql": "DROP TABLE orders"}`.
+      `ToolArguments.All`: a line each, objects and lists as JSON, in the bar's code box, which folds a long one and opens it
+      whole. For Claude Code's own tools without words of ours (*Skill*, *Monitor*) too. `Test_PermissionPrompt_AllArguments`;
+      380 offline tests pass, Release build clean
 - [ ] **Tool rows say what the tool was given.** An MCP row has no arguments at all, and *Skill*, *TaskStop*, *SendMessage*,
       *CronCreate*… only their name.
 - [ ] **A command of several lines.** Its row shows the first line, which often is `cd "…"` or `X="…"` alone. Show the first

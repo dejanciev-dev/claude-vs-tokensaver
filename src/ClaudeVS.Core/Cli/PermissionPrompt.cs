@@ -68,6 +68,7 @@ namespace ClaudeVS.Core.Cli
             input = input ?? new JObject();
             string Arg(string k) => input[k]?.Type == JTokenType.String ? (input.Str(k)).Trim() : null;
             var p = new PermissionPrompt { ToolName = toolName };
+            bool allShown = false;
 
             switch (toolName)
             {
@@ -109,13 +110,15 @@ namespace ClaudeVS.Core.Cli
                         ? string.Join(" · ", toolName.Substring(5).Split(new[] { "__" }, StringSplitOptions.RemoveEmptyEntries))
                         : toolName;
                     p.Title = $"Allow {friendly}?";
-                    string described = ClaudeStreamParser.DescribeTool(toolName, input);
-                    p.Detail = described != toolName ? described : null;
+                    // A tool whose arguments we don't know (an MCP server's): all of them, so nothing is allowed unseen (Phase 139)
+                    p.Detail = ToolArguments.All(input);
+                    p.DetailIsCode = true;
+                    allShown = true;
                     break;
             }
             if (string.IsNullOrWhiteSpace(p.Detail)) p.Detail = null;
 
-            string description = request?["description"]?.Type == JTokenType.String ? request.Str("description") : Arg("description");
+            string description = request?["description"]?.Type == JTokenType.String ? request.Str("description") : allShown ? null : Arg("description");
             if (!string.IsNullOrWhiteSpace(description) && description.Trim() != p.Detail) p.Description = description.Trim();
             p.HookReason = HookReasonOf(request);
 

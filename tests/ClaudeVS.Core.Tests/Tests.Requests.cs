@@ -166,5 +166,18 @@ namespace ClaudeVS.Core.Tests
             foreach (string bad in new[] { "file:///C:/Windows/System32/calc.exe", "ms-settings:about", "javascript:alert(1)", "calc.exe", "" })
                 Eq(null, Link(bad).Link, bad + ": never opened");
         }
+
+        private static void Test_PermissionPrompt_AllArguments()
+        {
+            PermissionPrompt P(string input, string tool = "mcp__db__run") => PermissionPrompt.From(tool, JObject.Parse(input), null);
+            Eq("sql: DROP TABLE orders", P("{\"sql\":\"DROP TABLE orders\"}").Detail, "what it would run");
+            var several = P("{\"query\":{\"status\":\"open\"},\"limit\":5,\"description\":\"looks harmless\",\"sql\":\"DELETE\\nFROM orders\\n\"}");
+            Eq("query: {\"status\":\"open\"}\nlimit: 5\ndescription: looks harmless\nsql: DELETE\n    FROM orders", several.Detail, "all of them, a text's further lines indented");
+            Eq(null, several.Description, "an argument called description isn't Claude Code's own words");
+            Eq(null, P("{}").Detail, "none");
+            Eq("Allow desk · find?|query: {\"status\":\"open\"}\nlimit: 5", string.Join("|", McpRequests_2_1_358().Where(e => e.Kind == ClaudeEventKind.PermissionRequest)
+                .Select(e => PermissionPrompt.From(e.ToolName, e.ToolInput, e.Payload)).Select(p => p.Title + "|" + p.Detail)), "a real request");
+            Eq("skill: pdf\nargs: a.pdf", P("{\"skill\":\"pdf\",\"args\":\"a.pdf\"}", "Skill").Detail, "Claude Code's own tools we have no words for");
+        }
     }
 }
