@@ -18,7 +18,7 @@ namespace ClaudeVS.Core.Tests
     /// Each request carries the CLI's ~25k-token system context: a few cents per test on Haiku. Never runs in CI or
     /// `dotnet test`.
     /// </summary>
-    internal static class LiveSmoke
+    internal static partial class LiveSmoke
     {
         private static readonly object CostGate = new object();
         private static double _spent;
@@ -70,6 +70,8 @@ namespace ClaudeVS.Core.Tests
                 ("prompt-tokens", new[] { "--live-prompt-tokens" }),
                 ("live (Plan)", new[] { "--live", "", "Plan" }), // Haiku's full ID keeps plan mode on Haiku
                 ("live (Accept Edits)", new[] { "--live" }),
+                ("requests", new[] { "--live-requests" }), // two agents ask for permission at once; Stop with a request open (Phase 139)
+                ("mcp-questions", new[] { "--live-mcp-questions" }), // an MCP server's form and link, and a tool that takes an object (Phase 139)
                 ("restart", new[] { "--live-restart" }), // a CLAUDE.md written mid-conversation, read after a restart in place (Phase 76)
                 ("session", new[] { "--live-session" }),
                 ("git", new[] { "--live-git" }), // git status, commit, push and log summarized on their rows (Phase 114)

@@ -17,6 +17,7 @@ namespace ClaudeVS.Core.Tests
         private static int Main(string[] args)
         {
             if (Environment.GetEnvironmentVariable(FakeClaude.Variable) is string script) return FakeClaude.Run(script);
+            if (args.Length > 0 && args[0] == FakeMcpServer.Switch) return FakeMcpServer.Run();
             if (Console.IsOutputRedirected) Console.OutputEncoding = new System.Text.UTF8Encoding(false); // "·" and "✗" as SideBySide reads them
             if (args.Length > 0 && args[0] == "--live-all") return LiveSmoke.RunAll();
             if (args.Length > 0 && args[0].StartsWith("--live", StringComparison.Ordinal))
@@ -54,6 +55,8 @@ namespace ClaudeVS.Core.Tests
             if (args.Length >= 4 && args[0] == "--live-ask")
                 return LiveSmoke.RunInteractive(args[1], (PermissionModeChoice)Enum.Parse(typeof(PermissionModeChoice), args[2], true), args[3]);
             if (args.Length > 0 && args[0] == "--live-mcp-restart") return LiveSmoke.RunMcpRestart();
+            if (args.Length > 0 && args[0] == "--live-mcp-questions") return LiveSmoke.RunMcpQuestions();
+            if (args.Length > 0 && args[0] == "--live-requests") return LiveSmoke.RunRequests();
             if (args.Length > 0 && args[0] == "--live-mcp") return LiveSmoke.RunMcp(args.Length > 1 ? args[1] : null);
             if (args.Length > 0 && args[0] == "--live-haiku-router") return LiveSmoke.RunHaikuRouter();
             if (args.Length > 0 && args[0] == "--live-session") return LiveSmoke.RunSession();
