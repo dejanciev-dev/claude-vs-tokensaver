@@ -63,6 +63,9 @@ namespace ClaudeVS.Core.Cli
                     string state = json.Str("state");
                     if (json.Str("command_uuid") == null || state != "started" && state != "cancelled") return None;
                     return new[] { new ClaudeEvent { Kind = state == "started" ? ClaudeEventKind.PromptStarted : ClaudeEventKind.PromptDropped, MessageId = json.Str("command_uuid") } };
+                case "conversation_reset":
+                    _lastMainUsage = default;
+                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.ConversationReset, Text = json.Str("trigger") } };
                 case "control_cancel_request":
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.RequestCancelled, RequestId = json.Str("request_id") } };
                 case "tool_progress":

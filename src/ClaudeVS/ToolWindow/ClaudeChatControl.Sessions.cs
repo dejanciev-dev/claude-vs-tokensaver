@@ -544,5 +544,30 @@ namespace ClaudeVS.ToolWindow
             SetEmptyState(true);
             UpdateFolderChip();
         }
+
+        /// <summary>
+        /// /clear (Phase 141): Claude Code goes on in a new session, in the same process. The chat starts over with it, as New
+        /// chat does; messages that wait behind /clear are for the new conversation and stay.
+        /// </summary>
+        private void OnConversationReset()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            FlushText();
+            LogUnbilledSuggestion(_sessionDir); // the new session's totals start at 0: no later turn bills it
+            ClearTranscript();
+            _turnAnswer.Clear();
+            _turnChanges.Clear();
+            _fileCalls.Clear();
+            ClearTasks();
+            ForgetConversation();
+            ResetMeter();
+            _meterModel.FreshSession();
+            _sessionName = null; // the name belongs to the conversation before
+            SetTitle(null);
+            ClearSuggestion();
+            ForgetOffered();
+            Append("New conversation. Claude no longer sees the one before; it is in the sessions list.\n");
+            Announce("New conversation");
+        }
     }
 }

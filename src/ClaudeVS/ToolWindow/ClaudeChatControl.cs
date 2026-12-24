@@ -1440,16 +1440,22 @@ namespace ClaudeVS.ToolWindow
             _ = System.Threading.Tasks.Task.Run(() => old.Dispose());
             _sessionDir = null;
             ClearTurns();
+            ForgetConversation();
+            lock (_pendingText) _pendingText.Clear();
+            _requests.Clear();
+            _permPrompt = null;
+            _permission.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>What was said, warned of and measured in the conversation that ends.</summary>
+        private void ForgetConversation()
+        {
             _warnedModelMismatch = false;
             _refusedSwitches.Clear();
             _saidEffortDiffers = false;
             ResetNotices();
             _contextUsage = null;
             UpdateMeterTooltip();
-            lock (_pendingText) _pendingText.Clear();
-            _requests.Clear();
-            _permPrompt = null;
-            _permission.Visibility = Visibility.Collapsed;
         }
 
         public void Dispose()
