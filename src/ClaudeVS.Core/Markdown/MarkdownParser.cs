@@ -739,11 +739,38 @@ namespace ClaudeVS.Core.Markdown
             end = 0;
             int close = BracketEnd(s, open);
             if (close < 0 || close + 1 >= s.Length || s[close + 1] != '(') return false;
-            int paren = s.IndexOf(')', close + 2);
-            if (paren < 0) return false;
+            if (!AddressAt(s, close + 2, out address, out end)) return false;
             text = s.Substring(open + 1, close - open - 1);
-            address = s.Substring(close + 2, paren - close - 2).Trim();
-            end = paren + 1;
+            // A badge, [![build](badge.svg)](url): the picture isn't drawn, so its alt text is the link
+            if (text.StartsWith("![", StringComparison.Ordinal) && LinkAt(text, 1, out string alt, out string picture, out int all) && all == text.Length)
+                text = new MdInline { Kind = MdInlineKind.Image, Text = alt, Url = picture }.ImageLabel;
+            return true;
+        }
+
+        private static readonly Regex LinkTitle = new Regex(@"\s+(?:""[^""]*""|'[^']*')$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// A link's address from just after its "(" (Phase 135): to the ")" that closes it, parentheses inside counted
+        /// (<c>https://…/C_(lang)</c>, <c>My File (1).cs</c>), or the first one when they don't pair up; without
+        /// <c>&lt;&gt;</c> around it and without a <c>"title"</c> after it.
+        /// </summary>
+        private static bool AddressAt(string s, int at, out string address, out int end)
+        {
+            address = null;
+            end = 0;
+            int first = -1, close = -1, depth = 0;
+            for (int k = at; k < s.Length && s[k] != '\n'; k++)
+            {
+                if (s[k] == '(') depth++;
+                if (s[k] != ')') continue;
+                if (first < 0) first = k;
+                if (depth-- == 0) { close = k; break; }
+            }
+            if (close < 0) close = first;
+            if (close < 0) return false;
+            address = LinkTitle.Replace(s.Substring(at, close - at).Trim(), "");
+            if (address.Length > 2 && address[0] == '<' && address[address.Length - 1] == '>') address = address.Substring(1, address.Length - 2);
+            end = close + 1;
             return true;
         }
 

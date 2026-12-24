@@ -665,6 +665,22 @@ namespace ClaudeVS.Core.Tests
             True(ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines(new string('[', 100000)).Count == 1, "a hundred thousand of them are read at once");
         }
 
+        private static void Test_Markdown_LinkAddresses()
+        {
+            // Phase 135: an address with parentheses was cut at the first ")", and a title or <> stayed part of it
+            string R(string s) => string.Join(",", ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines(s).Select(x => x + (x.Url == null ? "" : "@" + x.Url)));
+            Eq("Link:C@https://en.wikipedia.org/wiki/C_(lang),Text: is old", R("[C](https://en.wikipedia.org/wiki/C_(lang)) is old"), "parentheses");
+            Eq("Link:a@src/My File (1).cs", R("[a](src/My File (1).cs)"), "a file name with a blank and parentheses");
+            Eq("Link:a@https://a.b,Text: x", R("[a](https://a.b \"The title\") x"), "a title");
+            Eq("Link:a@https://a.b", R("[a](https://a.b 'The title')"), "in single quotes");
+            Eq("Link:a@my file.cs", R("[a](<my file.cs>)"), "in angle brackets");
+            Eq("Link:a@b(c.cs,Text: d", R("[a](b(c.cs) d"), "never closed: the first one ends it");
+            Eq("Text:(see ,Link:a@b.cs,Text:)", R("(see [a](b.cs))"), "parentheses around the link");
+            Eq("Text:[a](b", R("[a](b"), "no end");
+            Eq("Link:\U0001F5BC build@https://ci/x", R("[![build](https://ci/badge.svg)](https://ci/x)"), "a badge");
+            Eq("Image:x@a (1).png", R("![x](a (1).png \"t\")"), "an image");
+        }
+
         private static void Test_Markdown_Images()
         {
             // Phase 98: an image is a link with a picture sign, not "!" and a link
