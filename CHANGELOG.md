@@ -101,6 +101,8 @@ All notable changes to this project are listed here. The format follows
 - **Brackets before a link stay text:** "items[0] is null, see [docs](…)" links only "docs", not everything from "0".
 - **Links with parentheses or a title in their address open the right page or file:** `C_(lang)`, `My File (1).cs`,
   `(url "Title")`, `(<my file.cs>)`. A linked badge shows its alt text.
+- **Bold and italic text around code, or around each other, is drawn whole:** a glob in bold such as
+  `src/**/*.cs`, bold inside italic, and both at once no longer show their stars.
 - **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
   you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
   typing (as VS Code 2.1.354).

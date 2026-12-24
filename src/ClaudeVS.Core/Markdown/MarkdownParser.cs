@@ -621,17 +621,17 @@ namespace ClaudeVS.Core.Markdown
 
                 if (c == '`')
                 {
-                    int ticks = 1;
-                    while (i + ticks < s.Length && s[i + ticks] == '`') ticks++;
-                    string fence = new string('`', ticks);
-                    int end = s.IndexOf(fence, i + ticks, StringComparison.Ordinal);
-                    if (end > 0) { Emit(MdInlineKind.Code, s.Substring(i + ticks, end - i - ticks).Trim()); i = end + ticks; continue; }
+                    if (CodeSpan(s, i, out string code, out int after)) { Emit(MdInlineKind.Code, code); i = after; continue; }
+                    int ticks = Run(s, i);
                     if (i >= openFrom)
                     {
                         string rest = s.Substring(i + ticks).Trim();
                         if (rest.Length > 0) Emit(MdInlineKind.Code, rest);
                         break;
                     }
+                    plain.Append(c, ticks);
+                    i += ticks;
+                    continue;
                 }
 
                 // **bold**, __bold__, and ~~struck~~ (Phase 96) the same way
@@ -639,8 +639,7 @@ namespace ClaudeVS.Core.Markdown
                 if ((c == '*' || c == '_' || c == '~') && i + 1 < s.Length && s[i + 1] == c && (c != '_' || i == 0 || !IsWordChar(s[i - 1])))
                 {
                     var kind = c == '~' ? MdInlineKind.Strike : MdInlineKind.Bold;
-                    string marker = new string(c, 2);
-                    int end = s.IndexOf(marker, i + 2, StringComparison.Ordinal);
+                    int end = i + 2 < s.Length && char.IsWhiteSpace(s[i + 2]) ? -1 : EmphasisEnd(s, i + 2, c, 2, openFrom);
                     if (end > i + 2 && (c != '_' || !ContinuesWord(s, end + 2))) { Emit(kind, s.Substring(i + 2, end - i - 2)); i = end + 2; continue; }
                     // Still arriving: "**bol" (not "2 ** 3", whose marker doesn't start a word)
                     if (i >= openFrom && end < 0 && (i + 2 == s.Length || !char.IsWhiteSpace(s[i + 2])) && (i == 0 || !char.IsLetterOrDigit(s[i - 1])))
@@ -653,7 +652,7 @@ namespace ClaudeVS.Core.Markdown
                 // Single * or _ for italic; _ only at word boundaries so snake_case stays intact.
                 if ((c == '*' || c == '_') && i + 1 < s.Length && !char.IsWhiteSpace(s[i + 1]) && (c == '*' || i == 0 || !IsWordChar(s[i - 1])))
                 {
-                    int end = s.IndexOf(c, i + 1);
+                    int end = EmphasisEnd(s, i + 1, c, 1, openFrom);
                     bool boundaryOk = end > i + 1 && !char.IsWhiteSpace(s[end - 1]) && (c == '*' || !ContinuesWord(s, end + 1));
                     if (boundaryOk) { Emit(MdInlineKind.Italic, s.Substring(i + 1, end - i - 1)); i = end + 1; continue; }
                 }
@@ -805,6 +804,37 @@ namespace ClaudeVS.Core.Markdown
             code = null;
             after = at;
             return false;
+        }
+
+        /// <summary>
+        /// Where bold, struck (<paramref name="count"/> 2) or italic (1) text that starts at <paramref name="from"/> is
+        /// closed (Phase 136); -1 when it isn't. A marker in code doesn't close it (<c>**`src/**/*.cs`**</c>), nor does one
+        /// of another length, which is emphasis inside it (<c>*a **b** c*</c>); three close both. One that starts a word
+        /// opens another, so this one stays as written.
+        /// </summary>
+        private static int EmphasisEnd(string s, int from, char c, int count, int openFrom, bool escapes = true)
+        {
+            for (int k = from; k < s.Length;)
+            {
+                if (escapes && s[k] == '\\' && k + 1 < s.Length && s[k + 1] == c) { k += 2; continue; }
+                if (s[k] == '`')
+                {
+                    if (CodeSpan(s, k, out _, out int after)) { k = after; continue; }
+                    if (k >= openFrom) return -1; // code still arriving: what follows is part of it
+                    k += Run(s, k);
+                    continue;
+                }
+                if (s[k] != c) { k++; continue; }
+                int run = Run(s, k);
+                if (run == count || run > 2)
+                {
+                    if (k > from && !char.IsWhiteSpace(s[k - 1])) return k + run - count;
+                    if (k > from && k + run < s.Length && !char.IsWhiteSpace(s[k + run])) break;
+                }
+                k += run;
+            }
+            // **C:\src\**: the backslash that ends a folder isn't there to keep the marker
+            return escapes && count == 2 ? EmphasisEnd(s, from, c, count, openFrom, escapes: false) : -1;
         }
 
         /// <summary>How many times the character at <paramref name="at"/> comes in a row.</summary>
