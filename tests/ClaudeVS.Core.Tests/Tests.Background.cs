@@ -36,6 +36,26 @@ namespace ClaudeVS.Core.Tests
             Eq("the command “npm run build”", list.InBackgroundText());
         }
 
+        private static void Test_Background_Output()
+        {
+            string read = null, refused = null, before = null;
+            FakeClaude.Talk("ok", new ClaudeLaunchOptions { Model = ModelChoice.Haiku }, 2, (s, i) =>
+            {
+                if (i == 0) { before = s.GetTaskOutputAsync("b1").GetAwaiter().GetResult()?.Display(); return; }
+                read = s.GetTaskOutputAsync("b1").GetAwaiter().GetResult().Display();
+                try { s.GetTaskOutputAsync("a1").GetAwaiter().GetResult(); } catch (InvalidOperationException ex) { refused = ex.Message; }
+            });
+            Eq(null, before, "no process yet, and none is started for it");
+            Eq("line 1\nline 2", read);
+            True(refused != null && refused.Contains("No such task"), "an agent has none: " + refused);
+            string esc = ((char)27).ToString();
+            string Show(string output, long bytes = 0, bool truncated = false) => TaskOutput.Parse(new JObject { ["output"] = output, ["total_bytes"] = bytes, ["truncated"] = truncated }).Display();
+            Eq("(nothing printed yet)", Show(""));
+            Eq("ok\n100%", Show(esc + "[32mok" + esc + "[0m\r\n 10%\r100%\r\n"), "no colors, a progress bar's last state");
+            Eq("… (the end of 20 KB)\nwhole\n[exited with code 0]", Show("alf a line\nwhole\n[exited with code 0]\n", 20480, true), "from the first whole line");
+            Eq(null, TaskOutput.Parse(null), "no answer");
+        }
+
         private static void Test_Background_StopLeavesIt()
         {
             Eq(null, Tasks(ForegroundCommand).GoesOnAfterStop(), "a foreground command ends with the turn");

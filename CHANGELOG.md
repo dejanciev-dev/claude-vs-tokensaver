@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **The output of a background command.** *Output* on its row in the list above the box shows the end of what it has
+  printed, kept up to date while it runs, and its exit code after. Reading it makes no model call.
 - **A long command can go on in the background.** *Background*, in the list above the box, now also moves a shell command
   Claude waits for (a build, a test run), not only an agent: Claude carries on and is told when it finishes.
 - **Why Claude Code asks, in the permission bar.** Its own reason shows, not only a hook's: "This command changes directory

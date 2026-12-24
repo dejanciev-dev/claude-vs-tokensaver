@@ -93,6 +93,10 @@ namespace ClaudeVS.Core.Tests
                     }
                     else if (subtype == "cancel_async_message") // it has only one prompt it hasn't started on
                         response["response"] = new JObject { ["cancelled"] = (string)j.SelectToken("request.message_uuid") == "waiting", ["message_uuid"] = j.SelectToken("request.message_uuid") };
+                    else if (subtype == "get_task_output")
+                        response = (string)j.SelectToken("request.task_id") == "b1"
+                            ? new JObject { ["subtype"] = "success", ["request_id"] = j["request_id"], ["response"] = new JObject { ["output"] = "line 1\nline 2\n", ["total_bytes"] = 14, ["truncated"] = false, ["task_id"] = "b1" } }
+                            : new JObject { ["subtype"] = "error", ["request_id"] = j["request_id"], ["error"] = "No such task." };
                     else if (subtype == "set_permission_mode")
                     {
                         System.Threading.Thread.Sleep(200); // a second switch sent right after is on its way by now
