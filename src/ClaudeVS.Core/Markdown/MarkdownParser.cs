@@ -346,9 +346,16 @@ namespace ClaudeVS.Core.Markdown
                     var deeper = DeeperQuotes.Match(inner); // all in one pass: one at a time took a second for a quote 3,000 deep
                     b.Level = Math.Min(MaxNesting, 1 + deeper.Value.Count(c => c == '>'));
                     inner = inner.Substring(deeper.Length);
+                    // "> ```csharp" (Phase 136): the quote's code, drawn as a code block between its lines
+                    var fence = Fence.Match(inner);
+                    if (fence.Success)
+                    {
+                        blocks.Add(ReadQuotedCode(lines, ref i, b.Level, fence));
+                        continue;
+                    }
                     // GitHub's alerts: "> [!NOTE]" titles the quote lines after it at its depth
                     var alert = AlertRx.Match(inner);
-                    var prev = blocks.Count > 0 ? blocks[blocks.Count - 1] : null;
+                    var prev = blocks.LastOrDefault(x => x.Kind != MdBlockKind.Code); // an alert goes on after its code
                     if (alert.Success)
                     {
                         b.Alert = char.ToUpperInvariant(alert.Groups[1].Value[0]) + alert.Groups[1].Value.Substring(1).ToLowerInvariant();
@@ -482,6 +489,32 @@ namespace ClaudeVS.Core.Markdown
             else block.Inlines.Add(new MdInline { Kind = MdInlineKind.Text, Text = "Details" });
             block.Blocks.AddRange(Parse(text.Trim('\n'), streaming && !closed));
             return block;
+        }
+
+        /// <summary>
+        /// A code block inside a quote (Phase 136), from its fence at <paramref name="i"/> to the closing one or the quote's
+        /// last line, leaving <paramref name="i"/> there: its lines without the quote's <paramref name="depth"/> marks.
+        /// </summary>
+        private static MdBlock ReadQuotedCode(string[] lines, ref int i, int depth, Match fence)
+        {
+            string marker = fence.Groups[2].Value;
+            int indent = fence.Groups[1].Length;
+            var code = new List<string>();
+            bool closed = false;
+            while (i + 1 < lines.Length && !closed)
+            {
+                string l = lines[i + 1];
+                int d = 0;
+                for (Match q; d < depth && (q = QuoteRx.Match(l)).Success; d++) l = q.Groups[1].Value;
+                if (d == 0) { closed = true; break; } // the quote is over
+                i++;
+                string t = l.Trim();
+                if (t.Length >= marker.Length && t.Trim(marker[0]).Length == 0) { closed = true; break; }
+                int strip = 0;
+                while (strip < indent && strip < l.Length && l[strip] == ' ') strip++;
+                code.Add(l.Substring(strip));
+            }
+            return new MdBlock { Kind = MdBlockKind.Code, Language = FenceLanguage(fence.Groups[3].Value), Code = string.Join("\n", code), Closed = closed };
         }
 
         /// <summary>
