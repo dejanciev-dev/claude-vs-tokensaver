@@ -259,6 +259,57 @@ namespace ClaudeVS.Core.Tests
             });
         }
 
+        /// <summary>
+        /// Phase 142: Stop leaves an agent in the background running, its own Stop ends it; a command Claude waits for is
+        /// moved to the background, and its output is read while it runs and after.
+        /// </summary>
+        public static int RunBackground()
+        {
+            if (ClaudeCliLocator.Resolve("") == null) { Console.WriteLine("SKIP: claude CLI not found"); return 2; }
+            return WithFolder("background", (dir, check) =>
+            {
+                var events = new BlockingCollection<ClaudeEvent>();
+                using (var session = NewSession(new ClaudeLaunchOptions { WorkingDirectory = dir, Model = ModelChoice.Haiku, Effort = EffortChoice.Low, PermissionMode = PermissionModeChoice.Default, PersonAnswers = true }))
+                {
+                    session.EventReceived += (s, e) => events.Add(e);
+                    var tasks = new AgentTaskList();
+                    // Takes events until the condition holds; false when it doesn't in time
+                    bool Until(Func<ClaudeEvent, bool> done, int seconds = 45)
+                    {
+                        var deadline = DateTime.UtcNow.AddSeconds(seconds);
+                        while (deadline - DateTime.UtcNow is var left && left > TimeSpan.Zero && events.TryTake(out var ev, left))
+                        {
+                            if (ev.Kind == ClaudeEventKind.PermissionRequest) session.RespondToPermissionAsync(ev.RequestId, ev.ToolInput, true).Wait();
+                            if (ev.Kind == ClaudeEventKind.Task) tasks.Apply(ev.Payload);
+                            if (done(ev)) return true;
+                        }
+                        return false;
+                    }
+
+                    session.SendPromptAsync("First call the Agent tool once with run_in_background true, subagent_type general-purpose, description \"sleeper\", prompt \"Run the Bash command: sleep 25; echo agentdone . Then reply only: ok\". Then run the Bash command \"sleep 20; echo fg\" in the foreground. Then reply only: done").Wait();
+                    check(Until(ev => ev.Kind == ClaudeEventKind.ToolUse && !ev.IsSubagent && ev.ToolName == "Bash") && tasks.InBackground.Count == 1, "an agent in the background, and Claude waits for a command");
+                    session.InterruptAsync().Wait();
+                    check(Until(ev => ev.Kind == ClaudeEventKind.TurnCompleted), "Stop ends the turn");
+                    Until(ev => false, 2); // an agent that is killed says so at once
+                    check(tasks.InBackground.Count == 1 && tasks.InBackground[0].IsAgent, "the agent goes on: " + tasks.GoesOnAfterStop());
+                    if (tasks.InBackground.Count == 1) session.StopTaskAsync(tasks.InBackground[0].TaskId).Wait();
+                    check(tasks.InBackground.Count == 0 || Until(ev => tasks.InBackground.Count == 0, 10), "its own Stop ends it");
+
+                    session.SendPromptAsync("Run this exact Bash command once, in the foreground: echo start; sleep 9; echo moved . Then reply only: went on").Wait();
+                    AgentTask command = null;
+                    check(Until(ev => (command = tasks.Tasks.FirstOrDefault(t => t.CanMoveToBackground && t.IsCommand)) != null), "the command Claude waits for is listed");
+                    if (command == null) return;
+                    check(session.MoveToBackgroundAsync(command.ToolUseId).Result, "moved to the background");
+                    check(Until(ev => ev.Kind == ClaudeEventKind.TurnCompleted) && command.IsRunning && command.IsBackgrounded, "Claude goes on while it runs");
+                    string during = session.GetTaskOutputAsync(command.TaskId).Result?.Display();
+                    check(during != null && during.Contains("start") && !during.Contains("moved"), "its output so far: " + during);
+                    check(Until(ev => !command.IsRunning, 20) && command.Status == AgentTaskStatus.Completed, "it finishes");
+                    string after = session.GetTaskOutputAsync(command.TaskId).Result?.Display();
+                    check(after != null && after.Contains("moved") && after.Contains("exited with code 0"), "all of its output: " + after?.Replace("\n", " | "));
+                }
+            });
+        }
+
         /// <summary>A live test in a folder of its own, deleted afterwards; it passes when every check did.</summary>
         private static int WithFolder(string name, Action<string, Action<bool, string>> test)
         {
