@@ -192,6 +192,73 @@ namespace ClaudeVS.Core.Tests
             });
         }
 
+        /// <summary>
+        /// Phase 141: what Claude Code says on its own. A hook blocks a prompt and says something after a turn, a protected
+        /// file is asked for with the reason, /clear starts a new session, and Claude enters plan mode.
+        /// </summary>
+        public static int RunSays()
+        {
+            if (ClaudeCliLocator.Resolve("") == null) { Console.WriteLine("SKIP: claude CLI not found"); return 2; }
+            return WithFolder("says", (dir, check) =>
+            {
+                Directory.CreateDirectory(Path.Combine(dir, ".claude"));
+                JArray Hook(string command) => new JArray(new JObject { ["hooks"] = new JArray(new JObject { ["type"] = "command", ["command"] = command }) });
+                File.WriteAllText(Path.Combine(dir, ".claude", "settings.json"), new JObject { ["hooks"] = new JObject
+                {
+                    ["UserPromptSubmit"] = Hook("if grep -q secret; then echo 'No secrets, please.' >&2; exit 2; fi"),
+                    ["Stop"] = Hook("echo '{\"systemMessage\":\"Lint finished\"}'"),
+                } }.ToString());
+                var events = new BlockingCollection<ClaudeEvent>();
+                using (var session = NewSession(new ClaudeLaunchOptions { WorkingDirectory = dir, Model = ModelChoice.Haiku, Effort = EffortChoice.Low, PermissionMode = PermissionModeChoice.AcceptEdits, PersonAnswers = true }))
+                {
+                    session.EventReceived += (s, e) => events.Add(e);
+                    // Until the turn's result, and a moment longer for what comes after it
+                    List<ClaudeEvent> Turn(string text, Action<ClaudeEvent> on = null)
+                    {
+                        session.SendPromptAsync(text).Wait();
+                        var got = new List<ClaudeEvent>();
+                        bool ended = false;
+                        while (events.TryTake(out var ev, ended ? TimeSpan.FromMilliseconds(500) : TimeSpan.FromSeconds(45)))
+                        {
+                            got.Add(ev);
+                            on?.Invoke(ev);
+                            ended |= ev.Kind == ClaudeEventKind.TurnCompleted;
+                        }
+                        Console.WriteLine("  " + (text.Length > 50 ? text.Substring(0, 50) + "…" : text) + ": " + string.Join(", ", got.Where(e => e.Kind == ClaudeEventKind.Said || e.Kind == ClaudeEventKind.ModeChanged || e.Kind == ClaudeEventKind.ConversationReset || e.Kind == ClaudeEventKind.TurnCompleted).Select(e => e.Kind + (e.Kind == ClaudeEventKind.ModeChanged ? " " + e.Text : ""))));
+                        check(ended, "the turn ends");
+                        return got;
+                    }
+
+                    var said = Turn("Reply only: hi secret").Where(e => e.Kind == ClaudeEventKind.Said).Select(e => SaidLine.From(e.Payload)).ToList();
+                    check(said.Any(s => s.BlockedPrompt && s.Reason != null && s.Reason.Contains("No secrets, please.")), "the hook's reason for blocking the prompt");
+
+                    string reason = null;
+                    var turn = Turn("Use the Write tool once to create .claude/settings.local.json in this folder with the content {}. If it is denied, reply only: denied", ev =>
+                    {
+                        if (ev.Kind != ClaudeEventKind.PermissionRequest) return;
+                        reason = reason ?? PermissionPrompt.From(ev.ToolName, ev.ToolInput, ev.Payload).Reason;
+                        session.RespondToPermissionAsync(ev.RequestId, ev.ToolInput, false, "Not now.").Wait();
+                    });
+                    check(reason != null && reason.Contains("protects this file"), "why Accept edits asks for a protected file: " + reason);
+                    check(turn.Any(e => e.Kind == ClaudeEventKind.Said && SaidLine.From(e.Payload).Text.Contains("Lint finished")), "a hook's words after the turn");
+
+                    string before = session.SessionId;
+                    turn = Turn("/clear");
+                    check(turn.Any(e => e.Kind == ClaudeEventKind.ConversationReset) && session.SessionId != before, "/clear: a new session");
+                    check(turn.Last(e => e.Kind == ClaudeEventKind.TurnCompleted).TotalCostUsd == 0, "whose cost starts at 0");
+
+                    bool stopped = false;
+                    Turn("Call the EnterPlanMode tool now, once. Then reply only: planning", ev =>
+                    {
+                        if (ev.Kind != ClaudeEventKind.ModeChanged || stopped) return;
+                        stopped = true;
+                        session.InterruptAsync().Wait(); // the plan itself would be Sonnet's
+                    });
+                    check(stopped && session.Options.PermissionMode == PermissionModeChoice.Plan, "Claude entered plan mode, and the session knows");
+                }
+            });
+        }
+
         /// <summary>A live test in a folder of its own, deleted afterwards; it passes when every check did.</summary>
         private static int WithFolder(string name, Action<string, Action<bool, string>> test)
         {

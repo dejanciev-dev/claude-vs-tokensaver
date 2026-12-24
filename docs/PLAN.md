@@ -4480,7 +4480,10 @@ in the Agent SDK's types (0.3.358) and probed with 2.1.358 on Haiku; the chat dr
       `askWhenAutoModeCannotCheck`, so Claude Code asks where it refused the call; that needs a gateway without the check, so it
       is from the SDK's types, not probed. `Test_PermissionPrompt_Reasons_2_1_358`; 393 offline tests pass, Release build
       clean. Not yet run in VS
-- [ ] **Verified with the real CLI.** A live test of the mode, a hook's words and /clear; docs.
+- [x] **Verified with the real CLI.** A live test of the mode, a hook's words and /clear; docs.
+      `--live-says` ($0.006): a blocked prompt with the hook's reason, a protected file's reason, a hook's words after a turn, a
+      new session on /clear, plan mode entered by Claude. `--live-all` with 2.1.358: 28 of 28 ($0.25, 2.6 min). MANUAL-CHECKS
+      §34 has four new rows, none of them run yet
 
 ---
 

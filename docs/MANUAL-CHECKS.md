@@ -509,7 +509,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Click the copy button under an answer with a heading, a list, a table and a C# block; paste into Word or Outlook, then into Notepad | Word/Outlook get a heading, a bulleted list, a table and colored code in a gray block; Notepad gets the Markdown |
 | **UI test `find`, partly** · `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web. *By hand:* how the page looks in a browser: the test reads the file for the cost line and the folded output |
 
-## 34. Claude Code 2.1.357–2.1.358 (Phases 132–140)
+## 34. Claude Code 2.1.357–2.1.358 (Phases 132–141)
 
 | Do | Expect |
 |---|---|
@@ -533,6 +533,10 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Ask for a long answer without tools, and send two messages while it is written; when all is answered, *Rewind* on the first of the two | Both bubbles come after the long answer, and one answer for both; the rewind says which files it would put back, or that there are none, and gives no error |
 | With a message waiting, end the chat's `claude` process in Task Manager | The message is back in the box, and the chat says so |
 | Resume the first of these conversations from the sessions list; type *BANANA* in the list's filter | The message shows between the command and the answer; the filter finds the session |
+| In Accept edits mode switch to Plan (Shift+Tab), ask for a small change and approve the plan | The mode chip goes back to *Accept edits* when the work starts, and the hint while typing no longer routes for plan mode. *Call the EnterPlanMode tool* in a new chat turns the chip to *Plan* |
+| With a `UserPromptSubmit` hook in `.claude/settings.json` whose command is `if grep -q secret; then echo 'No secrets, please.' >&2; exit 2; fi`, send *a secret* with a file attached | "⚠ A hook blocked this message, so Claude didn't get it: …"; the message and the file are back in the box, and the box shows *Send* |
+| After a few turns in a named conversation send `/clear`, then a prompt; open the sessions list | The chat is empty but for "New conversation…", the title and the meter start over, and the new session doesn't have the old name; the one before is in the list and opens |
+| In Accept edits mode ask Claude to write `.claude/settings.local.json`; in Manual mode to run `cd src && git status` | The bar says why: "Claude Code protects this file…"; "This command changes directory before running a version-control command…" |
 
 ## 35. Release (Phase 5)
 
