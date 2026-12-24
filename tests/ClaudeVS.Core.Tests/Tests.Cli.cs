@@ -1166,6 +1166,24 @@ namespace ClaudeVS.Core.Tests
             True(ToolCallView.Summarize("Bash", "CONFLICT (content): Merge conflict in a.txt", true).IsError, "red on the row");
         }
 
+        private static void Test_RunResults_GitBranches()
+        {
+            // Phase 137: as git 2.x printed them in a scratch repository
+            string G(string o) => RunResults.Git(o)?.Line;
+            Eq("New branch feat", G("Switched to a new branch 'feat'"), "git switch -c");
+            Eq("On main", G("Switched to branch 'main'\nYour branch is up to date with 'origin/main'."), "git switch");
+            Eq("On main · 2 commits behind", G("M\ta.txt\nSwitched to branch 'main'\nYour branch is behind 'origin/main' by 2 commits, and can be fast-forwarded.\n  (use \"git pull\" to update your local branch)"), "with a change kept, behind");
+            Eq("On feat", G("Already on 'feat'\nShell cwd was reset to C:\\r"), "already there");
+            Eq("At 159de78 (no branch)", G("Note: switching to 'HEAD~1'.\n\nYou are in 'detached HEAD' state. You can look around, make experimental\nchanges and commit them\n\n  git switch -\n\nHEAD is now at 159de78 b"), "git checkout of a commit");
+            Eq("At 159de78", G("HEAD is now at 159de78 b"), "git reset --hard, still on its branch");
+            Eq("At 159de78 (no branch)", G("Previous HEAD position was e5b8a32 det\nHEAD is now at 159de78 b"), "from one commit to another");
+            Eq(null, G("Switched to branch 'main'\nsrc\ntests"), "with another command's output");
+            Eq("Stashed", G("Saved working directory and index state WIP on feat: da9f591 feat"), "git stash");
+            Eq("1 modified", G("On branch feat\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n\tmodified:   a.txt\n\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\nDropped refs/stash@{0} (af1e6bf)"), "git stash pop, as before");
+            Eq("Committed e5b8a32 · 1 file · +1", G("[detached HEAD e5b8a32] det\n 1 file changed, 1 insertion(+)\n create mode 100644 c.txt"), "a commit on no branch");
+            Eq("Clean · 1 ahead, 1 behind", G("On branch main\nYour branch and 'origin/main' have diverged,\nand have 1 and 1 different commits each, respectively.\n  (use \"git pull\" if you want to integrate the remote branch with yours)\n\nnothing to commit, working tree clean"), "diverged");
+        }
+
         private static void Test_RunResults_Install()
         {
             // Phase 111: what a package install did; npm and dotnet as they printed it here, the others as documented

@@ -111,6 +111,8 @@ All notable changes to this project are listed here. The format follows
   a cargo build says how many warnings it had.
 - **`git merge`, `git pull` and `git rebase`** say on their rows what they did ("Fast-forwarded · 3 files · +10 −2",
   "Rebased feat") or which files are in conflict.
+- **`git switch`, `git checkout` and `git stash`** say on their rows where you are ("On main · 2 commits behind", "Stashed");
+  a commit on a detached HEAD is recognized, and a branch that has diverged says by how much.
 - **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
   you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
   typing (as VS Code 2.1.354).

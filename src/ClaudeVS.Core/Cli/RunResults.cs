@@ -170,13 +170,18 @@ namespace ClaudeVS.Core.Cli
         }
 
         // git, as git 2.x prints it (Phase 111; the forms captured from a real repository)
-        private static readonly Regex GitCommit = new Regex(@"^\[(?<b>[^\]\s]+)(?: \(root-commit\))? (?<h>[0-9a-f]{7,40})\] ", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex GitCommit = new Regex(@"^\[(?<b>detached HEAD|[^\]\s]+)(?: \(root-commit\))? (?<h>[0-9a-f]{7,40})\] ", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitChanged = new Regex(@"^\s*(?<f>\d+) files? changed(?:, (?<i>\d+) insertions?\(\+\))?(?:, (?<d>\d+) deletions?\(-\))?\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitPushTo = new Regex(@"^To \S", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitPushRef = new Regex(@"^ (?<flag>[ *+!=-])\s+(?<what>\[new branch\]|\[new tag\]|\[rejected\]|\[remote rejected\]|\[deleted\]|\[up to date\]|[0-9a-f]+\.{2,3}[0-9a-f]+)\s+(?<src>\S+) -> (?<dst>\S+)(?: \((?<why>[^)]+)\))?", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitUpToDate = new Regex(@"^Everything up-to-date\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitClean = new Regex(@"^nothing to commit, working tree clean\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitAhead = new Regex(@"^Your branch is (?<w>ahead of|behind) '[^']+' by (?<n>\d+) commits?", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex GitDiverged = new Regex(@"^and have (?<a>\d+) and (?<b>\d+) different commits each", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex GitSwitched = new Regex(@"^(?:Switched to (?:(?<new>a new) )?branch|Already on|Switched to and reset branch) '(?<b>[^'\n]+)'\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex GitHeadAt = new Regex(@"^HEAD is now at (?<h>[0-9a-f]{7,40})\b", RegexOptions.Compiled | RegexOptions.Multiline);
+        // The lines git prints on a switch: files with changes kept ("M	a.txt"), where HEAD was, and how the branch stands to its remote
+        private static readonly Regex GitSwitchLine = new Regex(@"^(?:Switched to |Already on '|Previous HEAD position was |HEAD is now at |Your branch |and have \d+ and \d+ different commits|branch '[^']+' set up to track |  \(use ""git |[MADRT]\t)", RegexOptions.Compiled);
         private static readonly Regex GitStatusEntry = new Regex(@"^\t(?<k>modified|new file|deleted|renamed|typechange|both modified):\s+\S", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitShortLine = new Regex(@"^(?:## .+|[ MADRCUT?!][ MADRCUT?!] \S.*)$", RegexOptions.Compiled);
         private static readonly Regex GitOneline = new Regex(@"^(?:[*|\\/ ]+ )?[0-9a-f]{7,40} \S", RegexOptions.Compiled);
@@ -250,7 +255,8 @@ namespace ClaudeVS.Core.Cli
 
             // git status, long form
             var ahead = GitAhead.Match(output);
-            string Ahead() => ahead.Success ? " · " + Count(N(ahead.Groups["n"]), "commit") + (ahead.Groups["w"].Value == "behind" ? " behind" : " ahead") : "";
+            var diverged = GitDiverged.Match(output);
+            string Ahead() => diverged.Success ? $" · {N(diverged.Groups["a"])} ahead, {N(diverged.Groups["b"])} behind" : ahead.Success ? " · " + Count(N(ahead.Groups["n"]), "commit") + (ahead.Groups["w"].Value == "behind" ? " behind" : " ahead") : "";
             if (GitClean.IsMatch(output)) return new RunSummary { Line = "Clean" + Ahead() };
             var entries = GitStatusEntry.Matches(output).Cast<Match>().Select(m => m.Groups["k"].Value).ToList();
             int untracked = 0;
@@ -285,6 +291,15 @@ namespace ClaudeVS.Core.Cli
                     : l[0] == 'A' ? "added" : l[0] == 'D' || l[1] == 'D' ? "deleted" : l[0] == 'R' ? "renamed" : "modified");
                 return new RunSummary { Line = string.Join(" · ", kinds.GroupBy(k => k).Select(g => g.Count() + " " + g.Key)) };
             }
+            // git switch and git checkout, git stash (Phase 137), when git said nothing else
+            if (lines.All(l => GitSwitchLine.IsMatch(l)) || output.Contains("\nYou are in 'detached HEAD' state."))
+            {
+                var branch = GitSwitched.Match(output);
+                if (branch.Success) return new RunSummary { Line = (branch.Groups["new"].Success ? "New branch " : "On ") + branch.Groups["b"].Value + Ahead() };
+                var head = GitHeadAt.Match(output);
+                if (head.Success) return new RunSummary { Line = "At " + head.Groups["h"].Value + (output.Contains("detached HEAD") || output.Contains("Previous HEAD position was ") ? " (no branch)" : "") };
+            }
+            if (lines.Count == 1 && lines[0].StartsWith("Saved working directory and index state ", System.StringComparison.Ordinal)) return new RunSummary { Line = "Stashed" };
             // git diff --stat (and git show --stat): the last line
             var stat = GitChanged.Matches(output).Cast<Match>().LastOrDefault();
             if (stat != null && lines.Count >= 2 && lines.Take(lines.Count - 1).All(l => l.Contains(" | ") || l.TrimStart().StartsWith("create mode") || l.TrimStart().StartsWith("delete mode")))
