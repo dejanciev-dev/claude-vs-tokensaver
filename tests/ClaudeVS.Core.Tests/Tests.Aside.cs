@@ -115,6 +115,24 @@ namespace ClaudeVS.Core.Tests
             True(rep.ToText().Contains("On the side (/btw):         3 questions"), rep.ToText());
         }
 
+        private static void Test_Session_Name()
+        {
+            var ev = new ClaudeStreamParser().Parse("{\"type\":\"system\",\"subtype\":\"session_title_changed\",\"title\":\"Second name\",\"session_id\":\"s2\"}").Single();
+            Eq("Named Second name s2", $"{ev.Kind} {ev.Text} {ev.SessionId}");
+            Eq(0, new ClaudeStreamParser().Parse("{\"type\":\"system\",\"subtype\":\"session_title_changed\",\"title\":null}").Count, "no name");
+            Eq("Login bug", SlashCommands.Argument("/rename Login bug", SlashCommands.Rename));
+
+            var names = new List<string>();
+            var options = new ClaudeLaunchOptions { Model = ModelChoice.Haiku };
+            FakeClaude.Talk("ok", options, 2, (s, i) =>
+            {
+                if (i == 0) s.EventReceived += (o, e) => { if (e.Kind == ClaudeEventKind.Named) lock (names) names.Add(e.Text); };
+                s.RenameAsync(i == 0 ? "Before it runs" : "Now").GetAwaiter().GetResult();
+                if (i == 1) s.RenameAsync(null).GetAwaiter().GetResult();
+            });
+            lock (names) Eq("Now", string.Join("|", names), "told only a running process, and no empty name");
+        }
+
         private static void Test_Aside_Session()
         {
             string first = null, second = null;

@@ -36,12 +36,14 @@ namespace ClaudeVS.Core.Chat
     public static class SlashCommands
     {
         public const string SideQuestion = "btw";
+        public const string Rename = "rename";
 
         public static readonly IReadOnlyList<SlashCommand> BuiltIn = new[]
         {
             new SlashCommand { Name = "compact", Description = "Summarize the conversation to shrink context", Source = "built-in" },
             // The chat's own: Claude Code answers "/btw isn't available in this environment" here (2.1.358)
             new SlashCommand { Name = SideQuestion, Description = "Ask on the side, also while Claude works: it stays out of the conversation", Source = "built-in" },
+            new SlashCommand { Name = Rename, Description = "Name this conversation", Source = "built-in" },
         };
 
         public static List<SlashCommand> Discover(string solutionDir, string userHome)

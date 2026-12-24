@@ -4529,8 +4529,11 @@ types; probed with 2.1.358 on Haiku: `{question, history?}` → `{response, synt
       As billed with the next result; an estimate only when a suggestion or /compact is in the same bill, or when the chat
       ends before a result. Asked on one model and billed with a turn on another (routing): still the question's, no
       subagent's. `Test_Aside_Cost`; 402 offline
-- [ ] **A name is Claude Code's at once.** `rename_session`: a chat renamed here has its name in the terminal's `/resume` now,
+- [x] **A name is Claude Code's at once.** `rename_session`: a chat renamed here has its name in the terminal's `/resume` now,
       not after the next start; and `/rename` typed in the chat names the chat.
+      The chat follows `session_title_changed`, sent for `--name`, `/rename`, a rename and a named session resumed. /clear's new
+      session keeps the name in Claude Code, so it does here too (Phase 141 had dropped it). Without a name /rename opens the
+      title for editing. `Test_Session_Name`; 403 offline
 - [ ] **Verified with the real CLI.** A live test of a side question during a turn, a follow-up and a name; docs.
 
 ---

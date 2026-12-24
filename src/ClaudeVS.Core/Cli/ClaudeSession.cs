@@ -255,6 +255,18 @@ namespace ClaudeVS.Core.Cli
         }
 
         /// <summary>
+        /// Gives the session a name in Claude Code too (control request <c>rename_session</c>, verified with 2.1.358; no model
+        /// call): it answers with <see cref="ClaudeEventKind.Named"/>. Nothing when the process isn't running: it gets the
+        /// name with <c>--name</c> when it starts, and so does a restarted one. Claude Code takes no empty name.
+        /// </summary>
+        public Task RenameAsync(string name)
+        {
+            Options.SessionName = name;
+            if (string.IsNullOrWhiteSpace(name)) return Task.CompletedTask;
+            return RequestAsync(new JObject { ["subtype"] = "rename_session", ["title"] = name, ["source"] = "host" }, TimeSpan.FromSeconds(10));
+        }
+
+        /// <summary>
         /// Moves a running foreground agent or command to the background (control request <c>background_tasks</c> with the
         /// tool call's id, verified with 2.1.318 for an agent and 2.1.358 for a command): Claude gets on with the turn and
         /// is told when it finishes.
