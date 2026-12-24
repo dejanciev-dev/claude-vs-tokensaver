@@ -4293,8 +4293,11 @@ drawn wrong in the chat, the web-page export and the formatted copy.
       `LinkAt` finds the bracket that closes the link's own (`BracketEnd`: brackets and code inside counted, 2,000 characters
       at most) and wants "(" right after it. Images the same. `Test_Markdown_BracketsBeforeLinks`; 364 offline tests pass,
       Release build clean
-- [ ] **Link addresses with parentheses, titles and <>.** `…/wiki/C_(lang)` is cut at the first ")", and
+- [x] **Link addresses with parentheses, titles and <>.** `…/wiki/C_(lang)` is cut at the first ")", and
       `(https://a.b "Title")` and `(<my file.cs>)` keep what isn't the address, so they open nothing.
+      `AddressAt` counts the parentheses inside, and takes the first ")" when they don't pair up, as before; a title in quotes
+      and the angle brackets come off. `[![build](badge.svg)](url)` is a link on "🖼 build". `Test_Markdown_LinkAddresses`;
+      365 offline tests pass, Release build clean
 
 ---
 
