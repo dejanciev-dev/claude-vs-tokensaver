@@ -4522,7 +4522,9 @@ without tools and also while Claude works, and leaves no trace in it, so no late
 types; probed with 2.1.358 on Haiku: `{question, history?}` → `{response, synthetic}` in under a second, about $0.0004 at
 28k tokens of context (read from the cache), billed with the next result. The conversation didn't count it.
 
-- [ ] **/btw.** The answer shows above the box, apart from the conversation; another /btw while it is open follows up on it.
+- [x] **/btw.** The answer shows above the box, apart from the conversation; another /btw while it is open follows up on it.
+      One at a time, the next wait; Esc (when Claude is idle) or the panel's × closes it and starts afresh. Works in a new chat
+      and in a resumed one before its first message. The daily limit asks first, as for a message. `Test_Aside_*`; 401 offline
 - [ ] **What it costs, kept apart.** In the meter, the usage log and the savings report, not as Claude Code's suggestions.
 - [ ] **A name is Claude Code's at once.** `rename_session`: a chat renamed here has its name in the terminal's `/resume` now,
       not after the next start; and `/rename` typed in the chat names the chat.

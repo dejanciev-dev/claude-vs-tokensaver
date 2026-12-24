@@ -392,10 +392,12 @@ namespace ClaudeVS.ToolWindow
             _inputBox.MouseLeftButtonDown += (s, e) => _prompt.Focus(); // clicking the box's padding focuses the text
 
             InitActivity();
+            InitAside();
             var bottom = new StackPanel { Margin = new Thickness(10, 4, 10, 10) };
             bottom.Children.Add(_activity);
             bottom.Children.Add(_agentsPanel);
             bottom.Children.Add(_stall);
+            bottom.Children.Add(_aside);
             bottom.Children.Add(_queuedPanel);
             bottom.Children.Add(_permission);
             bottom.Children.Add(_imageStrip);
@@ -970,6 +972,11 @@ namespace ClaudeVS.ToolWindow
                 e.Handled = true;
                 Stop();
             }
+            else if (e.Key == Key.Escape && AsideOpen)
+            {
+                e.Handled = true;
+                CloseAside();
+            }
             else if (e.Key == Key.Escape)
             {
                 // Esc twice opens the rewind picker, like VS Code and the CLI.
@@ -987,7 +994,27 @@ namespace ClaudeVS.ToolWindow
             if (text.Length == 0 && _images.Count == 0) return; // an image alone is a valid prompt
             // /effort alone opens the model menu with its effort levels (Phase 126, as VS Code 2.1.339 opens its picker)
             if (_images.Count == 0 && ChoiceNames.IsBareEffortCommand(text)) { _prompt.Clear(); ShowModelMenu(); return; }
+            // Images and other attachments stay for the next message: a question on the side takes text only
+            if (SlashCommands.Argument(text, SlashCommands.SideQuestion) is string aside)
+            {
+                if (!AskAside(aside)) return;
+                RememberPrompt(text);
+                _prompt.Clear();
+                _pastes.Clear();
+                return;
+            }
             if (!SlashCommands.IsCommand(text) && (!PastDailyLimitConfirmed() || !PastConversationLimitConfirmed())) return; // the prompt stays in the box
+            RememberPrompt(text);
+            _prompt.Clear();
+            // Long pastes are marked only in what Claude gets; your message shows the text as you typed it.
+            string forClaude = PromptSanitizer.MarkPastes(text, _pastes);
+            _pastes.Clear();
+            SendText(text, routed: !SlashCommands.IsCommand(text), forClaude);
+        }
+
+        private void RememberPrompt(string text)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             string solution = EnsurePromptHistory();
             _promptHistory.Add(text);
             // Kept for the next chat window (Phase 113), off the UI thread; a full disk only loses that
@@ -996,11 +1023,6 @@ namespace ClaudeVS.ToolWindow
                 try { PromptHistoryFile.Add(solution, text, DateTime.UtcNow); }
                 catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { ClaudeOutputPane.WriteLine("Could not save the prompt history: " + ex.Message); }
             }).FileAndForget("ClaudeVS/ChatControl/PromptHistory");
-            _prompt.Clear();
-            // Long pastes are marked only in what Claude gets; your message shows the text as you typed it.
-            string forClaude = PromptSanitizer.MarkPastes(text, _pastes);
-            _pastes.Clear();
-            SendText(text, routed: !SlashCommands.IsCommand(text), forClaude);
         }
 
         // Long texts pasted into the prompt box since it was last empty (marked when sent).
@@ -1213,6 +1235,7 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             _view.Clear();
+            CloseAside();
             _bookmarkAnchors.Clear();
             _rewindPoints.Clear();
             _ranTogether.Clear();

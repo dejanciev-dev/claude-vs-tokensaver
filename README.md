@@ -284,6 +284,7 @@ In the prompt box:
 | `Ctrl+Up` / `Ctrl+Down` | Previous / next prompt (your unsent text is kept). With text typed, only the prompts that contain it. The prompts you sent in the solution are kept between sessions (the last 100, on this computer), and a resumed conversation's come first |
 | `@` + name | Pick a solution file to attach (`↑ ↓`, `Enter` or `Tab`, `Esc`) |
 | `/` | A list of matching commands above the box (`/compact` and your `.claude/commands/*.md`; skills are in the `/` button menu): ↑ ↓ to choose, Tab or Enter to insert, Esc to close |
+| `/btw` + question | Ask on the side, also while Claude works: answered from the conversation without tools, shown above the box, and not kept in the conversation. Another `/btw` follows up; `Esc` or × closes it |
 | `Tab` or `→` in the empty box | Take the suggested next prompt shown in grey (after a failed turn: your prompt again, or the next step), to edit or send |
 | `Esc` | Remove attachments; while Claude answers, stop it (unless *Escape stops Claude* is off); twice, the rewind list |
 
@@ -379,7 +380,7 @@ Requirements: Visual Studio 2022 17.14+ or 2026 with the **Visual Studio extensi
 the .NET 8 SDK.
 
 ```
-dotnet test tests/ClaudeVS.Core.Tests                                   # 398 offline tests
+dotnet test tests/ClaudeVS.Core.Tests                                   # 401 offline tests
 msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → src/ClaudeVS/bin/Release/ClaudeVS.vsix
 ```
 

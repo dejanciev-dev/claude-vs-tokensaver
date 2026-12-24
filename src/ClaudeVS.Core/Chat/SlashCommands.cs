@@ -35,9 +35,13 @@ namespace ClaudeVS.Core.Chat
     /// </summary>
     public static class SlashCommands
     {
+        public const string SideQuestion = "btw";
+
         public static readonly IReadOnlyList<SlashCommand> BuiltIn = new[]
         {
             new SlashCommand { Name = "compact", Description = "Summarize the conversation to shrink context", Source = "built-in" },
+            // The chat's own: Claude Code answers "/btw isn't available in this environment" here (2.1.358)
+            new SlashCommand { Name = SideQuestion, Description = "Ask on the side, also while Claude works: it stays out of the conversation", Source = "built-in" },
         };
 
         public static List<SlashCommand> Discover(string solutionDir, string userHome)
@@ -107,6 +111,15 @@ namespace ClaudeVS.Core.Chat
             if (!t.StartsWith("/")) return null;
             string rest = t.Substring(1);
             return rest.IndexOfAny(new[] { ' ', '\t', '\r', '\n' }) >= 0 ? null : rest;
+        }
+
+        /// <summary>What follows "/name" in the prompt, "" with nothing after it; null when it isn't that command.</summary>
+        public static string Argument(string text, string name)
+        {
+            string t = Normalize(text).TrimEnd();
+            if (!t.StartsWith("/" + name, StringComparison.OrdinalIgnoreCase)) return null;
+            string rest = t.Substring(name.Length + 1);
+            return rest.Length == 0 || char.IsWhiteSpace(rest[0]) ? rest.Trim() : null;
         }
 
         /// <summary>
