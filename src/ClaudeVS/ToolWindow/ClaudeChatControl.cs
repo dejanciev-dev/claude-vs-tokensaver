@@ -191,6 +191,7 @@ namespace ClaudeVS.ToolWindow
         // Model families requested per sent prompt (null = Auto/default), matched to turns in order.
         private readonly Queue<string> _requestedFamilies = new Queue<string>();
         private bool _warnedModelMismatch;
+        private readonly HashSet<string> _refusedSwitches = new HashSet<string>(); // "Opus|check_unreachable": said in this chat
         private string _lastHint;
         private readonly System.Collections.Generic.List<string> _attachedFiles = new System.Collections.Generic.List<string>();
         private System.Collections.Generic.IReadOnlyList<BuildError> _attachedErrors;
@@ -1144,9 +1145,16 @@ namespace ClaudeVS.ToolWindow
                 if (queued && _turnPrompts.Count > 1) { _queuedBubbles.Enqueue(turn); RefreshQueuedPanel(); }
                 else turn.Render();
 
-                _requestedFamilies.Enqueue(model == ModelChoice.Auto ? null : model.ToCli());
                 var sentRecord = _pendingUsages.LastOrDefault();
-                await _session.SetModelAsync(model);
+                var refusal = await _session.SetModelAsync(model);
+                if (refusal != null)
+                {
+                    // Said here, once per model and reason; the "asked for …, but … answered" warning would only repeat it
+                    string refused = SessionNotices.SwitchRefused(model, _session.CurrentModel, refusal);
+                    ClaudeOutputPane.WriteLine(refused);
+                    if (_refusedSwitches.Add(model + "|" + refusal.Code)) { Append("\n  ⚠ " + refused + "\n"); Announce(refused); }
+                }
+                _requestedFamilies.Enqueue(refusal != null || model == ModelChoice.Auto ? null : model.ToCli());
                 await _session.SetEffortAsync(effort);
                 ConfirmEffort(sentRecord); // the effort Claude Code says it applies, when the process already runs
                 // Its real token count teaches the size estimate: text-only prompts that start a turn now (a queued one
@@ -1431,6 +1439,7 @@ namespace ClaudeVS.ToolWindow
             _requestedFamilies.Clear();
             ClearTurns();
             _warnedModelMismatch = false;
+            _refusedSwitches.Clear();
             _saidEffortDiffers = false;
             ResetNotices();
             _contextUsage = null;

@@ -955,6 +955,20 @@ namespace ClaudeVS.Core.Tests
             Eq("claude-haiku-5-5,claude-haiku-5-5,prompt,prompt", string.Join(",", Switches(FakeClaude.Talk("unreachable", options, 2))), "refused once: asked again before the prompt");
             Eq("claude-haiku-5-5,claude-haiku-5-5,prompt,claude-haiku-5-5,prompt", string.Join(",", Switches(FakeClaude.Talk("unreachable unreachable", options, 2))), "refused twice: again before the next prompt");
             Eq("claude-haiku-5-5,prompt,prompt", string.Join(",", Switches(FakeClaude.Talk("refused", options, 2))), "refused for good: not asked again");
+
+            // A switch between prompts: the refused model isn't taken as the current one, so the next prompt asks again
+            var sonnet = new ClaudeLaunchOptions { Model = ModelChoice.Sonnet };
+            var said = new List<string>();
+            var r = FakeClaude.Talk("unreachable ok refused", sonnet, 4, (s, i) =>
+            {
+                if (i == 0) return;
+                var to = i < 3 ? ModelChoice.Opus : ModelChoice.Fable;
+                said.Add(SessionNotices.SwitchRefused(to, s.CurrentModel, s.SetModelAsync(to).GetAwaiter().GetResult()) ?? "switched to " + s.CurrentModel);
+            });
+            Eq("prompt,opus,prompt,opus,prompt,fable,prompt", string.Join(",", Switches(r)), "asked again after a refusal");
+            Eq("Couldn't switch to Opus: Claude Code couldn't reach the API to check it. Sonnet answers this prompt; the next one asks again.", said[0]);
+            Eq("switched to Opus", said[1]);
+            Eq("Couldn't switch to Fable: Model \"fable\" is not available. Opus answers this prompt.", said[2]);
         }
 
         private static void Test_TerminalText_Utf16Output()

@@ -585,6 +585,20 @@ namespace ClaudeVS.Core.Cli
                 + (shortWord ? $" ({category.Replace('_', ' ')})" : "") + ".";
         }
 
+        /// <summary>
+        /// Said when Claude Code refused a model switch (Phase 134): "Couldn't switch to Opus: Claude Code couldn't reach
+        /// the API to check it. Sonnet answers this prompt; the next one asks again." Any other refusal in its own words.
+        /// </summary>
+        public static string SwitchRefused(ModelChoice asked, ModelChoice stays, ControlRefusedException refusal)
+        {
+            if (refusal == null) return null;
+            bool unreachable = refusal.Code == ControlRefusedException.CheckUnreachable;
+            string why = unreachable ? "Claude Code couldn't reach the API to check it" : (refusal.Message ?? "").Trim().TrimEnd('.');
+            return $"Couldn't switch to {asked}" + (why.Length > 0 ? ": " + why : "") + ". "
+                + (stays == ModelChoice.Auto ? "The model before it" : stays.ToString()) + " answers this prompt"
+                + (unreachable ? "; the next one asks again." : ".");
+        }
+
         private static string Names(System.Collections.Generic.List<string> names) => string.Join(", ", names.Select(n => "“" + n + "”"));
     }
 }
