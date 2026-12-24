@@ -22,7 +22,7 @@ $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild 
 if (-not $msbuild) { Write-Error 'No MSBuild found: install Visual Studio with the MSBuild component.' }
 
 Write-Host "MSBuild: $msbuild"
-& $msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror /verbosity:minimal /nologo
+& $msbuild ClaudeVS.sln /restore /m /p:Configuration=Release /warnaserror /verbosity:minimal /nologo
 if ($LASTEXITCODE -ne 0) { Write-Host "Release build failed ($LASTEXITCODE)"; exit $LASTEXITCODE }
 Write-Host 'Release build: clean'
 
