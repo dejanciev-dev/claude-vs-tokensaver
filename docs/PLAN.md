@@ -4282,9 +4282,12 @@ drawn wrong in the chat, the web-page export and the formatted copy.
       Markdown has only after a blank.
       `HeadingRx` drops closing #s only after a blank. `Test_Markdown_HeadingsWithSharps`; 362 offline tests pass, Release build
       clean
-- [ ] **Fences with more than a language.** ````csharp title="A.cs"````, ````c# Program.cs````, ````csharp:src/A.cs```` and
+- [x] **Fences with more than a language.** ````csharp title="A.cs"````, ````c# Program.cs````, ````csharp:src/A.cs```` and
       ````js {1,3}```` aren't fences here, so the code is drawn as text and the closing fence opens a block that takes the
       rest of the answer.
+      `Fence` takes any text without backticks or tildes after the marks; `FenceLanguage` reads the language: the first word,
+      or the extension when a path stands there (`12:15:src/A.cs`). A title isn't shown. `Test_Markdown_FenceInfo`; 363
+      offline tests pass, Release build clean
 - [ ] **Brackets before a link.** "items[0] is null, see [docs](…)" makes one link of all from "0" on, and so does
       "Put [Fact] on it in [Test.cs](…)". A link's text ends at its own bracket.
 - [ ] **Link addresses with parentheses, titles and <>.** `…/wiki/C_(lang)` is cut at the first ")", and
