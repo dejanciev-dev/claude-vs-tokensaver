@@ -180,6 +180,12 @@ namespace ClaudeVS.Core.Cli
         private static readonly Regex GitStatusEntry = new Regex(@"^\t(?<k>modified|new file|deleted|renamed|typechange|both modified):\s+\S", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex GitShortLine = new Regex(@"^(?:## .+|[ MADRCUT?!][ MADRCUT?!] \S.*)$", RegexOptions.Compiled);
         private static readonly Regex GitOneline = new Regex(@"^(?:[*|\\/ ]+ )?[0-9a-f]{7,40} \S", RegexOptions.Compiled);
+        // "CONFLICT (content): Merge conflict in a.txt", "CONFLICT (modify/delete): b.txt deleted in HEAD and modified in feat. …"
+        private static readonly Regex GitConflict = new Regex(@"^CONFLICT \([^)\n]+\): (?:Merge conflict in (?<f>[^\r\n]+)|(?<f>\S+) )", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex GitMerged = new Regex(@"^(?:Fast-forward|Merge made by the '[^']+' strategy\.)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        // After git's progress on the same line: "Rebasing (1/1)\rSuccessfully rebased and updated refs/heads/feat."
+        private static readonly Regex GitRebased = new Regex(@"(?:^|\r)Successfully rebased and updated (?:refs/heads/)?(?<b>[^\r\n]+?)\.\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex GitNothingNew = new Regex(@"\A(?:From .+\r?\n(?: .+\r?\n)*)?(?:Already up to date\.|Current branch \S+ is up to date\.)\s*(?:Shell cwd was reset to .*)?\s*\z", RegexOptions.Compiled);
         private static readonly Regex GitFailed = new Regex(@"^(?:fatal|error): ", RegexOptions.Compiled | RegexOptions.Multiline);
 
         /// <summary>
@@ -217,6 +223,10 @@ namespace ClaudeVS.Core.Cli
                     return new RunSummary { Line = line };
                 }
             }
+            // A merge, pull, rebase, cherry-pick or stash pop that stopped at a conflict (Phase 137); a rebase also says "error:"
+            var conflicts = GitConflict.Matches(output).Cast<Match>().Select(m => m.Groups["f"].Value.Trim()).Distinct().ToList();
+            if (conflicts.Count > 0)
+                return new RunSummary { Line = conflicts.Count == 1 ? "✗ Conflict in " + conflicts[0] : $"✗ Conflicts in {conflicts.Count} files", Failed = true, Details = conflicts.Count == 1 ? new string[0] : Shown(conflicts) };
             if (GitFailed.IsMatch(output)) return null;
             if (GitUpToDate.IsMatch(output)) return new RunSummary { Line = "Nothing to push" };
 
@@ -226,6 +236,17 @@ namespace ClaudeVS.Core.Cli
                 var changed = GitChanged.Match(output, commit.Index);
                 return new RunSummary { Line = "Committed " + commit.Groups["h"].Value + (changed.Success ? " · " + Changes(changed) : "") };
             }
+
+            // git merge and git pull, then git rebase (Phase 137)
+            var merged = GitMerged.Match(output);
+            if (merged.Success)
+            {
+                var changed = GitChanged.Match(output, merged.Index);
+                return new RunSummary { Line = (merged.Value[0] == 'F' ? "Fast-forwarded" : "Merged") + (changed.Success ? " · " + Changes(changed) : "") };
+            }
+            var rebased = GitRebased.Match(output);
+            if (rebased.Success) return new RunSummary { Line = "Rebased " + rebased.Groups["b"].Value };
+            if (GitNothingNew.IsMatch(output)) return new RunSummary { Line = "Up to date" };
 
             // git status, long form
             var ahead = GitAhead.Match(output);

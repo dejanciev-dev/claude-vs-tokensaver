@@ -109,6 +109,8 @@ All notable changes to this project are listed here. The format follows
 - **`pytest -q` and a .NET test program run by itself** are summed up on their rows ("✗ 1 failed · 10 passed").
 - **`cargo test`, `node --test`, mocha and Playwright runs** are summed up on their rows, with the failing tests named, and
   a cargo build says how many warnings it had.
+- **`git merge`, `git pull` and `git rebase`** say on their rows what they did ("Fast-forwarded · 3 files · +10 −2",
+  "Rebased feat") or which files are in conflict.
 - **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
   you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
   typing (as VS Code 2.1.354).
