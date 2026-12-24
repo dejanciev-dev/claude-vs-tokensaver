@@ -1653,6 +1653,21 @@ namespace ClaudeVS.ToolWindow
         // Question, plan and edit-review cards: each waits on a request of the Claude Code process; answered ones are disabled
         private readonly List<UIElement> _cards = new List<UIElement>();
 
+        /// <summary>The card just added is this request's (Phase 138).</summary>
+        public void TagCard(string requestId)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_cards.LastOrDefault() is FrameworkElement card) card.Tag = requestId;
+        }
+
+        /// <summary>Claude Code took this request back: its card, if still open, can't be answered any more.</summary>
+        public void CloseCard(string requestId)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            foreach (var card in _cards.OfType<FrameworkElement>())
+                if (card.IsEnabled && requestId != null && Equals(card.Tag, requestId)) { card.IsEnabled = false; card.Opacity = 0.6; }
+        }
+
         /// <summary>
         /// Claude Code's process ended (Phase 93): the cards still open can't be answered any more, so they are
         /// disabled. How many were open.

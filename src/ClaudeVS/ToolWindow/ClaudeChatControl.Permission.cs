@@ -171,6 +171,29 @@ namespace ClaudeVS.ToolWindow
             ShowPermissionNote();
         }
 
+        /// <summary>
+        /// Claude Code took a request back (Phase 138): after Stop, or because it needs no answer any more. Its bar or card
+        /// goes, so nothing says "Allowed" for a call that is gone; words typed for it go to the message box.
+        /// </summary>
+        private void OnRequestCancelled(string requestId)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            bool inBar = _pendingPermission != null && _pendingPermission.RequestId == requestId;
+            bool open = inBar || _requests.Remove(requestId) != null;
+            if (!open) return; // answered just before
+            _view.CloseCard(requestId);
+            if (inBar)
+            {
+                MoveWordsToBox(_permFeedback.Text);
+                _permFeedback.Clear();
+                _permPrompt = null;
+                _permission.Visibility = Visibility.Collapsed;
+            }
+            RequestDone(requestId);
+            if (!_stopping) { FlushText(); Append("  ⓘ Claude Code took its request back: it needs no answer any more.\n"); }
+            if (inBar) ShowNextPermission();
+        }
+
         private System.Windows.Threading.DispatcherTimer _permPause;
 
         /// <summary>

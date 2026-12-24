@@ -40,5 +40,13 @@ namespace ClaudeVS.Core.Tests
             Eq(" · agent “Run the tests” · 1 more after this", OpenRequests.BarNote("a1", agent, 2), "a subagent's");
             Eq(" · a subagent", OpenRequests.BarNote("a1", null, 1), "one we know nothing about");
         }
+
+        private static void Test_Parser_RequestCancelled_2_1_358()
+        {
+            // As 2.1.358 sent it after an interrupt with a permission request open
+            var ev = new ClaudeStreamParser().Parse("{\"type\":\"control_cancel_request\",\"request_id\":\"6f8c37fb-d360-4965-a6af-a6dec2029594\"}").Single();
+            Eq(ClaudeEventKind.RequestCancelled, ev.Kind, "taken back");
+            Eq("6f8c37fb-d360-4965-a6af-a6dec2029594", ev.RequestId, "which one");
+        }
     }
 }

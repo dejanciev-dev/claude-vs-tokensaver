@@ -56,6 +56,8 @@ namespace ClaudeVS.Core.Cli
                 case "user": return ParseUser(json);
                 case "result": return ParseResult(json);
                 case "control_request": return ParseControlRequest(json);
+                case "control_cancel_request":
+                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.RequestCancelled, RequestId = (string)json["request_id"] } };
                 case "tool_progress":
                     // Only the hook heartbeat (2.1.323); tool output does not stream here.
                     if (json.Value<bool?>("heartbeat") != true) return None;
