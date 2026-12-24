@@ -4454,6 +4454,22 @@ belongs to the prompt before. `command_lifecycle` says when Claude Code takes, s
       start and end a turn of their own. `--live-all` with 2.1.358: 27 of 27 ($0.25, 2.6 min). MANUAL-CHECKS §34 has five new
       rows for the messages above the box, none of them run yet
 
+## Phase 141 — What Claude Code says on its own
+
+Planned on 2026-12-24, after Phase 140, on its branch. Claude Code sends messages that answer nothing the chat asked. Read
+in the Agent SDK's types (0.3.358) and probed with 2.1.358 on Haiku; the chat drops these without a word.
+
+- [ ] **The mode shown is the mode Claude is in.** Approving a plan takes Claude Code out of plan mode, and Claude can enter
+      it by itself; both come as a `status` message. The chat stays on *Plan*: Auto goes on routing for plan mode, and a
+      restart starts in it again.
+- [ ] **What hooks say.** A prompt a `UserPromptSubmit` hook blocks ends with nothing in the chat, and a hook's
+      `systemMessage` is lost (`informational`). Show both; the blocked prompt goes back into the box.
+- [ ] **/clear clears the chat.** Claude Code starts a new session (`conversation_reset`), but the old conversation stays on
+      screen, its *Rewind* and meter with it, and its name is given to the new one.
+- [ ] **What a permission request says about itself.** Why a safety check asks, that auto mode's check did not run, and when
+      no *Always allow* may be offered.
+- [ ] **Verified with the real CLI.** A live test of the mode, a hook's words and /clear; docs.
+
 ---
 
 ## Working in Visual Studio — daily loop
