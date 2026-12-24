@@ -4474,8 +4474,12 @@ in the Agent SDK's types (0.3.358) and probed with 2.1.358 on Haiku; the chat dr
       screen, its *Rewind* and meter with it, and its name is given to the new one.
       `OnConversationReset`; the process, the attachments and the messages that wait behind /clear stay. Claude Code's own
       totals start at 0 too. `Test_ConversationReset_Clear`; 392 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **What a permission request says about itself.** Why a safety check asks, that auto mode's check did not run, and when
+- [x] **What a permission request says about itself.** Why a safety check asks, that auto mode's check did not run, and when
       no *Always allow* may be offered.
+      `PermissionPrompt.Reason`; reasons that only say it must be asked stay out. The chat also declares
+      `askWhenAutoModeCannotCheck`, so Claude Code asks where it refused the call; that needs a gateway without the check, so it
+      is from the SDK's types, not probed. `Test_PermissionPrompt_Reasons_2_1_358`; 393 offline tests pass, Release build
+      clean. Not yet run in VS
 - [ ] **Verified with the real CLI.** A live test of the mode, a hook's words and /clear; docs.
 
 ---
