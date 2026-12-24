@@ -23,6 +23,17 @@ namespace ClaudeVS.Core.Tokens
             return parts.Count == 0 ? null : "Auto → " + string.Join(", ", parts);
         }
 
+        /// <summary>
+        /// While Claude works a prompt isn't routed (Phase 140): it may join the running turn, and a switch would move the
+        /// rest of that turn to the other model and write its cache again. Null when nothing is on Auto.
+        /// </summary>
+        public static string WhileWorking(bool modelAuto, bool effortAuto, ModelChoice running)
+        {
+            if (!modelAuto && !effortAuto) return null;
+            string m = modelAuto ? running.ToCli() : null;
+            return "Auto → stays on " + (m != null ? char.ToUpperInvariant(m[0]) + m.Substring(1) : modelAuto ? "the running turn's model" : "the running turn's effort");
+        }
+
         /// <summary>"Picked by the Haiku router: asks for an explanation, no code changes" (the reason without its prefix).</summary>
         public static string Tip(bool byHaiku, string reason)
         {

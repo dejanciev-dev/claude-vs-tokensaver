@@ -468,6 +468,7 @@ namespace ClaudeVS.ToolWindow
             UpdateCacheNote(); // only while idle
             if (!busy) SetStalled(false);
             OnBusyChangedActivity(busy, wasBusy);
+            if (busy != wasBusy && _prompt.Text.Length > 0) UpdateRouteHint(); // a prompt isn't routed while Claude works
             _send.Content = busy ? ChatTheme.IconStop : ChatTheme.IconSend;
             _send.ToolTip = busy ? "Stop" : "Send (Enter)";
             System.Windows.Automation.AutomationProperties.SetName(_send, busy ? "Stop" : "Send");
@@ -1070,7 +1071,13 @@ namespace ClaudeVS.ToolWindow
                 RouteDecision local = null;
                 double routerCost = 0;
                 long routerMs = 0;
-                if (routed && (model == ModelChoice.Auto || effort == EffortChoice.Auto))
+                if (routed && queued)
+                {
+                    // It may join the running turn: what is on Auto stays as that turn has it (SetModelAsync leaves Auto alone)
+                    routeNote = RouteText.WhileWorking(model == ModelChoice.Auto, effort == EffortChoice.Auto, _session?.CurrentModel ?? ModelChoice.Auto);
+                    if (routeNote != null) routeTip = "Sent while Claude was working: switching the model or the effort would have changed the running turn too";
+                }
+                else if (routed && (model == ModelChoice.Auto || effort == EffortChoice.Auto))
                 {
                     var request = RouteRequestFor(userText, attachedLines, attachedFiles);
                     local = _router.Route(request);

@@ -4433,9 +4433,11 @@ belongs to the prompt before. `command_lifecycle` says when Claude Code takes, s
       with the last one's id: *Rewind* on the first one uses that. `Test_PromptQueue_Recorded_2_1_358` replays five recorded
       conversations (`Fixtures/cli-2.1.358-queued-prompts.jsonl`), `_OwnTurns`, `Test_UsageRecord_Join`; 386 offline tests
       pass, Release build clean. Not yet run in VS
-- [ ] **The running turn keeps its model.** `set_model` applies at once, also to the turn that runs: with Auto, a short question
+- [x] **The running turn keeps its model.** `set_model` applies at once, also to the turn that runs: with Auto, a short question
       sent while Opus works moved the rest of Opus's turn to Haiku and wrote its cache again. A prompt sent while Claude
       works isn't routed; a model you picked yourself still switches, as `/model` does.
+      The line under the prompt and the hint while typing say "Auto → stays on Opus". The Haiku router isn't asked either.
+      `Test_RouteText_WhileWorking`; 387 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **Queued prompts can be edited, removed or sent now**, as VS Code's (`cancel_async_message`, `interrupt`); those still
       waiting when Claude Code stops unexpectedly go back into the box.
 - [ ] **Joined prompts in a saved conversation.** Claude Code keeps one as an attachment (`queued_command`), not as a message:

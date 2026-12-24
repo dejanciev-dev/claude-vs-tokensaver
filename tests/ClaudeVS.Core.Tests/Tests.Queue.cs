@@ -87,6 +87,22 @@ namespace ClaudeVS.Core.Tests
             Eq("D", q.Ended());
         }
 
+        private static void Test_RouteText_WhileWorking()
+        {
+            Eq("Auto → stays on Opus", RouteText.WhileWorking(true, true, ModelChoice.Opus), "the running turn's model");
+            Eq("Auto → stays on the running turn's model", RouteText.WhileWorking(true, false, ModelChoice.Auto), "Claude Code's default, not known by name");
+            Eq("Auto → stays on the running turn's effort", RouteText.WhileWorking(false, true, ModelChoice.Opus), "you picked the model");
+            Eq(null, RouteText.WhileWorking(false, false, ModelChoice.Opus), "you picked both: they apply");
+            // What the chat relies on: "Auto" asks Claude Code for no switch
+            var r = FakeClaude.Talk("ok", new ClaudeLaunchOptions { Model = ModelChoice.Sonnet }, 2, (s, i) =>
+            {
+                if (i == 0) return;
+                s.SetModelAsync(ModelChoice.Auto).GetAwaiter().GetResult();
+                s.SetEffortAsync(EffortChoice.Auto).GetAwaiter().GetResult();
+            });
+            Eq(0, r.Sent.Count(j => (string)j.SelectToken("request.subtype") == "set_model" || (string)j.SelectToken("request.subtype") == "apply_flag_settings"), "nothing switched");
+        }
+
         private static void Test_UsageRecord_Join()
         {
             var a = new UsageRecord { PromptChars = 100, AttachedFiles = 1, RefPaths = new List<string> { @"C:\a.cs" }, RefFiles = 1, RefCeilingTokens = 50, CharsAvoided = 400, Routed = true, RouteModel = "opus" };
