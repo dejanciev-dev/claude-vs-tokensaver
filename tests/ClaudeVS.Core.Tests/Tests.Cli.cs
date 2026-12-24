@@ -1081,6 +1081,23 @@ namespace ClaudeVS.Core.Tests
             Eq("Read 1 line", ToolCallView.Summarize("Read", "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1", false).Lines.Single(), "only commands");
         }
 
+        private static void Test_RunResults_MoreRunners()
+        {
+            // Phase 137: node's as captured (22.19), the others from their documented output
+            string L(string o) { var r = RunResults.Tests(o); return r == null ? null : r.Line + (r.Details.Count > 0 ? " {" + string.Join("; ", r.Details) + "}" : ""); }
+            Eq("✗ 1 failed · 12 passed · 1 skipped {tests::adds}", L("running 13 tests\ntest tests::adds ... FAILED\ntest tests::b ... ok\n\ntest result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n" +
+                "running 1 test\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"), "cargo test, two binaries summed");
+            Eq("✗ 1 failed · 1 passed · 1 skipped {wrong sum}", L("✔ adds (1.355ms)\n✖ wrong sum (1.0941ms)\n﹣ later (0.1809ms) # SKIP\nℹ tests 3\nℹ suites 0\nℹ pass 1\nℹ fail 1\nℹ cancelled 0\nℹ skipped 1\nℹ todo 0\n\n✖ failing tests:\n\ntest at a.test.js:1:88\n✖ wrong sum (1.0941ms)"), "node --test");
+            Eq("✗ 1 failed · 1 passed · 1 skipped {wrong sum}", L("ok 1 - adds\nnot ok 2 - wrong sum\nok 3 - later # SKIP\n1..3\n# tests 3\n# suites 0\n# pass 1\n# fail 1\n# cancelled 0\n# skipped 1\n# todo 0"), "node --test, piped");
+            Eq("✗ 2 failed · 12 passed · 1 skipped", L("  Array\n    ✔ adds\n\n  12 passing (30ms)\n  1 pending\n  2 failing\n\n  1) Array\n       removes:"), "mocha");
+            Eq("✓ 3 passed", L("  3 passing (1s)"), "mocha, all passed");
+            Eq("✗ 1 failed · 12 passed {login.spec.ts:3:1 › signs in}", L("Running 13 tests using 4 workers\n\n  1) [chromium] › login.spec.ts:3:1 › signs in ───\n\n  1 failed\n    [chromium] › login.spec.ts:3:1 › signs in ─────\n  12 passed (30.1s)"), "Playwright");
+            Eq("✓ 13 passed", L("  1 flaky\n    [chromium] › a.spec.ts:3:1 › x ───\n  12 passed (1.2m)"), "Playwright, a flaky one passed in the end");
+            Eq(null, L("  3 failed\n  logins today"), "a count alone is no test run");
+            Eq(null, L("# pass the salt\n# tests 3"), "nor are comments");
+            Eq("Build succeeded · 3 warnings", RunResults.Build("warning: `app` (lib) generated 1 warning\nwarning: `app` (bin \"app\") generated 2 warnings\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s")?.Line, "cargo build's warnings");
+        }
+
         private static void Test_RunResults_Lint()
         {
             // Phase 111: a linter's own summary on the row

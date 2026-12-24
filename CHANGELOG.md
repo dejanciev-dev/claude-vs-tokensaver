@@ -107,6 +107,8 @@ All notable changes to this project are listed here. The format follows
 - **Code blocks inside a quote or a note** (`> [!TIP]`) are drawn as code blocks, with their colors, *Copy* and *Insert*.
 - **Reference links:** `[the docs][1]` with `[1]: https://…` below it is a link in Claude's answers.
 - **`pytest -q` and a .NET test program run by itself** are summed up on their rows ("✗ 1 failed · 10 passed").
+- **`cargo test`, `node --test`, mocha and Playwright runs** are summed up on their rows, with the failing tests named, and
+  a cargo build says how many warnings it had.
 - **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
   you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
   typing (as VS Code 2.1.354).

@@ -4334,8 +4334,12 @@ and Playwright (not installed) from their documented output.
       `MtpRun` reads the indented counts under "Test run summary:" (captured from MSTest 4.0.2; several are summed); `Pytest`
       takes its last line with or without "====" when it starts with a count of tests; "no tests ran" is said.
       `Test_RunResults_Tests`; 369 offline tests pass, Release build clean
-- [ ] **cargo test, node --test, mocha and Playwright.** Counts and failing tests' names, as for the others; a cargo
+- [x] **cargo test, node --test, mocha and Playwright.** Counts and failing tests' names, as for the others; a cargo
       build's warnings counted too.
+      `Cargo` is summed like dotnet's; `Counts` reads the runners that print a line per count, and only when the run itself is
+      recognized (node's pass and fail lines, mocha's "passing (30ms)", Playwright's "Running … tests" or "passed (30.1s)"). A
+      flaky Playwright test counts as passed. mocha's failing tests aren't named (they span lines).
+      `Test_RunResults_MoreRunners`; 370 offline tests pass, Release build clean
 - [ ] **git merge, pull and rebase.** "Merged · 1 file · +1 −1", "Fast-forwarded …", "Up to date", "Rebased feat", and the
       files in conflict, in red.
 - [ ] **git switch, stash, and a branch that has diverged.** "On main", "Stashed", a commit on a detached HEAD (not read

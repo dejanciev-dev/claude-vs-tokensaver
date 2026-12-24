@@ -39,6 +39,16 @@ namespace ClaudeVS.Core.Cli
         private static readonly Regex Pytest = new Regex(@"^(?:=+ )?(?<parts>\d+ (?:failed|passed|skipped|errors?|xfailed|xpassed|deselected|warnings?)\b(?:, \d+ \w+)*) in [\d.]+s\b", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex PytestNone = new Regex(@"^(?:=+ )?no tests ran in [\d.]+s\b", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex Part = new Regex(@"(?<n>\d+) (?<w>failed|passed|skipped|errors?|xfailed|xpassed|todo|pending)", RegexOptions.Compiled);
+        // cargo test (Phase 137), once per test binary: "test result: FAILED. 11 passed; 1 failed; 2 ignored; 0 measured; …"
+        private static readonly Regex Cargo = new Regex(@"^test result: (?:ok|FAILED)\. (?<p>\d+) passed; (?<f>\d+) failed; (?<s>\d+) ignored;", RegexOptions.Compiled | RegexOptions.Multiline);
+        // node --test: "# pass 1" (TAP) or "ℹ pass 1", a line per count
+        private static readonly Regex NodeCount = new Regex(@"^(?:#|ℹ) (?<w>tests|pass|fail|cancelled|skipped|todo) (?<n>\d+)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        // mocha: "  12 passing (30ms)", "  1 pending", "  2 failing"
+        private static readonly Regex MochaPassing = new Regex(@"^\s+(?<n>\d+) passing \([\d.]+m?s?\)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex MochaOther = new Regex(@"^\s+(?<n>\d+) (?<w>failing|pending)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        // Playwright: "  2 failed", its tests' names, "  1 flaky", "  12 passed (30.1s)"
+        private static readonly Regex PlaywrightRun = new Regex(@"^Running \d+ tests? using \d+ workers?|^\s+\d+ passed \([\d.]+(?:ms|s|m)\)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex PlaywrightCount = new Regex(@"^\s+(?<n>\d+) (?<w>passed|failed|flaky|skipped|did not run|interrupted)(?: \([\d.]+(?:ms|s|m)\))?\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
         // go test: "ok  	example.com/pkg	0.012s", "FAIL	example.com/pkg	0.010s"
         private static readonly Regex GoPackage = new Regex(@"^(?<r>ok|FAIL)\s+\S+\s+(?:[\d.]+s|\(cached\))", RegexOptions.Compiled | RegexOptions.Multiline);
 
@@ -48,7 +58,7 @@ namespace ClaudeVS.Core.Cli
             if (string.IsNullOrEmpty(output)) return null;
             int failed = 0, passed = 0, skipped = 0;
             bool found = false;
-            foreach (var re in new[] { VsTest, Mtp })
+            foreach (var re in new[] { VsTest, Mtp, Cargo })
                 foreach (Match m in re.Matches(output)) { found = true; failed += N(m.Groups["f"]); passed += N(m.Groups["p"]); skipped += N(m.Groups["s"]); }
             foreach (Match run in MtpRun.Matches(output))
                 foreach (Match c in MtpCount.Matches(run.Groups["counts"].Value))
@@ -77,6 +87,12 @@ namespace ClaudeVS.Core.Cli
                     }
                 }
             }
+            var counted = found ? null : Counts(output);
+            if (counted.HasValue)
+            {
+                found = true;
+                (failed, passed, skipped) = counted.Value;
+            }
             if (!found)
             {
                 var packages = GoPackage.Matches(output).Cast<Match>().ToList();
@@ -92,6 +108,25 @@ namespace ClaudeVS.Core.Cli
             parts.Add($"{passed} passed");
             if (skipped > 0) parts.Add($"{skipped} skipped");
             return new RunSummary { Line = (failed > 0 ? "✗ " : "✓ ") + string.Join(" · ", parts), Failed = failed > 0, Details = failed > 0 ? Shown(FailedTests(output)) : new string[0] };
+        }
+
+        /// <summary>The counts of runners that print each on a line of its own (Phase 137): node --test, mocha, Playwright. Null for others.</summary>
+        private static (int Failed, int Passed, int Skipped)? Counts(string output)
+        {
+            var node = NodeCount.Matches(output).Cast<Match>().ToList();
+            int Of(IEnumerable<Match> all, params string[] words) => all.Where(m => words.Contains(m.Groups["w"].Value)).Sum(m => N(m.Groups["n"]));
+            if (node.Any(m => m.Groups["w"].Value == "pass") && node.Any(m => m.Groups["w"].Value == "fail"))
+                return (Of(node, "fail", "cancelled"), Of(node, "pass"), Of(node, "skipped", "todo"));
+            var mocha = MochaPassing.Match(output);
+            if (mocha.Success)
+            {
+                var other = MochaOther.Matches(output).Cast<Match>().ToList();
+                return (Of(other, "failing"), N(mocha.Groups["n"]), Of(other, "pending"));
+            }
+            if (!PlaywrightRun.IsMatch(output)) return null;
+            var counts = PlaywrightCount.Matches(output).Cast<Match>().ToList();
+            if (counts.Count == 0) return null;
+            return (Of(counts, "failed", "interrupted"), Of(counts, "passed", "flaky"), Of(counts, "skipped", "did not run"));
         }
 
         // ESLint: "✖ 5 problems (3 errors, 2 warnings)"
@@ -307,6 +342,10 @@ namespace ClaudeVS.Core.Cli
             new Regex(@"^\s*● (?<n>.+ › .+?)\s*$", RegexOptions.Compiled | RegexOptions.Multiline),                     // Jest: "● Suite › name"
             new Regex(@"^\s*(?:FAIL|×)\s+(?<n>\S+ > .+?)(?: \d+ms)?\s*$", RegexOptions.Compiled | RegexOptions.Multiline), // Vitest: "FAIL  src/a.test.ts > suite > name"
             new Regex(@"^\s*--- FAIL: (?<n>\S+)", RegexOptions.Compiled | RegexOptions.Multiline),                     // go test: "--- FAIL: TestX (0.00s)"
+            new Regex(@"^test (?<n>.+?) \.\.\. FAILED\s*$", RegexOptions.Compiled | RegexOptions.Multiline),             // cargo: "test tests::adds ... FAILED"
+            new Regex(@"^\s*✖ (?<n>.+?) \([\d.]+ms\)\s*$", RegexOptions.Compiled | RegexOptions.Multiline),            // node --test: "✖ wrong sum (1.0941ms)"
+            new Regex(@"^\s*not ok \d+ - (?<n>.+?)\s*$", RegexOptions.Compiled | RegexOptions.Multiline),               // …as TAP: "not ok 2 - wrong sum"
+            new Regex(@"^\s+\[[^\]\n]+\] › (?<n>.+? › .+?)[ ─]*$", RegexOptions.Compiled | RegexOptions.Multiline),     // Playwright: "    [chromium] › a.spec.ts:3:1 › name ────"
         };
 
         /// <summary>The failing tests' names in a run's output, each once, in the order they first appear (Phase 111).</summary>
@@ -339,6 +378,7 @@ namespace ClaudeVS.Core.Cli
         private static readonly Regex Tsc = new Regex(@"^Found (?<n>\d+) errors?\b", RegexOptions.Compiled | RegexOptions.Multiline);
         // Cargo: "error: could not compile `app` (bin "app") due to 2 previous errors"; "Finished `dev` profile …"
         private static readonly Regex CargoFailed = new Regex(@"^error: could not compile `[^`]+`.*?(?:due to (?<n>\d+) previous errors?)?;?\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex CargoWarnings = new Regex(@"^warning: `[^`]+` \([^)]*\) generated (?<n>\d+) warnings?", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex CargoFinished = new Regex(@"^\s*Finished `?\w+`? (?:profile|target)", RegexOptions.Compiled | RegexOptions.Multiline);
 
         /// <summary>A build's summary ("Build succeeded · 3 warnings", "Build failed · 2 errors"), or null when there is none.</summary>
@@ -374,7 +414,7 @@ namespace ClaudeVS.Core.Cli
             if (tsc.Success) return Make(false, N(tsc.Groups["n"]), 0);
             var cargo = CargoFailed.Match(output);
             if (cargo.Success) return Make(false, N(cargo.Groups["n"]), 0);
-            if (CargoFinished.IsMatch(output)) return Make(true, 0, 0);
+            if (CargoFinished.IsMatch(output)) return Make(true, 0, CargoWarnings.Matches(output).Cast<Match>().Sum(m => N(m.Groups["n"])));
             return null;
         }
     }
