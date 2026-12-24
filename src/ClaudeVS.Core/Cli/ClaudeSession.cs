@@ -188,6 +188,22 @@ namespace ClaudeVS.Core.Cli
             catch (InvalidOperationException ex) { return new RewindResult { Error = ex.Message }; }
         }
 
+        /// <summary>
+        /// Takes back a prompt Claude hasn't started on, by the id it was sent with (control request
+        /// <c>cancel_async_message</c>, verified with 2.1.358). False when Claude Code has already started on it, doesn't
+        /// know the request, or isn't running.
+        /// </summary>
+        public async Task<bool> TakeBackPromptAsync(string messageId)
+        {
+            if (string.IsNullOrEmpty(messageId)) return false;
+            try
+            {
+                var r = await RequestAsync(new JObject { ["subtype"] = "cancel_async_message", ["message_uuid"] = messageId }, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                return r.Flag("cancelled");
+            }
+            catch (InvalidOperationException) { return false; }
+        }
+
         public Task InterruptAsync() => SendControlAsync(new JObject { ["subtype"] = "interrupt" });
 
         /// <summary>

@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Edit, Remove and Send now on queued messages.** A message sent while Claude works waits above the box; **Edit** takes it
+  back into the box with its attachments, **Remove** drops it, and **Send now** stops what Claude is doing and goes on with
+  it, as in VS Code. If Claude Code stops unexpectedly, the messages still waiting go back into the box.
 - **Questions from MCP servers.** A server that asks you for something during a call (MCP's elicitation) gets a card in the
   chat: its form, checked before it goes, or the web page it wants opened, with the full address and the site it goes to.
   Before, nothing showed and Claude waited forever.

@@ -1133,7 +1133,7 @@ namespace ClaudeVS.ToolWindow
                 string messageId = Guid.NewGuid().ToString();
                 bool rewinds = !userText.StartsWith("/");
                 var previews = images.Select(i => (ImageSource)i.Preview).ToList();
-                turn = new TurnPrompt { Id = messageId, Prompt = userText, Record = record };
+                turn = new TurnPrompt { Id = messageId, Prompt = userText, Record = record, Unsent = unsent };
                 var shown = turn;
                 shown.Render = () =>
                 {
@@ -1287,7 +1287,7 @@ namespace ClaudeVS.ToolWindow
         /// and its attachments back on the chip line, so Send tries again (as VS Code 2.1.336 kept the open file and the
         /// selection for the next message after one that was never sent).
         /// </summary>
-        private void PutBack(UnsentMessage m)
+        private void PutBack(UnsentMessage m, string why = "Not sent: the message and what was attached to it are back in the box, so Send tries again.")
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (m == null) return;
@@ -1299,7 +1299,7 @@ namespace ClaudeVS.ToolWindow
             foreach (var i in m.Images ?? new List<ImageAttachment>()) if (!_images.Contains(i)) _images.Add(i);
             RefreshImageStrip();
             UpdateAttachments(focus: true);
-            Append("Not sent: the message and what was attached to it are back in the box, so Send tries again.");
+            if (why != null) Append(why);
         }
 
         /// <summary>Where Claude's shell is (Phase 121), for links Claude writes relative to it; new with each process.</summary>
@@ -1348,7 +1348,8 @@ namespace ClaudeVS.ToolWindow
             _fileCalls.Clear();
             _prompts.Clear();
             _turnAnswer.Clear();
-            RefreshQueuedPanel();
+            _queuedPanel.Children.Clear();
+            _queuedPanel.Visibility = Visibility.Collapsed;
             _waitingForUser = false;
             RenderActivity();
             SetStalled(false);

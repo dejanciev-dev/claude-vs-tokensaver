@@ -103,6 +103,17 @@ namespace ClaudeVS.Core.Tests
             Eq(0, r.Sent.Count(j => (string)j.SelectToken("request.subtype") == "set_model" || (string)j.SelectToken("request.subtype") == "apply_flag_settings"), "nothing switched");
         }
 
+        private static void Test_TakeBackPrompt()
+        {
+            string answers = "";
+            var r = FakeClaude.Talk("ok", new ClaudeLaunchOptions { Model = ModelChoice.Sonnet }, 2, (s, i) =>
+            {
+                foreach (string id in new[] { "waiting", "started", null }) answers += s.TakeBackPromptAsync(id).GetAwaiter().GetResult() ? "yes " : "no ";
+            });
+            Eq("no no no yes no no ", answers, "nothing runs yet; then only the one that waits");
+            Eq("waiting,started", string.Join(",", r.Sent.Where(j => (string)j.SelectToken("request.subtype") == "cancel_async_message").Select(j => (string)j.SelectToken("request.message_uuid"))), "as 2.1.358 takes it");
+        }
+
         private static void Test_UsageRecord_Join()
         {
             var a = new UsageRecord { PromptChars = 100, AttachedFiles = 1, RefPaths = new List<string> { @"C:\a.cs" }, RefFiles = 1, RefCeilingTokens = 50, CharsAvoided = 400, Routed = true, RouteModel = "opus" };
