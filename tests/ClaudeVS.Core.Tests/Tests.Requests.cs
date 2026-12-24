@@ -5,6 +5,7 @@ using System.Linq;
 using ClaudeVS.Core.Chat;
 using ClaudeVS.Core.Cli;
 using ClaudeVS.Core.Context;
+using ClaudeVS.Core.Markdown;
 using ClaudeVS.Core.Tokens;
 using Newtonsoft.Json.Linq;
 
@@ -214,6 +215,23 @@ namespace ClaudeVS.Core.Tests
             Eq("X=1 …", T("X=1\n# only that\n"), "nothing but preparation: its first line");
             Eq("cat > f <<'EOF' …", T("cat > f <<'EOF'\nbody\nEOF"), "as before");
             Eq(null, ToolCallView.Title("Bash", new JObject()).Arg, "no command");
+        }
+
+        private static void Test_Markdown_BlockOnTheMarkersLine()
+        {
+            string Kinds(string md, bool streaming = false) => string.Join(" ", MarkdownParser.Parse(md, streaming).Select(b =>
+                b.Kind + (b.Kind == MdBlockKind.Code ? "[" + b.Language + "|" + b.Code.Replace("\n", "/") + "]" : b.Kind == MdBlockKind.Table ? "[" + b.Rows.Count + "]" : "")));
+            // Haiku's answer to the live Markdown test on 2026-12-24
+            const string real = "3. | Item | Details |\n   |------|---------|\n   | Note | line one<br>line two |\n\n4. ```diff\n   - old line removed\n   + new line added\n   ```\n\n5. > [!NOTE]\n   > This is a note.\n\nThe end.";
+            Eq("ListItem Table[2] ListItem Code[diff|- old line removed/+ new line added] ListItem Quote Quote Paragraph", Kinds(real), "each a block under its item, and the end is text");
+            var blocks = MarkdownParser.Parse(real);
+            Eq("3,4,5", string.Join(",", blocks.Where(b => b.Kind == MdBlockKind.ListItem).Select(b => b.Number)), "the items keep their numbers");
+            Eq("ListItem Code[|a] ListItem", Kinds("- ~~~\n  a\n  ~~~\n- b"), "a bullet's, with tildes");
+            Eq("ListItem Code[cs|int a;]", Kinds("1. ```cs\n   int a;", streaming: true), "while it streams");
+            Eq("Code[md|- ```cs/  a]", Kinds("```md\n- ```cs\n  a\n```"), "inside code nothing moves");
+            Eq("ListItem", Kinds("- > one line"), "a quote of one line stays with its item");
+            Eq("ListItem", Kinds("- | is a pipe"), "no table");
+            Eq("ListItem", Kinds("- ```a``` is code"), "code in a sentence");
         }
     }
 }
