@@ -102,6 +102,12 @@ namespace ClaudeVS.ToolWindow
                 _route.Text = string.Join("   ·   ", new[] { dearer, size, PriceNote(send) }.Where(s => s != null));
                 return;
             }
+            if (_busy)
+            {
+                var running = _session?.CurrentModel ?? ModelChoice.Auto;
+                _route.Text = string.Join("   ·   ", new[] { RouteText.WhileWorking(true, false, running) + " while Claude works", size, PriceNote(running.ToCli()) }.Where(s => s != null));
+                return;
+            }
             int lines = _selection == null ? 0 : _selection.EndLine - _selection.StartLine + 1;
             var d = Route(_prompt.Text, lines, _attachedFiles.Count);
             _route.Text = $"Auto: {d.Model.ToCli()} / {d.Effort.ToCli()} — {d.Reason}" + (size != null ? "   ·   " + size : "") + (PriceNote(d.Model.ToCli()) is string price ? "   ·   " + price : "");

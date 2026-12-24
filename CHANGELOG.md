@@ -106,6 +106,9 @@ All notable changes to this project are listed here. The format follows
   call into the running turn, and runs several waiting ones together: one answer for all of them. The chat waited for one
   each, so it showed *Stop* forever, and every later footer, cost and bookmark belonged to the prompt before. The
   prompt's bubble now shows where Claude got it.
+- **Auto no longer switches the model under a running turn.** A short question sent while Opus worked was routed to Haiku,
+  and Claude Code applied that to the rest of Opus's turn, writing the cache again. A prompt sent while Claude works now
+  stays on the running turn's model and effort; a model you pick yourself still applies at once.
 - **A code block, table or note right after a list number** ("4. ```diff") is drawn as one. The code block's end was
   taken for a start, so the rest of the answer became code.
 - **Two permission requests at once.** When a second subagent asked for permission before you had answered the first, its
