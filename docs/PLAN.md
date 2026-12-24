@@ -4393,8 +4393,11 @@ Planned on 2026-12-24 with Phase 138, on its branch. Rows and the permission bar
       `ToolArguments.All`: a line each, objects and lists as JSON, in the bar's code box, which folds a long one and opens it
       whole. For Claude Code's own tools without words of ours (*Skill*, *Monitor*) too. `Test_PermissionPrompt_AllArguments`;
       380 offline tests pass, Release build clean
-- [ ] **Tool rows say what the tool was given.** An MCP row has no arguments at all, and *Skill*, *TaskStop*, *SendMessage*,
+- [x] **Tool rows say what the tool was given.** An MCP row has no arguments at all, and *Skill*, *TaskStop*, *SendMessage*,
       *CronCreate*… only their name.
+      `ToolArguments.Line`: `name: "text"` as the terminal writes them, each value cut at 80 characters and the row at 240; the
+      row's *Input* has all of it. *Skill* names its skill. `Test_ToolTitle_Arguments`; 381 offline tests pass, Release build
+      clean
 - [ ] **A command of several lines.** Its row shows the first line, which often is `cd "…"` or `X="…"` alone. Show the first
       line that does something.
 - [ ] **Verified with the real CLI.** A live test for an MCP server's questions and arguments, and for two requests at once,
