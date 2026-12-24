@@ -251,6 +251,12 @@ namespace ClaudeVS.Core.Cli
         /// The message's <c>new_conversation_id</c> is not that id.
         /// </summary>
         ConversationReset,
+        /// <summary>
+        /// The session has a name now (Phase 143, <c>session_title_changed</c>, verified with 2.1.358): <see cref="ClaudeEvent.Text"/>.
+        /// After <c>--name</c>, <c>/rename</c> and <c>rename_session</c>, when a named session is resumed, and for the new
+        /// session after /clear, which keeps the name.
+        /// </summary>
+        Named,
     }
 
     /// <summary>The phase of the main agent's current response (<see cref="ClaudeEventKind.Activity"/>).</summary>

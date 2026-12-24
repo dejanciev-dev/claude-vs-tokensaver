@@ -571,7 +571,7 @@ namespace ClaudeVS.ToolWindow
             ForgetConversation();
             ResetMeter();
             _meterModel.FreshSession();
-            _sessionName = null; // the name belongs to the conversation before
+            _sessionName = null; // Claude Code says it next if the new session keeps the name (OnNamed)
             SetTitle(null);
             ClearSuggestion();
             ForgetOffered();

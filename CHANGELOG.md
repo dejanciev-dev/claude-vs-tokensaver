@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **A name reaches Claude Code at once.** Renaming the conversation, by its title or with `/rename`, names it for the
+  terminal's `/resume` right away, not only once Claude Code starts again. A name given elsewhere shows in the chat.
 - **What `/btw` costs, apart.** The meter's tooltip, the usage log (CSV: `asides`, `aside_cost_usd`) and the savings report
   count questions on the side on their own, not as Claude Code's suggestions or a subagent.
 - **`/btw`: a question on the side.** Claude answers it from the conversation, also while it works, in a panel above the
@@ -128,8 +130,8 @@ All notable changes to this project are listed here. The format follows
 - **The list of agents and commands keeps step.** An agent that is sent another message after it finished shows as running
   again; Claude Code's own housekeeping tasks stay out; and a task that is gone without a word no longer runs forever.
 - **/clear starts the chat over.** Claude Code forgot the conversation, but the chat went on showing it, with its *Rewind*
-  buttons, meter and notes, and gave its name to the new session. Now the chat is cleared with it and the meter starts at
-  0; the conversation before is in the sessions list.
+  buttons, meter and notes. Now the chat is cleared with it and the meter starts at 0; the conversation before is in the
+  sessions list. A name stays with both, as Claude Code keeps it.
 - **What hooks say shows in the chat.** A message that a `UserPromptSubmit` hook blocked ended with nothing at all; now the
   chat gives the hook's reason and puts the message back in the box, with its attachments. A hook's `systemMessage` shows
   too.

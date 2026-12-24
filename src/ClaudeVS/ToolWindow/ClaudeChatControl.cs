@@ -601,7 +601,7 @@ namespace ClaudeVS.ToolWindow
 
         /// <summary>
         /// Names this conversation. Saved locally right away when the CLI session id is known (otherwise when the
-        /// session starts) and passed to the CLI with --name the next time the process starts.
+        /// session starts), and given to Claude Code: at once when it runs (Phase 143), else with --name when it starts.
         /// </summary>
         private void RenameCurrentSession(string name)
         {
@@ -612,6 +612,28 @@ namespace ClaudeVS.ToolWindow
             SetTitle(name ?? _title.Text);
             string id = _session?.SessionId ?? _resumeId;
             if (id != null) SaveSessionMeta(() => SessionMeta.SetName(id, name));
+            var session = _session;
+            if (session == null) return;
+            Fire(async () =>
+            {
+                try { await session.RenameAsync(name); }
+                catch (InvalidOperationException ex) { ClaudeOutputPane.WriteLine("Claude Code didn't take the name now, it gets it when it starts again: " + ex.Message); }
+            });
+        }
+
+        /// <summary>
+        /// Claude Code says the session's name: the answer to ours, or one given elsewhere (in a terminal, or before /clear,
+        /// whose new session keeps it).
+        /// </summary>
+        private void OnNamed(ClaudeEvent ev)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string name = SessionMetaStore.Clean(ev.Text);
+            if (name == null || name == _sessionName) return;
+            _sessionName = name;
+            if (_session != null) _session.Options.SessionName = name; // a restart keeps it
+            if (_titleEdit.Visibility != Visibility.Visible) SetTitle(name); // not while you type another
+            if (ev.SessionId != null) SaveSessionMeta(() => SessionMeta.SetName(ev.SessionId, name));
         }
 
         // The modelUsage readings only sharpen a count: a failure goes to the Output pane, not the chat
@@ -994,6 +1016,17 @@ namespace ClaudeVS.ToolWindow
             if (text.Length == 0 && _images.Count == 0) return; // an image alone is a valid prompt
             // /effort alone opens the model menu with its effort levels (Phase 126, as VS Code 2.1.339 opens its picker)
             if (_images.Count == 0 && ChoiceNames.IsBareEffortCommand(text)) { _prompt.Clear(); ShowModelMenu(); return; }
+            // The chat names itself at once, also while Claude works (Phase 143); without a name you edit the title
+            if (SlashCommands.Argument(text, SlashCommands.Rename) is string newName)
+            {
+                _prompt.Clear();
+                _pastes.Clear();
+                if (newName.Length == 0) { StartTitleEdit(); return; }
+                RememberPrompt(text);
+                RenameCurrentSession(newName);
+                Append("Renamed: " + _sessionName);
+                return;
+            }
             // Images and other attachments stay for the next message: a question on the side takes text only
             if (SlashCommands.Argument(text, SlashCommands.SideQuestion) is string aside)
             {

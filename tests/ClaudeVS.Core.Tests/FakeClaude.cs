@@ -93,6 +93,8 @@ namespace ClaudeVS.Core.Tests
                     }
                     else if (subtype == "cancel_async_message") // it has only one prompt it hasn't started on
                         response["response"] = new JObject { ["cancelled"] = (string)j.SelectToken("request.message_uuid") == "waiting", ["message_uuid"] = j.SelectToken("request.message_uuid") };
+                    else if (subtype == "rename_session")
+                        output.WriteLine(new JObject { ["type"] = "system", ["subtype"] = "session_title_changed", ["title"] = j.SelectToken("request.title"), ["session_id"] = "s1" }.ToString(Formatting.None));
                     else if (subtype == "side_question") // says what it was asked, and after how many
                         response["response"] = new JObject { ["response"] = j.SelectToken("request.question") + " after " + ((j.SelectToken("request.history") as JArray)?.Count ?? 0), ["synthetic"] = false };
                     else if (subtype == "get_task_output")

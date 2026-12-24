@@ -121,6 +121,9 @@ namespace ClaudeVS.Core.Cli
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.Said, Payload = json } };
                 case "api_retry":
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.ApiRetry, Payload = json } };
+                case "session_title_changed":
+                    return string.IsNullOrWhiteSpace(json.Str("title")) ? None
+                        : new[] { new ClaudeEvent { Kind = ClaudeEventKind.Named, SessionId = json.Str("session_id"), Text = json.Str("title") } };
                 case "session_writes_lost": // 2.1.332
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.WritesLost, Payload = json } };
                 default:

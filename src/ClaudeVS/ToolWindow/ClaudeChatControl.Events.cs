@@ -183,6 +183,9 @@ namespace ClaudeVS.ToolWindow
                     case ClaudeEventKind.ConversationReset:
                         OnConversationReset();
                         break;
+                    case ClaudeEventKind.Named:
+                        OnNamed(ev);
+                        break;
                     case ClaudeEventKind.Said:
                         OnSaid(SaidLine.From(ev.Payload));
                         break;
