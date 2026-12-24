@@ -4465,8 +4465,11 @@ in the Agent SDK's types (0.3.358) and probed with 2.1.358 on Haiku; the chat dr
       `ClaudeEventKind.ModeChanged`. Claude Code says each switch of yours too, after its answer; while a later one is on its
       way the session leaves out the old mode. `Test_ModeChanged_ByClaudeCode` (with the stand-in for `claude`); 390 offline
       tests pass, Release build clean. Not yet run in VS
-- [ ] **What hooks say.** A prompt a `UserPromptSubmit` hook blocks ends with nothing in the chat, and a hook's
+- [x] **What hooks say.** A prompt a `UserPromptSubmit` hook blocks ends with nothing in the chat, and a hook's
       `systemMessage` is lost (`informational`). Show both; the blocked prompt goes back into the box.
+      `SaidLine`; level "info", which Claude Code keeps for its detailed view, goes to the Output pane. When several prompts
+      share the turn, it isn't said which one was blocked: then the whole message shows and nothing goes back.
+      `Test_SaidLine_Hooks`; 391 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **/clear clears the chat.** Claude Code starts a new session (`conversation_reset`), but the old conversation stays on
       screen, its *Rewind* and meter with it, and its name is given to the new one.
 - [ ] **What a permission request says about itself.** Why a safety check asks, that auto mode's check did not run, and when

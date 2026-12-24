@@ -240,6 +240,11 @@ namespace ClaudeVS.Core.Cli
         /// you approved the plan (Phase 141; <c>{type: "system", subtype: "status", permissionMode}</c>, verified with 2.1.358).
         /// </summary>
         ModeChanged,
+        /// <summary>
+        /// A line Claude Code shows of its own: a hook's <c>systemMessage</c>, or why a hook blocked your prompt (Phase 141;
+        /// <c>{type: "system", subtype: "informational", content, level}</c> in Payload, see <see cref="SaidLine"/>).
+        /// </summary>
+        Said,
     }
 
     /// <summary>The phase of the main agent's current response (<see cref="ClaudeEventKind.Activity"/>).</summary>

@@ -105,6 +105,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **What hooks say shows in the chat.** A message that a `UserPromptSubmit` hook blocked ended with nothing at all; now the
+  chat gives the hook's reason and puts the message back in the box, with its attachments. A hook's `systemMessage` shows
+  too.
 - **The mode chip follows Claude.** After you approved a plan, or when Claude entered plan mode by itself, the chat went on
   showing the mode before it: with Auto, prompts were still routed as in plan mode (Sonnet where Haiku would do), and
   Claude Code restarted in plan mode.

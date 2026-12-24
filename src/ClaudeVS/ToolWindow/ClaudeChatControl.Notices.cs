@@ -64,6 +64,25 @@ namespace ClaudeVS.ToolWindow
             UpdateChips();
         }
 
+        /// <summary>
+        /// A hook's words, each time they come (Phase 141). A prompt that a hook blocked goes back in the box to change; in a
+        /// turn of several prompts it isn't said which one was blocked, so there the whole message shows, with the prompt in it.
+        /// </summary>
+        private void OnSaid(SaidLine said)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (said == null) return;
+            ClaudeOutputPane.WriteLine(said.Text);
+            if (said.Quiet) return;
+            FlushText();
+            var prompt = _prompts.Current;
+            bool back = said.BlockedPrompt && prompt?.Unsent != null && !prompt.Shared;
+            string text = back ? "A hook blocked this message, so Claude didn't get it" + (said.Reason != null ? ": " + said.Reason : ".") : said.Text;
+            Append((said.Warning ? "\n  ⚠ " : "\n  ℹ ") + text + "\n");
+            if (said.Warning) Announce(text);
+            if (back) PutBack(prompt.Unsent, "The message is back in the box, to change and send again.");
+        }
+
         /// <summary>Token tips are on unless turned off in Options → Token saving → Token tips.</summary>
         private static bool TipsOn => Options?.TokenTips ?? true;
 

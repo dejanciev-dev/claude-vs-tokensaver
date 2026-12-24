@@ -180,6 +180,9 @@ namespace ClaudeVS.ToolWindow
                     case ClaudeEventKind.PromptDropped:
                         OnPromptDropped(ev.MessageId);
                         break;
+                    case ClaudeEventKind.Said:
+                        OnSaid(SaidLine.From(ev.Payload));
+                        break;
                     case ClaudeEventKind.ModeChanged:
                         OnModeChanged(ev.Text);
                         break;
