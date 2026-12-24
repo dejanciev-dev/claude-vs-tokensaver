@@ -27,7 +27,7 @@ dotnet run --project tests/ClaudeVS.Core.Tests -- --live-all
 
 It runs them four at a time, each in its own process and empty temp folder and asking for Haiku, then the Haiku
 router's alone (it checks how fast answers come), and prints a summary with each test's cost and the total (24 tests,
-about $0.23 and 2.5 minutes with Claude Code 2.1.357; a single `--live-…` test
+about $0.23 and 2.5 minutes with Claude Code 2.1.358; a single `--live-…` test
 prints its cost too). The exit code is 0 only when all pass. `live (Plan)` checks that plan mode still answers with
 Haiku: Claude Code turns the alias `haiku` into Sonnet there, so the session asks for Haiku by its full ID. It does so
 for four turns: two in one process, one after the process was killed (restarted with `--resume`), one in a new session

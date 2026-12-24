@@ -4267,8 +4267,11 @@ plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
       end to end. The offline tests run the same way in four parts (they change static state, so processes, not threads):
       7 s instead of 13; `--part Markdown` runs those with that word in their name. `build.ps1` builds with `/m`, as CI does.
       361 offline tests pass, Release build clean
-- [ ] **Verify with 2.1.358 and raise `CliVersion.Tested`.** All live tests with 2.1.358; README, the Marketplace
+- [x] **Verify with 2.1.358 and raise `CliVersion.Tested`.** All live tests with 2.1.358; README, the Marketplace
       overview, CONTRIBUTING and the changelog say so.
+      The first run, before this phase's fixes, passed 22 of 24: the API was out of reach for a while, which failed the plan
+      mode test (the bug above) and the router's (answers over 4 s; it passes on its own). With them `--live-all` passes 24 of
+      24 ($0.2306, 2.5 min). `Tested` is 2.1.358, `Required` stays 2.1.318. 361 offline tests pass, Release build clean
 
 ---
 
