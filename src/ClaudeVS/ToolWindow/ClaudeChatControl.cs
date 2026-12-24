@@ -711,6 +711,21 @@ namespace ClaudeVS.ToolWindow
             ClaudeOutputPane.WriteLine("Mode: " + m.ToControl());
         }
 
+        /// <summary>
+        /// Claude Code is in another mode than the chat shows (Phase 141): you approved a plan, or Claude entered plan mode.
+        /// The chip, the routing and a restart follow it; nothing is sent back.
+        /// </summary>
+        private void OnModeChanged(string name)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!(ChoiceNames.FromCli(name) is PermissionModeChoice m) || m == _mode) return;
+            _mode = m;
+            UpdateChips();
+            UpdateRouteHint();
+            ClaudeOutputPane.WriteLine("Mode, changed by Claude Code: " + m.ToControl());
+            Announce("Claude is now in " + m.Describe().Label + " mode");
+        }
+
         /// <summary>Input box border: accent color while typing, the normal border otherwise.</summary>
         private void SetInputFocused(bool focused) =>
             _inputBox.SetResourceReference(Border.BorderBrushProperty, focused ? EnvironmentColors.SystemHighlightBrushKey : EnvironmentColors.ToolWindowBorderBrushKey);

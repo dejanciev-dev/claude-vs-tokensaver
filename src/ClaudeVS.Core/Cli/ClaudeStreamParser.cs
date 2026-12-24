@@ -112,6 +112,8 @@ namespace ClaudeVS.Core.Cli
                         PreCompactTokens = json.SelectToken("compact_metadata.pre_tokens")?.Value<long?>() ?? 0,
                         Text = (string)json.SelectToken("compact_metadata.trigger"),
                     } };
+                case "status": // also "compacting" and "requesting", without a mode
+                    return json["permissionMode"]?.Type == JTokenType.String ? new[] { new ClaudeEvent { Kind = ClaudeEventKind.ModeChanged, Text = json.Str("permissionMode") } } : None;
                 case "api_retry":
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.ApiRetry, Payload = json } };
                 case "session_writes_lost": // 2.1.332

@@ -4459,9 +4459,12 @@ belongs to the prompt before. `command_lifecycle` says when Claude Code takes, s
 Planned on 2026-12-24, after Phase 140, on its branch. Claude Code sends messages that answer nothing the chat asked. Read
 in the Agent SDK's types (0.3.358) and probed with 2.1.358 on Haiku; the chat drops these without a word.
 
-- [ ] **The mode shown is the mode Claude is in.** Approving a plan takes Claude Code out of plan mode, and Claude can enter
+- [x] **The mode shown is the mode Claude is in.** Approving a plan takes Claude Code out of plan mode, and Claude can enter
       it by itself; both come as a `status` message. The chat stays on *Plan*: Auto goes on routing for plan mode, and a
       restart starts in it again.
+      `ClaudeEventKind.ModeChanged`. Claude Code says each switch of yours too, after its answer; while a later one is on its
+      way the session leaves out the old mode. `Test_ModeChanged_ByClaudeCode` (with the stand-in for `claude`); 390 offline
+      tests pass, Release build clean. Not yet run in VS
 - [ ] **What hooks say.** A prompt a `UserPromptSubmit` hook blocks ends with nothing in the chat, and a hook's
       `systemMessage` is lost (`informational`). Show both; the blocked prompt goes back into the box.
 - [ ] **/clear clears the chat.** Claude Code starts a new session (`conversation_reset`), but the old conversation stays on

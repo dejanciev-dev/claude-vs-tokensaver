@@ -369,8 +369,15 @@ namespace ClaudeVS.Core.Cli
         {
             Options.PermissionMode = mode;
             if (!IsRunning) return;
-            await SendControlAsync(new JObject { ["subtype"] = "set_permission_mode", ["mode"] = mode.ToControl() }).ConfigureAwait(false);
+            string id = Guid.NewGuid().ToString("N");
+            _modeSwitches[id] = true;
+            await SendControlAsync(new JObject { ["subtype"] = "set_permission_mode", ["mode"] = mode.ToControl() }, id).ConfigureAwait(false);
         }
+
+        // Mode switches Claude Code hasn't answered yet. It says each new mode after its answer: while a later switch is on
+        // its way, the mode it says is already an old one.
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _modeSwitches =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, bool>();
 
         /// <summary>Extended thinking on or off (control request <c>set_max_thinking_tokens</c>; 0 = off, null = default).</summary>
         public bool ThinkingEnabled { get; private set; } = true;
@@ -438,10 +445,10 @@ namespace ClaudeVS.Core.Cli
             ["response"] = new JObject { ["subtype"] = "success", ["request_id"] = requestId, ["response"] = answer },
         }.ToString(Formatting.None));
 
-        private Task SendControlAsync(JObject request)
+        private Task SendControlAsync(JObject request, string id = null)
         {
             if (!IsRunning) return Task.CompletedTask;
-            var payload = new JObject { ["type"] = "control_request", ["request_id"] = Guid.NewGuid().ToString("N"), ["request"] = request };
+            var payload = new JObject { ["type"] = "control_request", ["request_id"] = id ?? Guid.NewGuid().ToString("N"), ["request"] = request };
             return WriteLineAsync(payload.ToString(Formatting.None));
         }
 
@@ -653,7 +660,16 @@ namespace ClaudeVS.Core.Cli
                         if (ev.Kind == ClaudeEventKind.HookCallback) { Task.Run(() => AnswerHookAsync(ev)); continue; }
                         if (ev.Kind == ClaudeEventKind.UnsupportedRequest) Task.Run(() => AnswerErrorAsync(ev.RequestId, ev.Text));
                         if (ev.Kind == ClaudeEventKind.TurnCompleted) { IsBusy = false; MarkNotesStranded(); }
-                        if (ev.Kind == ClaudeEventKind.ControlResponse) CompletePending(ev);
+                        if (ev.Kind == ClaudeEventKind.ControlResponse)
+                        {
+                            if (ev.RequestId != null) _modeSwitches.TryRemove(ev.RequestId, out _);
+                            CompletePending(ev);
+                        }
+                        if (ev.Kind == ClaudeEventKind.ModeChanged)
+                        {
+                            if (!_modeSwitches.IsEmpty) continue;
+                            if (ChoiceNames.FromCli(ev.Text) is PermissionModeChoice now) Options.PermissionMode = now; // a restart goes on in it
+                        }
                         Raise(ev);
                     }
                 }
