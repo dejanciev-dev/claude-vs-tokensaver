@@ -95,6 +95,7 @@ All notable changes to this project are listed here. The format follows
   chat now asks again before the prompt goes, and before the next one if need be.
 - **A model switch that Claude Code refuses is said in the chat**, with the model that answers instead, and is asked for
   again with the next prompt. Before, the chat took the switch as made.
+- **A heading that ends in "C#" keeps its #** in Claude's answers ("Learn C#" was drawn "Learn C").
 - **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
   you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
   typing (as VS Code 2.1.354).

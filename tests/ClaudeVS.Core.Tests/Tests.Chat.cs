@@ -661,6 +661,18 @@ namespace ClaudeVS.Core.Tests
             True(!b[1].SameAs(ClaudeVS.Core.Markdown.MarkdownParser.Parse("> Back up first.")[0]), "an alert's line differs from a plain quote");
         }
 
+        private static void Test_Markdown_HeadingsWithSharps()
+        {
+            // Phase 135: "## Learn C#" lost its "#", taken for the closing ones, which need a blank before them
+            string H(string s) { var b = ClaudeVS.Core.Markdown.MarkdownParser.Parse(s)[0]; return b.Kind + " " + b.Level + " " + string.Join(",", b.Inlines); }
+            Eq("Heading 2 Text:Learn C#", H("## Learn C#"));
+            Eq("Heading 1 Text:F# and C#", H("# F# and C# #"), "closing # after a blank");
+            Eq("Heading 2 Text:C++", H("## C++ ##"), "closing ##");
+            Eq("Heading 3 Text:Issue #", H("### Issue \\#"), "escaped");
+            Eq("learn-c", ClaudeVS.Core.Markdown.MarkdownParser.Parse("## Learn C#")[0].Anchor, "its anchor, as GitHub's");
+            True(ClaudeVS.Core.Markdown.MarkdownHtml.Render("## C# 14").Contains(">C# 14</h2>"), "in the export");
+        }
+
         private static void Test_Markdown_UnderlinedHeadings()
         {
             // Phase 98: "Title" over === or --- is a heading
