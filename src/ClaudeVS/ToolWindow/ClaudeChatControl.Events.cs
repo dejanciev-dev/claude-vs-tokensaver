@@ -222,6 +222,11 @@ namespace ClaudeVS.ToolWindow
                         break;
                     case ClaudeEventKind.TurnCompleted:
                         FlushText();
+                        if (_stopping && _tasks.GoesOnAfterStop() is string goesOn)
+                        {
+                            Append("\n  ⚙ " + goesOn + "\n");
+                            Announce(goesOn);
+                        }
                         _stopping = false;
                         var turn = _prompts.Ended() ?? new TurnPrompt();
                         SetBusy(_prompts.Count > 0); // still busy if more prompts were queued

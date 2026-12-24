@@ -4492,7 +4492,9 @@ host declares `perTaskStopAffordance` (the chat has a Stop on each row, but neve
 either way; a long foreground command can be moved to the background like an agent; `get_task_output` reads what a command
 has printed, without a model call; and when the process ends, its background work ends with it.
 
-- [ ] **Stop ends the turn, not the agents in the background.** Declare it, say after a Stop what goes on, and *Stop all*.
+- [x] **Stop ends the turn, not the agents in the background.** Declare it, say after a Stop what goes on, and *Stop all*.
+      `PersonAnswers` declares it, `GoesOnAfterStop` says it. `Test_Background_StopLeavesIt`; 394 offline tests pass, Release
+      build clean. Not yet run in VS
 - [ ] **A long command can go on in the background**, as an agent can: *Background* on its row.
 - [ ] **What a background command prints.** *Output* on its row, kept up to date while it runs.
 - [ ] **The list keeps step.** An agent that is resumed runs again, housekeeping tasks stay out, and one that is gone from

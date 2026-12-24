@@ -213,7 +213,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public bool EditNotesHook { get; set; }
 
-        /// <summary>Permission requests go to a person (the chat): Claude Code may also ask about calls that auto mode could not check.</summary>
+        /// <summary>A person sits at the session (the chat): Claude Code may also ask about calls that auto mode could not check, and Stop leaves background agents running.</summary>
         public bool PersonAnswers { get; set; }
         /// <summary>
         /// <c>--prompt-suggestions true</c>: after a turn's result the CLI sends a predicted next prompt
