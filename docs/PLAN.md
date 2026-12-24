@@ -4322,6 +4322,22 @@ Planned on 2026-12-24, after Phase 135, from the same reading of `MarkdownParser
       `[text][label]`, `[label][]` and `[label]` link there. "[Note]: soon" is no address and stays. A screen reader still hears
       the brackets' text only. `Test_Markdown_ReferenceLinks`; 369 offline tests pass, Release build clean
 
+## Phase 137 — More test runs and git commands summarized on their rows
+
+Planned on 2026-12-24 on Phase 132's branch. Rows whose first three lines say little: run through `RunResults`, these
+outputs gave no summary. git and `node --test` captured here, as is Microsoft.Testing.Platform's; pytest, cargo, mocha
+and Playwright (not installed) from their documented output.
+
+- [ ] **A test program's own summary, and quiet pytest.** Microsoft.Testing.Platform prints "Test run summary: Failed!"
+      and a line per count when the test program is run itself; `pytest -q` prints its last line without the "=====". Neither
+      is read.
+- [ ] **cargo test, node --test, mocha and Playwright.** Counts and failing tests' names, as for the others; a cargo
+      build's warnings counted too.
+- [ ] **git merge, pull and rebase.** "Merged · 1 file · +1 −1", "Fast-forwarded …", "Up to date", "Rebased feat", and the
+      files in conflict, in red.
+- [ ] **git switch, stash, and a branch that has diverged.** "On main", "Stashed", a commit on a detached HEAD (not read
+      today), and "1 ahead, 1 behind" beside "Clean".
+
 ---
 
 ## Working in Visual Studio — daily loop
