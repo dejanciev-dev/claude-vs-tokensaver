@@ -63,7 +63,6 @@ namespace ClaudeVS.ToolWindow
                 prompt.Joined = true;
                 into.Record?.Join(prompt.Record); // one turn, logged once
                 if (!into.Begun && into.Id != null) _ranTogether[into.Id] = prompt.Id;
-                if (_turnAnswer.Length > 0) _turnAnswer.Append("\n\n"); // what Claude says before and after it are separate paragraphs
             }
             prompt.Draw();
             RefreshQueuedPanel();

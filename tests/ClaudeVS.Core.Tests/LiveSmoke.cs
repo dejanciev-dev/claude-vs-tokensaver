@@ -71,6 +71,7 @@ namespace ClaudeVS.Core.Tests
                 ("live (Plan)", new[] { "--live", "", "Plan" }), // Haiku's full ID keeps plan mode on Haiku
                 ("live (Accept Edits)", new[] { "--live" }),
                 ("requests", new[] { "--live-requests" }), // two agents ask for permission at once; Stop with a request open (Phase 139)
+                ("queued", new[] { "--live-queued" }), // prompts sent while Claude works: joined, run together, taken back (Phase 140)
                 ("mcp-questions", new[] { "--live-mcp-questions" }), // an MCP server's form and link, and a tool that takes an object (Phase 139)
                 ("restart", new[] { "--live-restart" }), // a CLAUDE.md written mid-conversation, read after a restart in place (Phase 76)
                 ("session", new[] { "--live-session" }),
