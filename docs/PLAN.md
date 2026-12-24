@@ -4418,6 +4418,25 @@ Planned on 2026-12-24 with Phase 138, on its branch. Rows and the permission bar
       `markdown` failed on the item above and passed twice after its fix, as did `links` and `export`. MANUAL-CHECKS §34 has four new
       rows for the bar and the card, none of them run yet
 
+## Phase 140 — A prompt sent while Claude works
+
+Planned on 2026-12-24, after Phase 139, on its branch. The chat counts on one result for each prompt. Probed with 2.1.358
+on Haiku: a prompt sent during a tool call joins the running turn, and prompts that waited behind plain text run together,
+so two or three prompts end in one result. The chat then stays busy for good, and every later footer, cost and bookmark
+belongs to the prompt before. `command_lifecycle` says when Claude Code takes, starts and drops each prompt, by its id.
+
+- [ ] **The chat keeps step with the turns.** Each prompt goes out with an id; one that joins the running turn is drawn there
+      and ends with it, one Claude Code starts by itself takes no prompt's place, and a Claude Code that sends no
+      `command_lifecycle` is counted as before.
+- [ ] **The running turn keeps its model.** `set_model` applies at once, also to the turn that runs: with Auto, a short question
+      sent while Opus works moved the rest of Opus's turn to Haiku and wrote its cache again. A prompt sent while Claude
+      works isn't routed; a model you picked yourself still switches, as `/model` does.
+- [ ] **Queued prompts can be edited, removed or sent now**, as VS Code's (`cancel_async_message`, `interrupt`); those still
+      waiting when Claude Code stops unexpectedly go back into the box.
+- [ ] **Joined prompts in a saved conversation.** Claude Code keeps one as an attachment (`queued_command`), not as a message:
+      a resumed conversation, its export and the search in your prompts leave it out.
+- [ ] **Verified with the real CLI.** A live test of a prompt that joins, prompts that run together and one taken back; docs.
+
 ---
 
 ## Working in Visual Studio — daily loop
