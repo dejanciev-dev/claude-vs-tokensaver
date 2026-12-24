@@ -235,8 +235,9 @@ namespace ClaudeVS.Core.Cli
             RequestAsync(new JObject { ["subtype"] = "stop_task", ["task_id"] = taskId }, TimeSpan.FromSeconds(15));
 
         /// <summary>
-        /// Moves a running foreground agent to the background (control request <c>background_tasks</c> with the Agent
-        /// call's id, verified with 2.1.318): Claude gets on with the turn and is told when the agent finishes.
+        /// Moves a running foreground agent or command to the background (control request <c>background_tasks</c> with the
+        /// tool call's id, verified with 2.1.318 for an agent and 2.1.358 for a command): Claude gets on with the turn and
+        /// is told when it finishes.
         /// True when the CLI says it was moved.
         /// </summary>
         public async Task<bool> MoveToBackgroundAsync(string toolUseId)

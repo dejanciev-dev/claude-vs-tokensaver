@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **A long command can go on in the background.** *Background*, in the list above the box, now also moves a shell command
+  Claude waits for (a build, a test run), not only an agent: Claude carries on and is told when it finishes.
 - **Why Claude Code asks, in the permission bar.** Its own reason shows, not only a hook's: "This command changes directory
   before running a version-control command, which can pick up untrusted hooks …", or that a file is protected and so is
   asked for in Accept edits mode too. **Always allow** isn't offered where Claude Code says it must not be.

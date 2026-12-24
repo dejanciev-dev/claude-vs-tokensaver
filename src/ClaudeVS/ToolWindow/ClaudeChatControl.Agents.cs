@@ -213,7 +213,7 @@ namespace ClaudeVS.ToolWindow
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
                 if (t.CanMoveToBackground)
                 {
-                    var bg = SmallButton("Background", "Run in background: Claude carries on now and is told when this agent finishes");
+                    var bg = SmallButton("Background", "Run in background: Claude carries on now and is told when this " + (t.IsAgent ? "agent" : "command") + " finishes");
                     bg.Click += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); bg.IsEnabled = false; MoveTaskToBackground(t); };
                     buttons.Children.Add(bg);
                 }

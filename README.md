@@ -379,7 +379,7 @@ Requirements: Visual Studio 2022 17.14+ or 2026 with the **Visual Studio extensi
 the .NET 8 SDK.
 
 ```
-dotnet test tests/ClaudeVS.Core.Tests                                   # 394 offline tests
+dotnet test tests/ClaudeVS.Core.Tests                                   # 395 offline tests
 msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → src/ClaudeVS/bin/Release/ClaudeVS.vsix
 ```
 
