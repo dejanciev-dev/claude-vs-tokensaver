@@ -4350,6 +4350,36 @@ and Playwright (not installed) from their documented output.
       `GitSwitchLine` lists what git prints on a switch: with any other line the output is another command's too, and stays as it
       is. A checkout of a commit reads "At 159de78 (no branch)", `git reset --hard` "At 159de78". `Test_RunResults_GitBranches` with captured output; 372 offline tests pass, Release build clean
 
+## Phase 138 — No request of Claude Code's left without an answer
+
+Planned on 2026-12-24, after Phase 137. Claude Code waits, without a limit, for the answer to each request it sends, so
+one that the extension loses leaves the turn hanging. Probed with 2.1.358 on Haiku: four ways to lose one.
+
+- [ ] **Two requests at once.** Two subagents (or two calls in one message) ask for permission within a second, before the
+      first is answered. The bar holds one: the second takes its place, and the first agent waits for good. The bar takes
+      them in turn and says how many wait and which agent asks.
+- [ ] **A request taken back.** `control_cancel_request`, sent when you stop the turn with a request open, isn't read: the
+      bar stays, and *Allow* then says "Allowed" for a call that is gone. The bar or the card goes.
+- [ ] **Arguments of any type.** An MCP tool's `query` or `command` may be an object or a list: reading it as text throws,
+      so the permission request never shows, and a saved session with such a call doesn't open. Also: a request of a kind
+      the extension doesn't know is answered with an error, as Claude Code expects, not with silence.
+- [ ] **Questions from MCP servers.** A server can ask you for input during a call (`elicitation`: a form, or a link to
+      open). Claude Code passes it on to the extension, which ignores it. A card with the form's fields, checked as the
+      server's schema asks, or the link with its address in full; **Send** / **Open**, and **Decline**.
+
+## Phase 139 — What a tool is given, before and after it runs
+
+Planned on 2026-12-24 with Phase 138, on its branch. Rows and the permission bar name only the arguments they know.
+
+- [ ] **The permission bar shows all of an MCP tool's arguments.** For a tool that isn't Claude Code's own it shows
+      `query`, `url` and a few more, else only its name: "Allow db · run?" for `{"sql": "DROP TABLE orders"}`.
+- [ ] **Tool rows say what the tool was given.** An MCP row has no arguments at all, and *Skill*, *TaskStop*, *SendMessage*,
+      *CronCreate*… only their name.
+- [ ] **A command of several lines.** Its row shows the first line, which often is `cd "…"` or `X="…"` alone. Show the first
+      line that does something.
+- [ ] **Verified with the real CLI.** A live test for an MCP server's questions and arguments, and for two requests at once,
+      with the test program as the server; all live tests; MANUAL-CHECKS for what is only seen in Visual Studio.
+
 ---
 
 ## Working in Visual Studio — daily loop
