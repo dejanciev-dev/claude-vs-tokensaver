@@ -90,6 +90,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Two permission requests at once.** When a second subagent asked for permission before you had answered the first, its
+  request took the first one's place in the permission bar, and the first agent waited forever. The bar now takes them in
+  turn, and says which agent asks and how many more wait.
 - **Plan mode stays on Haiku after a network hiccup.** When Claude Code couldn't reach the API to check Haiku's model ID,
   it left the model as it was, and in plan mode the whole conversation went on with Sonnet, at many times the price. The
   chat now asks again before the prompt goes, and before the next one if need be.

@@ -106,7 +106,6 @@ namespace ClaudeVS.ToolWindow
         private void ShowPermission(ClaudeEvent ev)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            _pendingPermission = ev;
             var p = _permPrompt = PermissionPrompt.From(ev.ToolName, ev.ToolInput, ev.Payload);
             var a = ChatTheme.Accents(this);
             var c = (a.Running as SolidColorBrush)?.Color ?? Colors.Goldenrod;
@@ -118,6 +117,10 @@ namespace ClaudeVS.ToolWindow
             var title = new System.Windows.Documents.Run(p.Title);
             title.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, Microsoft.VisualStudio.PlatformUI.EnvironmentColors.ToolWindowTextBrushKey);
             _permTitle.Inlines.Add(title);
+            _permTitleNote = new System.Windows.Documents.Run { FontWeight = FontWeights.Normal };
+            _permTitleNote.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, Microsoft.VisualStudio.PlatformUI.EnvironmentColors.SystemGrayTextBrushKey);
+            _permTitle.Inlines.Add(_permTitleNote);
+            ShowPermissionNote();
 
             _permDescription.Text = p.Description ?? "";
             _permDescription.Visibility = p.Description == null ? Visibility.Collapsed : Visibility.Visible;
@@ -144,6 +147,47 @@ namespace ClaudeVS.ToolWindow
             _permFeedback.Clear();
             _permission.Visibility = Visibility.Visible;
             Announce($"Claude asks: {p.Title} {p.Description ?? p.Detail}.{(p.HookReason == null ? "" : " " + p.HookReason + ".")} The Allow and Deny buttons are above the prompt box.", assertive: true);
+        }
+
+        private System.Windows.Documents.Run _permTitleNote;
+
+        /// <summary>After the bar's question: which agent asks, and how many more wait (Phase 138).</summary>
+        private void ShowPermissionNote()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_permTitleNote == null || !(_pendingPermission is ClaudeEvent ev)) return;
+            string agentId = ev.Payload?["agent_id"]?.Type == JTokenType.String ? (string)ev.Payload["agent_id"] : null;
+            _permTitleNote.Text = OpenRequests.BarNote(agentId, _tasks.Find(agentId), _requests.BarCount);
+        }
+
+        /// <summary>A request was answered or taken back: Claude waits for you only while another is open.</summary>
+        private void RequestDone(string requestId)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            _requests.Remove(requestId);
+            _waitingForUser = _requests.Count > 0;
+            if (!_waitingForUser) ClearWaitingNotice();
+            RenderActivity();
+            ShowPermissionNote();
+        }
+
+        private System.Windows.Threading.DispatcherTimer _permPause;
+
+        /// <summary>
+        /// The next request takes the bar (Phase 138). Its buttons wait a moment, so a second click meant for the last
+        /// one doesn't allow what you haven't read.
+        /// </summary>
+        private void ShowNextPermission()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!(_pendingPermission is ClaudeEvent next)) return;
+            ShowPermission(next);
+            void Enable(bool on) => _permAllow.IsEnabled = _permAlways.IsEnabled = _permDeny.IsEnabled = on;
+            Enable(false);
+            _permPause?.Stop();
+            _permPause = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            _permPause.Tick += (s, e) => { ((System.Windows.Threading.DispatcherTimer)s).Stop(); Enable(true); };
+            _permPause.Start();
         }
 
         /// <summary>
@@ -239,16 +283,16 @@ namespace ClaudeVS.ToolWindow
         private void DropOpenRequests()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            bool permission = _pendingPermission != null;
-            _pendingPermission = null;
+            int permissions = _requests.BarCount;
+            _requests.Clear();
             _permPrompt = null;
             _permission.Visibility = Visibility.Collapsed;
             _waitingForUser = false;
             int cards = _view.CloseOpenCards();
             ClearWaitingNotice();
-            if (!permission && cards == 0) return;
+            if (permissions == 0 && cards == 0) return;
             RenderActivity();
-            Append("\n" + Core.Cli.SessionNotices.EndedWhileWaiting(permission, cards) + "\n");
+            Append("\n" + Core.Cli.SessionNotices.EndedWhileWaiting(permissions, cards) + "\n");
         }
 
         /// <summary>Allow (once or always) or deny; a denial can carry what to do instead.</summary>
@@ -272,12 +316,9 @@ namespace ClaudeVS.ToolWindow
             _permFeedback.Clear();
             var req = _pendingPermission;
             var prompt = _permPrompt;
-            _pendingPermission = null;
             _permPrompt = null;
             _permission.Visibility = Visibility.Collapsed;
-            _waitingForUser = false;
-            ClearWaitingNotice();
-            RenderActivity();
+            if (req != null) RequestDone(req.RequestId);
             System.Threading.Interlocked.Exchange(ref _lastOutputTicks, DateTime.UtcNow.Ticks);
             if (req == null || _session == null) return;
 
@@ -291,6 +332,7 @@ namespace ClaudeVS.ToolWindow
             string denyMessage = feedback != null ? "The user denied this and said what to do instead: " + feedback : null;
             var session = _session;
             Fire(() => session.RespondToPermissionAsync(req.RequestId, req.ToolInput ?? new JObject(), allow, denyMessage, rules));
+            ShowNextPermission();
             _prompt.Focus();
         }
     }

@@ -4355,9 +4355,13 @@ and Playwright (not installed) from their documented output.
 Planned on 2026-12-24, after Phase 137. Claude Code waits, without a limit, for the answer to each request it sends, so
 one that the extension loses leaves the turn hanging. Probed with 2.1.358 on Haiku: four ways to lose one.
 
-- [ ] **Two requests at once.** Two subagents (or two calls in one message) ask for permission within a second, before the
+- [x] **Two requests at once.** Two subagents (or two calls in one message) ask for permission within a second, before the
       first is answered. The bar holds one: the second takes its place, and the first agent waits for good. The bar takes
       them in turn and says how many wait and which agent asks.
+      `OpenRequests` keeps what waits, in order, and the bar shows its first; answering one brings the next, whose buttons
+      wait 0.6 s, so a second click meant for the last one doesn't allow it. "Waiting for you" stays while any is open. The note
+      after the question names the agent (`agent_id`, its task's description). `Test_OpenRequests_InTurn`; 373 offline tests
+      pass, Release build clean. Not yet run in VS
 - [ ] **A request taken back.** `control_cancel_request`, sent when you stop the turn with a request open, isn't read: the
       bar stays, and *Allow* then says "Allowed" for a call that is gone. The bar or the card goes.
 - [ ] **Arguments of any type.** An MCP tool's `query` or `command` may be an object or a list: reading it as text throws,
