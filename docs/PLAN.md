@@ -4236,6 +4236,26 @@ Checked, nothing to change:
   Rewind here puts files back only, and a fork keeps the chat's mode
 - Saving a terminal diff losing your text: edits here are accepted in the chat, never by saving a diff tab
 
+## Phase 134 — Keep up with Claude Code 2.1.358, and a model that wasn't switched
+
+Planned on 2026-12-24 on Phase 132's branch, with 2.1.358 installed. Its one entry (auto mode checks an `rm` in Git Bash
+whose target isn't written out) is Claude Code's own decision: nothing to change here. The live tests, run four at a
+time, found a bug of the extension's own: with the API out of reach for a moment, `set_model` was refused
+(`error_code: check_unreachable`, "Couldn't confirm model … so the model was not changed"), the refusal was dropped, and
+plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
+
+- [ ] **Haiku in plan mode after a check that couldn't be made.** The session asks once per process for Haiku's full ID
+      and never looks at the answer. Read it before the prompt goes, ask again when it was refused, and again before the
+      next prompt when that didn't help. A stand-in for `claude` in the offline tests, so that what the session sends
+      after a refusal can be tested.
+- [ ] **A refused model switch says so.** `SetModelAsync` takes the new model as the current one whatever Claude Code
+      answers, so the next turn doesn't ask again. Keep the old one, and say in the chat that the switch was refused and
+      which model answers.
+- [ ] **Live tests side by side.** `--live-all` takes 3 minutes one after another. Run them four at a time, each in its own
+      process, the Haiku router's (it checks answer times) alone; each test's output whole, and the same summary.
+- [ ] **Verify with 2.1.358 and raise `CliVersion.Tested`.** All live tests with 2.1.358; README, the Marketplace
+      overview, CONTRIBUTING and the changelog say so.
+
 ---
 
 ## Working in Visual Studio — daily loop
