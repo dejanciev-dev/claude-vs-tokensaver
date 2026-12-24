@@ -4501,8 +4501,10 @@ has printed, without a model call; and when the process ends, its background wor
 - [x] **What a background command prints.** *Output* on its row, kept up to date while it runs.
       `TaskOutput`, `ClaudeChatControl.TaskOutput.cs`: read every 2 seconds while it is open, the last 8 KB, once more at the
       end. `Test_Background_Output`; 396 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **The list keeps step.** An agent that is resumed runs again, housekeeping tasks stay out, and one that is gone from
+- [x] **The list keeps step.** An agent that is resumed runs again, housekeeping tasks stay out, and one that is gone from
       Claude Code's list doesn't run forever.
+      By `run_id`, `ambient` and the whole list in `background_tasks_changed`, as the SDK's types describe them; only the list was
+      probed. `Test_Background_ListKeepsStep`; 397 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **Nothing in the background ends without a word.** New chat, a restart, another folder or a rewound conversation end
       it: ask first. Another session opens in a window of its own, as while Claude works.
 - [ ] **Verified with the real CLI.** A live test of Stop, moving a command and its output; docs.

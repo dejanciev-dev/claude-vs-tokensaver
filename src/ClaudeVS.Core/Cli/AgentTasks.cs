@@ -13,6 +13,8 @@ namespace ClaudeVS.Core.Cli
     public sealed class AgentTask
     {
         public string TaskId { get; set; }
+        /// <summary>This run of it (2.1.358): an agent that is resumed keeps its task id and gets a new, later one.</summary>
+        public string RunId { get; set; }
         /// <summary>The Agent (or Bash) tool call that started it; <c>background_tasks</c> takes this id.</summary>
         public string ToolUseId { get; set; }
         /// <summary>The agent that started this task (a subagent's own shell command or agent), or null.</summary>
@@ -140,6 +142,10 @@ namespace ClaudeVS.Core.Cli
         private readonly List<AgentTask> _tasks = new List<AgentTask>();
         // A message can come before its task_started
         private readonly AgentRequestCosts _costs = new AgentRequestCosts();
+        // Claude Code's own housekeeping ("ambient"): not shown
+        private readonly HashSet<string> _ambient = new HashSet<string>(StringComparer.Ordinal);
+        // What its last background_tasks_changed listed
+        private HashSet<string> _listed = new HashSet<string>(StringComparer.Ordinal);
 
         public IReadOnlyList<AgentTask> Tasks => _tasks;
         public int RunningCount => _tasks.Count(t => t.IsRunning);
@@ -225,12 +231,26 @@ namespace ClaudeVS.Core.Cli
 
             string id = (string)json["task_id"];
             if (string.IsNullOrEmpty(id)) return false;
+            if (IsAmbient(json)) _ambient.Add(id);
+            if (_ambient.Contains(id)) return _tasks.RemoveAll(x => x.TaskId == id) > 0;
             var t = Find(id);
+            string run = (string)json["run_id"];
+            if (t?.RunId != null && run != null && string.CompareOrdinal(run, t.RunId) < 0) return false; // late: of a run before
             if (t == null)
             {
                 t = new AgentTask { TaskId = id, StartedUtc = now };
                 _tasks.Add(t);
             }
+            else if (subtype == "task_started" && !t.IsRunning && run != null && run != t.RunId)
+            {
+                // An agent that was sent a message goes on (Phase 142)
+                t.Status = AgentTaskStatus.Running;
+                t.StartedUtc = now;
+                t.EndedUtc = null;
+                t.ReportedDurationMs = null;
+                t.Summary = null;
+            }
+            t.RunId = run ?? t.RunId;
             Fill(t, json);
             if (t.ToolUseId != null && _costs.Of(t.ToolUseId) is double priced && priced > 0) t.CostUsd = priced;
             t.Model = _costs.ModelOf(t.ToolUseId) ?? t.Model;
@@ -266,19 +286,44 @@ namespace ClaudeVS.Core.Cli
             return true;
         }
 
-        /// <summary>Adds running background tasks we have not seen start (e.g. after the window was reopened).</summary>
+        private static bool IsAmbient(JObject json) =>
+            json["ambient"]?.Type == JTokenType.Boolean && (bool)json["ambient"] || json["skip_transcript"]?.Type == JTokenType.Boolean && (bool)json["skip_transcript"];
+
+        /// <summary>
+        /// The whole list of what runs in the background. Adds what we have not seen start (e.g. after the window was
+        /// reopened); one that was listed and is gone has ended, though Claude Code didn't say how.
+        /// </summary>
         private bool ApplyBackgroundList(JArray list, DateTime now)
         {
             bool changed = false;
+            var listed = new HashSet<string>(StringComparer.Ordinal);
             foreach (var o in list?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
             {
                 string id = (string)o["task_id"];
-                if (string.IsNullOrEmpty(id) || Find(id) != null) continue;
+                if (string.IsNullOrEmpty(id)) continue;
+                listed.Add(id);
+                if (IsAmbient(o))
+                {
+                    _ambient.Add(id);
+                    changed |= _tasks.RemoveAll(x => x.TaskId == id) > 0;
+                    continue;
+                }
+                _ambient.Remove(id); // the flag can change
+                if (Find(id) != null) continue;
                 var t = new AgentTask { TaskId = id, StartedUtc = now, IsBackgrounded = true };
+                t.RunId = (string)o["run_id"];
                 Fill(t, o);
                 _tasks.Add(t);
                 changed = true;
             }
+            foreach (var t in _tasks.Where(t => t.IsRunning && t.IsBackgrounded && _listed.Contains(t.TaskId) && !listed.Contains(t.TaskId)))
+            {
+                t.Status = AgentTaskStatus.Stopped;
+                t.EndedUtc = now;
+                t.Activity = null;
+                changed = true;
+            }
+            _listed = listed;
             return changed;
         }
 
@@ -339,7 +384,7 @@ namespace ClaudeVS.Core.Cli
             return _tasks.Count != before;
         }
 
-        public void Clear() { _tasks.Clear(); _costs.Clear(); }
+        public void Clear() { _tasks.Clear(); _costs.Clear(); _ambient.Clear(); _listed.Clear(); }
 
         /// <summary>"2 agents running · 1 done", for the panel's header.</summary>
         public string Headline()
