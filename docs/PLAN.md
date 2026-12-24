@@ -4485,6 +4485,22 @@ in the Agent SDK's types (0.3.358) and probed with 2.1.358 on Haiku; the chat dr
       new session on /clear, plan mode entered by Claude. `--live-all` with 2.1.358: 28 of 28 ($0.25, 2.6 min). MANUAL-CHECKS
       §34 has four new rows, none of them run yet
 
+## Phase 142 — Background work
+
+Planned on 2026-12-24, after Phase 141, on its branch. Probed with 2.1.358 on Haiku: Stop ends background agents unless the
+host declares `perTaskStopAffordance` (the chat has a Stop on each row, but never said so), while background commands go on
+either way; a long foreground command can be moved to the background like an agent; `get_task_output` reads what a command
+has printed, without a model call; and when the process ends, its background work ends with it.
+
+- [ ] **Stop ends the turn, not the agents in the background.** Declare it, say after a Stop what goes on, and *Stop all*.
+- [ ] **A long command can go on in the background**, as an agent can: *Background* on its row.
+- [ ] **What a background command prints.** *Output* on its row, kept up to date while it runs.
+- [ ] **The list keeps step.** An agent that is resumed runs again, housekeeping tasks stay out, and one that is gone from
+      Claude Code's list doesn't run forever.
+- [ ] **Nothing in the background ends without a word.** New chat, a restart, another folder or a rewound conversation end
+      it: ask first. Another session opens in a window of its own, as while Claude works.
+- [ ] **Verified with the real CLI.** A live test of Stop, moving a command and its output; docs.
+
 ---
 
 ## Working in Visual Studio — daily loop
