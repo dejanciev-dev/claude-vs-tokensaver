@@ -493,7 +493,7 @@ namespace ClaudeVS.Core.Cli
             {
                 case AskUserQuestionTool.Name: what = "it has a question for you"; break;
                 case ExitPlanModeTool.Name: what = "its plan waits for your approval"; break;
-                case null: case "": what = "it waits for your answer"; break;
+                case null: case "": what = "an MCP server has a question for you"; break;
                 default:
                     string tool = toolName.StartsWith("mcp__", System.StringComparison.Ordinal) ? ToolCallView.Title(toolName, null).Name : toolName;
                     what = "it asks for permission to use " + tool; break;

@@ -163,6 +163,17 @@ namespace ClaudeVS.ToolWindow
                         NoticeIfOutOfView(ev); // a chat out of view says so in VS's main window (Phase 93)
                         FlashIfElsewhere(); // you are in another program (Phase 133)
                         break;
+                    case ClaudeEventKind.McpQuestion: // an MCP server's own question (Phase 138)
+                        FlushText();
+                        ClearSuggestion();
+                        _waitingForUser = true;
+                        SetStalled(false);
+                        ShowMcpQuestion(ev);
+                        _requests.AddCard(ev);
+                        _view.TagCard(ev.RequestId);
+                        NoticeIfOutOfView(ev);
+                        FlashIfElsewhere();
+                        break;
                     case ClaudeEventKind.UnsupportedRequest:
                         ClaudeOutputPane.WriteLine("Claude Code asked for something this extension can't answer: " + ev.Text);
                         break;
@@ -606,6 +617,23 @@ namespace ClaudeVS.ToolWindow
                 return true;
             }
             return false;
+        }
+
+        private void ShowMcpQuestion(ClaudeEvent ev)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var session = _session;
+            var q = McpQuestion.Parse(ev.Payload);
+            Announce($"The MCP server {q.Server} {(q.IsLink ? "asks you to open a web page" : "has a question")}: {Short(q.Message)}", assertive: true);
+            _view.AppendMcpQuestionCard(q, (answer, note) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (session != _session || session == null) { Append("\n  (that conversation has ended; the answer was not sent)\n"); return; }
+                RequestDone(ev.RequestId);
+                System.Threading.Interlocked.Exchange(ref _lastOutputTicks, DateTime.UtcNow.Ticks);
+                Append($"  {note}\n");
+                Fire(() => session.AnswerMcpQuestionAsync(ev.RequestId, answer));
+            });
         }
 
         private const string ReviewUnreadable = "\0unreadable";

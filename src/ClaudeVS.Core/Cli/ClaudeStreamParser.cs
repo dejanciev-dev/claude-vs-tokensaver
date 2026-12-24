@@ -370,6 +370,8 @@ namespace ClaudeVS.Core.Cli
                 return new[] { new ClaudeEvent { Kind = ClaudeEventKind.McpMessage, RequestId = json.Str("request_id"), ServerName = req.Str("server_name"), Payload = req["message"] as JObject } };
             if (req != null && req.Str("subtype") == "hook_callback")
                 return new[] { new ClaudeEvent { Kind = ClaudeEventKind.HookCallback, RequestId = json.Str("request_id"), Payload = req } };
+            if (req.Str("subtype") == "elicitation" && json.Str("request_id") != null)
+                return new[] { new ClaudeEvent { Kind = ClaudeEventKind.McpQuestion, RequestId = json.Str("request_id"), ServerName = req.Str("mcp_server_name"), Payload = req } };
             if (req == null || req.Str("subtype") != "can_use_tool") return Unanswerable(json, "Unsupported control request subtype: " + req.Str("subtype"));
             return new[] { new ClaudeEvent
             {

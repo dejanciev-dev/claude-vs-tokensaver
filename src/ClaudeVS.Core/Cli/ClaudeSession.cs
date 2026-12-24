@@ -415,6 +415,13 @@ namespace ClaudeVS.Core.Cli
             return WriteLineAsync(payload.ToString(Formatting.None));
         }
 
+        /// <summary>Your answer to an MCP server's question (<see cref="McpQuestion.Accept"/> or <see cref="McpQuestion.Decline"/>).</summary>
+        public Task AnswerMcpQuestionAsync(string requestId, JObject answer) => WriteLineAsync(new JObject
+        {
+            ["type"] = "control_response",
+            ["response"] = new JObject { ["subtype"] = "success", ["request_id"] = requestId, ["response"] = answer },
+        }.ToString(Formatting.None));
+
         private Task SendControlAsync(JObject request)
         {
             if (!IsRunning) return Task.CompletedTask;

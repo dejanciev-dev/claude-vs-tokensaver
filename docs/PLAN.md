@@ -4375,9 +4375,14 @@ one that the extension loses leaves the turn hanging. Probed with 2.1.358 on Hai
       arguments and results. `ClaudeEventKind.UnsupportedRequest`, answered by the session itself.
       `Test_ToolArguments_OfAnyType`, `Test_UnknownRequest_IsAnswered` (with the stand-in for `claude`); 376 offline tests
       pass, Release build clean
-- [ ] **Questions from MCP servers.** A server can ask you for input during a call (`elicitation`: a form, or a link to
+- [x] **Questions from MCP servers.** A server can ask you for input during a call (`elicitation`: a form, or a link to
       open). Claude Code passes it on to the extension, which ignores it. A card with the form's fields, checked as the
       server's schema asks, or the link with its address in full; **Send** / **Open**, and **Decline**.
+      `McpQuestion` reads the request (captured with 2.1.358, `Fixtures/cli-2.1.358-mcp-requests.jsonl`): text, numbers, yes/no,
+      one or several of a list, with titles, defaults, ranges, formats and patterns; the answer has the schema's types. Only
+      http and https addresses open, and the card names the site apart from the address, in letters that can't pass for others.
+      `TranscriptView.McpQuestion.cs` is the card. `Test_McpQuestion_Form_2_1_358`, `_Schemas`, `_Link`; 379 offline tests
+      pass, Release build clean. Not yet run in VS
 
 ## Phase 139 — What a tool is given, before and after it runs
 

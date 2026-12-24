@@ -93,6 +93,7 @@
     <Compile Include="ToolWindow\ClaudeChatControl.Bookmarks.cs" />
     <Compile Include="ToolWindow\ClaudeChatControl.Find.cs" />
     <Compile Include="ToolWindow\TranscriptView.cs" />
+    <Compile Include="ToolWindow\TranscriptView.McpQuestion.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
