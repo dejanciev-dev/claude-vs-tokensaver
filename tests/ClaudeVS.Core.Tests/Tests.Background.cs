@@ -36,6 +36,35 @@ namespace ClaudeVS.Core.Tests
             Eq("the command “npm run build”", list.InBackgroundText());
         }
 
+        private static void Test_Background_ListKeepsStep()
+        {
+            string State(AgentTaskList l) => string.Join(", ", l.Tasks.Select(t => t.TaskId + " " + t.Status + (t.Summary != null ? " " + t.Summary : "")));
+            // An agent that is sent a message after its end: the same id, a later run
+            var list = Tasks(BackgroundAgent, "'subtype':'task_notification','task_id':'a1','run_id':'r1','status':'completed','summary':'12 usages'");
+            Eq("a1 Completed 12 usages", State(list));
+            list.Apply(TaskMessage(BackgroundAgent));
+            Eq("a1 Completed 12 usages", State(list), "the same run said again");
+            list.Apply(TaskMessage(BackgroundAgent.Replace("'r1'", "'r2'")));
+            Eq("a1 Running", State(list), "it goes on");
+            True(!list.Apply(TaskMessage("'subtype':'task_notification','task_id':'a1','run_id':'r1','status':'completed'")), "late, of the run before");
+            Eq("the agent “Find usages”", list.InBackgroundText());
+
+            // Housekeeping stays out, also when it is only said later
+            list = Tasks("'subtype':'task_started','task_id':'w1','description':'watch','is_backgrounded':true,'task_type':'local_bash','ambient':true", "'subtype':'task_updated','task_id':'w1','patch':{'status':'completed'}");
+            True(list.IsEmpty, "not shown");
+            list = Tasks(BackgroundCommand);
+            list.Apply(TaskMessage("'subtype':'background_tasks_changed','tasks':[{'task_id':'b1','ambient':true}]"));
+            True(list.IsEmpty, "it turned out to be housekeeping");
+
+            // Gone from the list without a word
+            list = Tasks(BackgroundCommand, BackgroundAgent);
+            list.Apply(TaskMessage("'subtype':'background_tasks_changed','tasks':[{'task_id':'b1'}]"));
+            Eq("b1 Running, a1 Running", State(list), "one that wasn't listed yet may come with the next list");
+            list.Apply(TaskMessage("'subtype':'background_tasks_changed','tasks':[]"));
+            Eq("b1 Stopped, a1 Running", State(list), "it was there and is gone");
+            True(list.Find("b1").EndedUtc != null, "its time stands still");
+        }
+
         private static void Test_Background_Output()
         {
             string read = null, refused = null, before = null;

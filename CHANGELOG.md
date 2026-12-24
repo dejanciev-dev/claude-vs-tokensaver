@@ -117,6 +117,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **The list of agents and commands keeps step.** An agent that is sent another message after it finished shows as running
+  again; Claude Code's own housekeeping tasks stay out; and a task that is gone without a word no longer runs forever.
 - **/clear starts the chat over.** Claude Code forgot the conversation, but the chat went on showing it, with its *Rewind*
   buttons, meter and notes, and gave its name to the new session. Now the chat is cleared with it and the meter starts at
   0; the conversation before is in the sessions list.
