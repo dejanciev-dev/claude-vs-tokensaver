@@ -650,6 +650,21 @@ namespace ClaudeVS.Core.Tests
             Eq("Bold[Text:a\nb]", string.Join(",", ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines("**a<br>b**").Select(x => $"{x.Kind}[{string.Join(",", x.Children)}]")), "in bold");
         }
 
+        private static void Test_Markdown_BracketsBeforeLinks()
+        {
+            // Phase 135: "[" anywhere before a link took everything up to that link's address as its text
+            string R(string s) => string.Join(",", ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines(s).Select(x => x + (x.Url == null ? "" : "@" + x.Url)));
+            Eq("Text:items[0] is null, see ,Link:docs@https://a.b/c", R("items[0] is null, see [docs](https://a.b/c)"), "an index");
+            Eq("Text:Put [Fact] on it in ,Link:Test.cs@Test.cs:3", R("Put [Fact] on it in [Test.cs](Test.cs:3)"), "an attribute");
+            Eq("Link:items[0]@a.cs:4", R("[items[0]](a.cs:4)"), "brackets in the text");
+            Eq("Link:`a[`@a.cs", R("[`a[`](a.cs)"), "a bracket in code in the text");
+            Eq("Text:[a,Link:b@c.cs", R("[a[b](c.cs)"), "one never closed");
+            Eq("Text:[x] (y) [z]", R("[x] (y) [z]"), "no link");
+            Eq("Text:arr[i] then ,Image:shot@a.png", R("arr[i] then ![shot](a.png)"), "an image");
+            Eq("Text:a[1] and b[2]", R("a[1] and b[2]"));
+            True(ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines(new string('[', 100000)).Count == 1, "a hundred thousand of them are read at once");
+        }
+
         private static void Test_Markdown_Images()
         {
             // Phase 98: an image is a link with a picture sign, not "!" and a link

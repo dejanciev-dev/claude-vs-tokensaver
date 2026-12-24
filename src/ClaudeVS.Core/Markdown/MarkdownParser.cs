@@ -661,9 +661,7 @@ namespace ClaudeVS.Core.Markdown
                 // ![alt](path): an image (Phase 98), a link drawn with a picture sign
                 if (c == '!' && i + 1 < s.Length && s[i + 1] == '[')
                 {
-                    int close = s.IndexOf("](", i + 2, StringComparison.Ordinal);
-                    int paren = close > 0 ? s.IndexOf(')', close + 2) : -1;
-                    if (close > i && paren > close) { Emit(MdInlineKind.Image, s.Substring(i + 2, close - i - 2), s.Substring(close + 2, paren - close - 2).Trim()); i = paren + 1; continue; }
+                    if (LinkAt(s, i + 1, out string alt, out string source, out int after)) { Emit(MdInlineKind.Image, alt, source); i = after; continue; }
                 }
 
                 // :white_check_mark: and the other common shortcodes (Phase 107); unknown ones stay
@@ -685,9 +683,7 @@ namespace ClaudeVS.Core.Markdown
 
                 if (c == '[')
                 {
-                    int close = s.IndexOf("](", i + 1, StringComparison.Ordinal);
-                    int paren = close > 0 ? s.IndexOf(')', close + 2) : -1;
-                    if (close > i && paren > close) { Emit(MdInlineKind.Link, s.Substring(i + 1, close - i - 1), s.Substring(close + 2, paren - close - 2)); i = paren + 1; continue; }
+                    if (LinkAt(s, i, out string label, out string address, out int after)) { Emit(MdInlineKind.Link, label, address); i = after; continue; }
                 }
 
                 // <kbd>Ctrl</kbd>, <sup>2</sup>, <b>…</b> and the like (Phase 107); other tags stay as written
@@ -727,6 +723,69 @@ namespace ClaudeVS.Core.Markdown
             }
             if (plain.Length > 0) result.Add(new MdInline { Kind = MdInlineKind.Text, Text = plain.ToString() });
             return result;
+        }
+
+        /// <summary>The longest link text looked for, so an answer full of "[" is still read in one pass.</summary>
+        private const int MaxLinkText = 2000;
+
+        /// <summary>
+        /// The <c>[text](address)</c> whose "[" is at <paramref name="open"/> (Phase 135): its own "]" is the one that
+        /// closes it, brackets and code inside counted, with "(" right after. So <c>items[0] … [docs](url)</c> is a link on
+        /// "docs", not on all from "0".
+        /// </summary>
+        private static bool LinkAt(string s, int open, out string text, out string address, out int end)
+        {
+            text = address = null;
+            end = 0;
+            int close = BracketEnd(s, open);
+            if (close < 0 || close + 1 >= s.Length || s[close + 1] != '(') return false;
+            int paren = s.IndexOf(')', close + 2);
+            if (paren < 0) return false;
+            text = s.Substring(open + 1, close - open - 1);
+            address = s.Substring(close + 2, paren - close - 2).Trim();
+            end = paren + 1;
+            return true;
+        }
+
+        /// <summary>The "]" of the "[" at <paramref name="open"/>, brackets and code between them counted; -1 without one.</summary>
+        private static int BracketEnd(string s, int open)
+        {
+            int depth = 0;
+            for (int k = open; k < s.Length && k - open <= MaxLinkText; k++)
+            {
+                char c = s[k];
+                if (c == '\\') { k++; continue; }
+                if (c == '`' && CodeSpan(s, k, out _, out int after)) { k = after - 1; continue; }
+                if (c == '[') depth++;
+                else if (c == ']' && --depth == 0) return k;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// The code in backticks that starts at <paramref name="at"/>: closed by a run of just as many
+        /// (<c>``a`b``</c>). False when nothing closes it.
+        /// </summary>
+        private static bool CodeSpan(string s, int at, out string code, out int after)
+        {
+            int ticks = Run(s, at);
+            for (int k = at + ticks; (k = s.IndexOf('`', k)) >= 0;)
+            {
+                int run = Run(s, k);
+                if (run == ticks) { code = s.Substring(at + ticks, k - at - ticks).Trim(); after = k + run; return true; }
+                k += run;
+            }
+            code = null;
+            after = at;
+            return false;
+        }
+
+        /// <summary>How many times the character at <paramref name="at"/> comes in a row.</summary>
+        private static int Run(string s, int at)
+        {
+            int k = at;
+            while (k < s.Length && s[k] == s[at]) k++;
+            return k - at;
         }
 
         private static readonly Regex Shortcode = new Regex(@"\G:(?<c>[a-z0-9_+\-]{1,40}):", RegexOptions.Compiled);

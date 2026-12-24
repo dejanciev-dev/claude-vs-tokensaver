@@ -4288,8 +4288,11 @@ drawn wrong in the chat, the web-page export and the formatted copy.
       `Fence` takes any text without backticks or tildes after the marks; `FenceLanguage` reads the language: the first word,
       or the extension when a path stands there (`12:15:src/A.cs`). A title isn't shown. `Test_Markdown_FenceInfo`; 363
       offline tests pass, Release build clean
-- [ ] **Brackets before a link.** "items[0] is null, see [docs](…)" makes one link of all from "0" on, and so does
+- [x] **Brackets before a link.** "items[0] is null, see [docs](…)" makes one link of all from "0" on, and so does
       "Put [Fact] on it in [Test.cs](…)". A link's text ends at its own bracket.
+      `LinkAt` finds the bracket that closes the link's own (`BracketEnd`: brackets and code inside counted, 2,000 characters
+      at most) and wants "(" right after it. Images the same. `Test_Markdown_BracketsBeforeLinks`; 364 offline tests pass,
+      Release build clean
 - [ ] **Link addresses with parentheses, titles and <>.** `…/wiki/C_(lang)` is cut at the first ")", and
       `(https://a.b "Title")` and `(<my file.cs>)` keep what isn't the address, so they open nothing.
 
