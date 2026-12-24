@@ -201,8 +201,74 @@ namespace ClaudeVS.Core.Markdown
         /// </summary>
         public static List<MdBlock> Parse(string markdown, bool streaming = false)
         {
-            var blocks = new List<MdBlock>();
             var lines = (markdown ?? "").Replace("\r\n", "\n").Split('\n');
+            var outer = _references;
+            _references = References(lines, outer);
+            try { return ParseLines(lines, streaming); }
+            finally { _references = outer; }
+        }
+
+        private static readonly Regex ReferenceDef = new Regex(@"^ {0,3}\[(?<l>[^\]\[^][^\]\[]{0,200})\]:\s*(?:<(?<u>[^<>]+)>|(?<u>\S+))(?:\s+(?:""[^""]*""|'[^']*'))?\s*$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// The addresses of the answer being parsed that its links name (Phase 136): <c>[1]: https://…</c> for
+        /// <c>[the docs][1]</c>, <c>[docs][]</c> or <c>[1]</c>. Null outside <see cref="Parse"/>, or when it has none.
+        /// </summary>
+        [ThreadStatic] private static Dictionary<string, string> _references;
+
+        /// <summary>
+        /// Finds the <c>[label]: address</c> lines outside code that something refers to, and blanks them in
+        /// <paramref name="lines"/>. One nothing refers to is a list of sources, and "[Note]: soon" no address: both stay.
+        /// </summary>
+        private static Dictionary<string, string> References(string[] lines, Dictionary<string, string> outer)
+        {
+            Dictionary<string, (string Url, int Line)> found = null;
+            string fence = null;
+            var text = new StringBuilder();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string t = lines[i].Trim();
+                if (fence != null) { if (t.Length >= fence.Length && t.Trim(fence[0]).Length == 0) fence = null; continue; }
+                var f = Fence.Match(lines[i]);
+                if (f.Success) { fence = f.Groups[2].Value; continue; }
+                var m = t.StartsWith("[", StringComparison.Ordinal) ? ReferenceDef.Match(lines[i]) : Match.Empty;
+                if (!m.Success || m.Groups["u"].Value.IndexOfAny(new[] { '/', '\\', '#', '.' }) < 0) { text.Append(lines[i]).Append('\n'); continue; }
+                found = found ?? new Dictionary<string, (string, int)>(StringComparer.OrdinalIgnoreCase);
+                if (!found.ContainsKey(m.Groups["l"].Value)) found[m.Groups["l"].Value] = (m.Groups["u"].Value, i);
+            }
+            if (found == null) return outer;
+            string rest = text.ToString();
+            var result = outer == null ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) : new Dictionary<string, string>(outer, StringComparer.OrdinalIgnoreCase);
+            foreach (var d in found.Where(d => rest.IndexOf("[" + d.Key + "]", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                result[d.Key] = d.Value.Url;
+                lines[d.Value.Line] = "";
+            }
+            return result.Count > 0 ? result : null;
+        }
+
+        /// <summary><c>[text][label]</c>, <c>[label][]</c> or <c>[label]</c> at <paramref name="open"/>, when the answer gives that label an address.</summary>
+        private static bool ReferenceAt(string s, int open, out string text, out string address, out int end)
+        {
+            text = address = null;
+            end = 0;
+            if (_references == null) return false;
+            int close = BracketEnd(s, open);
+            if (close < 0) return false;
+            text = s.Substring(open + 1, close - open - 1);
+            end = close + 1;
+            string label = text;
+            if (end < s.Length && s[end] == '[' && s.IndexOf(']', end) is int second && second > 0)
+            {
+                if (second > end + 1) label = s.Substring(end + 1, second - end - 1);
+                end = second + 1;
+            }
+            return _references.TryGetValue(label, out address);
+        }
+
+        private static List<MdBlock> ParseLines(string[] lines, bool streaming)
+        {
+            var blocks = new List<MdBlock>();
             var para = new StringBuilder();
             // The last line, while it may still be cut off
             bool Open(int line) => streaming && line == lines.Length - 1;
@@ -715,7 +781,12 @@ namespace ClaudeVS.Core.Markdown
 
                 if (c == '[')
                 {
-                    if (LinkAt(s, i, out string label, out string address, out int after)) { Emit(MdInlineKind.Link, label, address); i = after; continue; }
+                    if (LinkAt(s, i, out string label, out string address, out int after) || ReferenceAt(s, i, out label, out address, out after))
+                    {
+                        Emit(MdInlineKind.Link, label, address);
+                        i = after;
+                        continue;
+                    }
                 }
 
                 // <kbd>Ctrl</kbd>, <sup>2</sup>, <b>…</b> and the like (Phase 107); other tags stay as written
