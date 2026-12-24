@@ -95,6 +95,9 @@ All notable changes to this project are listed here. The format follows
   turn, and says which agent asks and how many more wait.
 - **Stop with a permission bar open** takes the bar down, and closes an open question, plan or edit-review card. Before,
   *Allow* could still be clicked and said "Allowed" for a call that was gone.
+- **An MCP tool whose `query` or `command` is an object or a list** never got its permission bar, so Claude waited forever;
+  a saved session with such a call didn't open. Both work, and a request of a kind the extension doesn't know is answered
+  with an error instead of silence, so the turn goes on.
 - **Plan mode stays on Haiku after a network hiccup.** When Claude Code couldn't reach the API to check Haiku's model ID,
   it left the model as it was, and in plan mode the whole conversation went on with Sonnet, at many times the price. The
   chat now asks again before the prompt goes, and before the next one if need be.

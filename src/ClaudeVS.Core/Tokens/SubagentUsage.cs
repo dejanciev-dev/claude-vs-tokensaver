@@ -147,7 +147,7 @@ namespace ClaudeVS.Core.Tokens
             switch (ev.Kind)
             {
                 case ClaudeEventKind.ToolUse when (ev.ToolName == "Agent" || ev.ToolName == "Task") && ev.ToolUseId != null:
-                    _typeByCall[ev.ToolUseId] = ToolCallView.AgentLabel((string)ev.ToolInput?["subagent_type"]);
+                    _typeByCall[ev.ToolUseId] = ToolCallView.AgentLabel(ev.ToolInput.Str("subagent_type"));
                     break;
                 case ClaudeEventKind.Task when ev.Payload != null && ev.Payload.Value<string>("subtype") == "task_started":
                 {

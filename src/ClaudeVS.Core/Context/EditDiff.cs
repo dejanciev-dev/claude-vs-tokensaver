@@ -25,7 +25,7 @@ namespace ClaudeVS.Core.Context
         /// <summary>Reads the tool input; null for tools that do not change a file.</summary>
         public static FileChange FromToolUse(string toolName, JObject input)
         {
-            string path = (string)input?["file_path"];
+            string path = input.Str("file_path");
             if (string.IsNullOrEmpty(path)) return null;
             var change = new FileChange { FilePath = path, ToolName = toolName };
             switch (toolName)
@@ -48,8 +48,8 @@ namespace ClaudeVS.Core.Context
 
         private static TextEdit ReadEdit(JObject e) => new TextEdit
         {
-            OldText = (string)e["old_string"] ?? "",
-            NewText = (string)e["new_string"] ?? "",
+            OldText = e.Str("old_string") ?? "",
+            NewText = e.Str("new_string") ?? "",
             ReplaceAll = e.Value<bool?>("replace_all") ?? false,
         };
 

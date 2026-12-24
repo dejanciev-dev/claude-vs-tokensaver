@@ -20,6 +20,7 @@ namespace ClaudeVS.Core.Tests
         /// <summary>
         /// Set for the started process; its words are the answers to the <c>set_model</c> requests in turn:
         /// "unreachable" (the API couldn't be asked), "refused" (not a model you can use), anything else, or none left: taken.
+        /// "strange": each prompt is answered only after the host answered a request of a kind it can't know.
         /// </summary>
         public const string Variable = "CVS_FAKE_CLAUDE";
 
@@ -69,9 +70,11 @@ namespace ClaudeVS.Core.Tests
             var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             string model = "claude-sonnet-5-6"; // what plan mode makes of the alias "haiku"
+            void Result(string text) => output.WriteLine(new JObject { ["type"] = "result", ["subtype"] = "success", ["is_error"] = false, ["result"] = text, ["session_id"] = "00000000-0000-0000-0000-000000000134", ["total_cost_usd"] = 0 }.ToString(Formatting.None));
             while (input.ReadLine() is string line)
             {
                 var j = JObject.Parse(line);
+                if ((string)j["type"] == "control_response") { Result((string)j.SelectToken("response.error")); continue; }
                 if ((string)j["type"] == "control_request")
                 {
                     var response = new JObject { ["subtype"] = "success", ["request_id"] = j["request_id"], ["response"] = new JObject() };
@@ -92,7 +95,8 @@ namespace ClaudeVS.Core.Tests
                 else if ((string)j["type"] == "user")
                 {
                     output.WriteLine(new JObject { ["type"] = "system", ["subtype"] = "init", ["session_id"] = "00000000-0000-0000-0000-000000000134", ["model"] = model, ["claude_code_version"] = "2.1.358" }.ToString(Formatting.None));
-                    output.WriteLine(new JObject { ["type"] = "result", ["subtype"] = "success", ["is_error"] = false, ["result"] = "ok", ["session_id"] = "00000000-0000-0000-0000-000000000134", ["total_cost_usd"] = 0 }.ToString(Formatting.None));
+                    if (script == "strange") output.WriteLine("{\"type\":\"control_request\",\"request_id\":\"s1\",\"request\":{\"subtype\":\"dance\"}}");
+                    else Result("ok");
                 }
             }
             return 0;

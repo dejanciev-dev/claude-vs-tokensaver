@@ -64,20 +64,20 @@ namespace ClaudeVS.Core.Context
         public static EditReview Create(string toolName, JObject input, string currentFile)
         {
             if (input == null || !Supports(toolName)) return null;
-            var r = new EditReview { ToolName = toolName, FilePath = (string)input["file_path"], OriginalInput = input };
+            var r = new EditReview { ToolName = toolName, FilePath = input.Str("file_path"), OriginalInput = input };
             string before, after;
             int lineOffset = 0;
             if (toolName == "Edit")
             {
-                before = (string)input["old_string"] ?? "";
-                after = (string)input["new_string"] ?? "";
+                before = input.Str("old_string") ?? "";
+                after = input.Str("new_string") ?? "";
                 int at = currentFile?.IndexOf(before, StringComparison.Ordinal) ?? -1;
                 if (at >= 0 && before.Length > 0) lineOffset = CountLines(currentFile, at);
             }
             else
             {
                 before = currentFile ?? "";
-                after = (string)input["content"] ?? "";
+                after = input.Str("content") ?? "";
             }
             r._old = SplitLines(before);
             r._new = SplitLines(after);
@@ -131,9 +131,9 @@ namespace ClaudeVS.Core.Context
         /// <summary>The whole file as the proposal would leave it (for the diff window); null when it cannot be built.</summary>
         public static string ProposedFile(string toolName, JObject input, string currentFile)
         {
-            if (toolName == "Write") return (string)input?["content"] ?? "";
+            if (toolName == "Write") return input.Str("content") ?? "";
             if (toolName != "Edit" || currentFile == null) return null;
-            string oldS = (string)input["old_string"] ?? "", newS = (string)input["new_string"] ?? "";
+            string oldS = input.Str("old_string") ?? "", newS = input.Str("new_string") ?? "";
             int at = oldS.Length == 0 ? -1 : currentFile.IndexOf(oldS, StringComparison.Ordinal);
             if (at < 0) return null;
             if (input.Value<bool?>("replace_all") == true) return currentFile.Replace(oldS, newS);

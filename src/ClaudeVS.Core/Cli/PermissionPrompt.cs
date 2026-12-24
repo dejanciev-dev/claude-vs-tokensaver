@@ -46,7 +46,7 @@ namespace ClaudeVS.Core.Cli
 
         private static string HookReasonOf(JObject request)
         {
-            string S(string k) => request?[k]?.Type == JTokenType.String ? ((string)request[k]).Trim() : null;
+            string S(string k) => request?[k]?.Type == JTokenType.String ? (request.Str(k)).Trim() : null;
             string reason = S("decision_reason");
             if (S("decision_reason_type") != "hook" || string.IsNullOrEmpty(reason)) return null;
             string evt = S("decision_reason_hook_event"), source = S("decision_reason_hook_source");
@@ -66,7 +66,7 @@ namespace ClaudeVS.Core.Cli
         public static PermissionPrompt From(string toolName, JObject input, JObject request)
         {
             input = input ?? new JObject();
-            string Arg(string k) => input[k]?.Type == JTokenType.String ? ((string)input[k]).Trim() : null;
+            string Arg(string k) => input[k]?.Type == JTokenType.String ? (input.Str(k)).Trim() : null;
             var p = new PermissionPrompt { ToolName = toolName };
 
             switch (toolName)
@@ -115,17 +115,17 @@ namespace ClaudeVS.Core.Cli
             }
             if (string.IsNullOrWhiteSpace(p.Detail)) p.Detail = null;
 
-            string description = request?["description"]?.Type == JTokenType.String ? (string)request["description"] : Arg("description");
+            string description = request?["description"]?.Type == JTokenType.String ? request.Str("description") : Arg("description");
             if (!string.IsNullOrWhiteSpace(description) && description.Trim() != p.Detail) p.Description = description.Trim();
             p.HookReason = HookReasonOf(request);
 
             var allow = new JArray((request?["permission_suggestions"] as JArray ?? new JArray()).OfType<JObject>()
-                .Where(s => (string)s["type"] == "addRules" && (string)s["behavior"] == "allow" && s["rules"] is JArray r && r.Count > 0));
+                .Where(s => s.Str("type") == "addRules" && s.Str("behavior") == "allow" && s["rules"] is JArray r && r.Count > 0));
             if (allow.Count > 0)
             {
                 p.AlwaysAllow = allow;
                 p.AlwaysAllowRules = allow.SelectMany(s => ((JArray)s["rules"]).OfType<JObject>())
-                    .Select(r => string.IsNullOrEmpty((string)r["ruleContent"]) ? (string)r["toolName"] : $"{(string)r["toolName"]}({(string)r["ruleContent"]})")
+                    .Select(r => string.IsNullOrEmpty(r.Str("ruleContent")) ? r.Str("toolName") : $"{r.Str("toolName")}({r.Str("ruleContent")})")
                     .Where(r => !string.IsNullOrEmpty(r)).Distinct().ToList();
                 p.AlwaysAllowDestination = (string)allow[0]["destination"];
                 p.AlwaysAllowScope = Scope(p.AlwaysAllowDestination);

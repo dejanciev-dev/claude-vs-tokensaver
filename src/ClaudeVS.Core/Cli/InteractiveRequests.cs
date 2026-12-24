@@ -38,12 +38,12 @@ namespace ClaudeVS.Core.Cli
             {
                 var question = new Question
                 {
-                    Text = (string)q["question"] ?? "",
-                    Header = (string)q["header"],
-                    MultiSelect = q.Value<bool?>("multiSelect") ?? false,
+                    Text = q.Str("question") ?? "",
+                    Header = q.Str("header"),
+                    MultiSelect = q.Flag("multiSelect"),
                 };
                 if (q["options"] is JArray opts)
-                    question.Options.AddRange(opts.OfType<JObject>().Select(o => new QuestionOption { Label = (string)o["label"] ?? "", Description = (string)o["description"], Preview = (string)o["preview"] }));
+                    question.Options.AddRange(opts.OfType<JObject>().Select(o => new QuestionOption { Label = o.Str("label") ?? "", Description = o.Str("description"), Preview = o.Str("preview") }));
                 list.Add(question);
             }
             return list;
@@ -83,7 +83,7 @@ namespace ClaudeVS.Core.Cli
     {
         public const string Name = "ExitPlanMode";
 
-        public static string Plan(JObject input) => (string)input?["plan"] ?? "";
+        public static string Plan(JObject input) => input.Str("plan") ?? "";
 
         public static string RevisionMessage(string feedback) =>
             string.IsNullOrWhiteSpace(feedback)

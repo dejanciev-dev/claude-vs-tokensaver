@@ -28,13 +28,13 @@ namespace ClaudeVS.Core.Context
             if (input == null) return State.Unknown;
             if (toolName == "Write")
             {
-                string content = (string)input["content"];
+                string content = input.Str("content");
                 if (content == null || now == null) return now == null && before == null ? State.NotWritten : State.Unknown;
                 if (now == content) return State.Written;
                 return before != null && now == before ? State.NotWritten : State.Unknown;
             }
             if (toolName != "Edit" || now == null) return State.Unknown;
-            string oldS = (string)input["old_string"] ?? "", newS = (string)input["new_string"] ?? "";
+            string oldS = input.Str("old_string") ?? "", newS = input.Str("new_string") ?? "";
             if (oldS.Length == 0 || oldS == newS) return State.Unknown;
             if (before != null && EditReview.ProposedFile(toolName, input, before) is string expected && now == expected) return State.Written;
             bool hasOld = now.IndexOf(oldS, StringComparison.Ordinal) >= 0;
@@ -56,7 +56,7 @@ namespace ClaudeVS.Core.Context
             string file = string.IsNullOrEmpty(fileName) ? "the file" : fileName;
             string tool = toolName ?? "edit";
             string checkedBy = $"Visual Studio read {file} after the stop, so this is the file's actual state: your {tool} call that was stopped while running";
-            string newS = (string)input?["new_string"], oldS = (string)input?["old_string"];
+            string newS = input.Str("new_string"), oldS = input.Str("old_string");
             if (tool == "Write")
                 return state == State.Written ? $"{checkedBy} was written in full; {file} holds the content you sent." : $"{checkedBy} was not written; {file} is unchanged.";
             if (state == State.Written)

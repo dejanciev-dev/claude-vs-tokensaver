@@ -40,7 +40,7 @@ namespace ClaudeVS.Core.Chat
                     case "Write":
                         if (item.CreatedFile && item.ToolInput?["file_path"]?.Type == Newtonsoft.Json.Linq.JTokenType.String)
                         {
-                            string path = (string)item.ToolInput["file_path"];
+                            string path = item.ToolInput.Str("file_path");
                             if (!scope.Created.Contains(path, StringComparer.OrdinalIgnoreCase)) scope.Created.Add(path);
                         }
                         break;

@@ -1,3 +1,4 @@
+using ClaudeVS.Core;
 using System;
 using System.Linq;
 using System.Text;
@@ -39,7 +40,7 @@ namespace ClaudeVS.ToolWindow
             FileChange change = ev.Kind == ClaudeEventKind.ToolUse ? FileChange.FromToolUse(ev.ToolName, ev.ToolInput) : null;
             // A shell command that writes a file with a heredoc is a Write too (Claude does this a lot on Windows).
             if (change == null && ev.Kind == ClaudeEventKind.ToolUse && (ev.ToolName == "Bash" || ev.ToolName == "PowerShell")
-                && InlineDiff.FromHeredoc((string)ev.ToolInput?["command"]) is InlineDiff heredoc
+                && InlineDiff.FromHeredoc(ev.ToolInput.Str("command")) is InlineDiff heredoc
                 && TurnChanges.FullPath(heredoc.FilePath, _sessionDir) is string written)
                 change = new FileChange { FilePath = written, ToolName = ev.ToolName, IsWrite = true };
             // For an Edit the copy only gives the line numbers of the red / green lines.
@@ -130,7 +131,7 @@ namespace ClaudeVS.ToolWindow
                             : InlineDiff.FromToolUse(ev.ToolName, ev.ToolInput, writeSnapshot == "" ? null : writeSnapshot);
                         _view.AppendTool(ev.ToolUseId, ev.Text, ev.ToolInput?.ToString(), diff, inline, ev.ToolName, ev.ToolInput, _sessionDir, changedPath);
                         if ((ev.ToolName == "Bash" || ev.ToolName == "PowerShell") && !ev.IsSubagent && !string.IsNullOrEmpty(ev.ToolUseId) && ev.ToolInput?["command"]?.Type == JTokenType.String)
-                            _shellCommands[ev.ToolUseId] = (string)ev.ToolInput["command"];
+                            _shellCommands[ev.ToolUseId] = ev.ToolInput.Str("command");
                         if ((ev.ToolName == "EnterWorktree" || ev.ToolName == "ExitWorktree") && !ev.IsSubagent && !string.IsNullOrEmpty(ev.ToolUseId))
                             _worktreeCalls[ev.ToolUseId] = ev.ToolName;
                         break;
@@ -161,6 +162,9 @@ namespace ClaudeVS.ToolWindow
                         else ShowPermissionNote(); // the bar holds one: this waits its turn (Phase 138)
                         NoticeIfOutOfView(ev); // a chat out of view says so in VS's main window (Phase 93)
                         FlashIfElsewhere(); // you are in another program (Phase 133)
+                        break;
+                    case ClaudeEventKind.UnsupportedRequest:
+                        ClaudeOutputPane.WriteLine("Claude Code asked for something this extension can't answer: " + ev.Text);
                         break;
                     case ClaudeEventKind.RequestCancelled:
                         OnRequestCancelled(ev.RequestId);
@@ -571,7 +575,7 @@ namespace ClaudeVS.ToolWindow
 
             if (EditReview.Supports(ev.ToolName) && session?.Options.EditNotesHook == true)
             {
-                string path = (string)ev.ToolInput?["file_path"];
+                string path = ev.ToolInput.Str("file_path");
                 string current = ReadForReview(path);
                 if (current == ReviewUnreadable) return false;
                 var review = EditReview.Create(ev.ToolName, ev.ToolInput, current);
