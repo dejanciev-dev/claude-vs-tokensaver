@@ -90,6 +90,8 @@ namespace ClaudeVS.Core.Tests
                             response = new JObject { ["subtype"] = "error", ["request_id"] = j["request_id"], ["error"] = $"Model \"{asked}\" is not available." };
                         else { model = asked; response["response"] = new JObject { ["model"] = asked }; }
                     }
+                    else if (subtype == "cancel_async_message") // it has only one prompt it hasn't started on
+                        response["response"] = new JObject { ["cancelled"] = (string)j.SelectToken("request.message_uuid") == "waiting", ["message_uuid"] = j.SelectToken("request.message_uuid") };
                     output.WriteLine(new JObject { ["type"] = "control_response", ["response"] = response }.ToString(Formatting.None));
                 }
                 else if ((string)j["type"] == "user")

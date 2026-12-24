@@ -67,6 +67,7 @@ namespace ClaudeVS.ToolWindow
                 {
                     ThreadHelper.ThrowIfNotOnUIThread();
                     if (s != _session) return; // an old session we stopped on purpose (New, Resume, solution change)
+                    PutBackWaiting(); // Claude never got to them
                     ClearTurns(); // its unfinished turns will never complete
                     SetBusy(false);
                     FlushText();

@@ -177,6 +177,9 @@ namespace ClaudeVS.ToolWindow
                     case ClaudeEventKind.PromptStarted:
                         OnPromptStarted(ev.MessageId);
                         break;
+                    case ClaudeEventKind.PromptDropped:
+                        OnPromptDropped(ev.MessageId);
+                        break;
                     case ClaudeEventKind.UnsupportedRequest:
                         ClaudeOutputPane.WriteLine("Claude Code asked for something this extension can't answer: " + ev.Text);
                         break;

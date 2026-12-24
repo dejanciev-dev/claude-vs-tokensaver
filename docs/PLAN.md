@@ -4438,8 +4438,11 @@ belongs to the prompt before. `command_lifecycle` says when Claude Code takes, s
       works isn't routed; a model you picked yourself still switches, as `/model` does.
       The line under the prompt and the hint while typing say "Auto → stays on Opus". The Haiku router isn't asked either.
       `Test_RouteText_WhileWorking`; 387 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **Queued prompts can be edited, removed or sent now**, as VS Code's (`cancel_async_message`, `interrupt`); those still
+- [x] **Queued prompts can be edited, removed or sent now**, as VS Code's (`cancel_async_message`, `interrupt`); those still
       waiting when Claude Code stops unexpectedly go back into the box.
+      `ClaudeSession.TakeBackPromptAsync`; *Send now* is Stop, after which Claude Code goes on with what waits. A prompt it
+      has already started on says so and stays. `Test_TakeBackPrompt` (with the stand-in for `claude`); 388 offline tests
+      pass, Release build clean. Not yet run in VS
 - [ ] **Joined prompts in a saved conversation.** Claude Code keeps one as an attachment (`queued_command`), not as a message:
       a resumed conversation, its export and the search in your prompts leave it out.
 - [ ] **Verified with the real CLI.** A live test of a prompt that joins, prompts that run together and one taken back; docs.
