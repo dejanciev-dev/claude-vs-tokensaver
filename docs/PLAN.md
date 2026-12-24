@@ -4367,9 +4367,14 @@ one that the extension loses leaves the turn hanging. Probed with 2.1.358 on Hai
       `ClaudeEventKind.RequestCancelled`; the bar goes and the next request takes it, a card is disabled, words typed for it
       go to the message box. Said in the chat only when you didn't press Stop yourself. `Test_Parser_RequestCancelled_2_1_358`;
       374 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **Arguments of any type.** An MCP tool's `query` or `command` may be an object or a list: reading it as text throws,
+- [x] **Arguments of any type.** An MCP tool's `query` or `command` may be an object or a list: reading it as text throws,
       so the permission request never shows, and a saved session with such a call doesn't open. Also: a request of a kind
       the extension doesn't know is answered with an error, as Claude Code expects, not with silence.
+      Found by putting an object, a list, a number and null in place of each value of the recorded lines: 20 places threw, in the
+      parser, on resume and in the rows. `JsonText.Str` reads a value as text or not at all, in every reader of a tool's
+      arguments and results. `ClaudeEventKind.UnsupportedRequest`, answered by the session itself.
+      `Test_ToolArguments_OfAnyType`, `Test_UnknownRequest_IsAnswered` (with the stand-in for `claude`); 376 offline tests
+      pass, Release build clean
 - [ ] **Questions from MCP servers.** A server can ask you for input during a call (`elicitation`: a form, or a link to
       open). Claude Code passes it on to the extension, which ignores it. A card with the form's fields, checked as the
       server's schema asks, or the link with its address in full; **Send** / **Open**, and **Decline**.

@@ -46,7 +46,7 @@ namespace ClaudeVS.Core.Cli
                 return new[] { new ClaudeEvent { Kind = ClaudeEventKind.Error, Text = line.Trim() } };
             }
 
-            switch ((string)json["type"])
+            switch (json.Str("type"))
             {
                 case "system": return ParseSystem(json);
                 case "stream_event":
@@ -55,24 +55,27 @@ namespace ClaudeVS.Core.Cli
                 case "assistant": return ParseAssistant(json);
                 case "user": return ParseUser(json);
                 case "result": return ParseResult(json);
-                case "control_request": return ParseControlRequest(json);
+                case "control_request":
+                    // Claude Code waits for the answer to each: one that can't be read is answered too (Phase 138)
+                    try { return ParseControlRequest(json); }
+                    catch (Exception ex) when (ex is ArgumentException || ex is InvalidCastException || ex is FormatException) { return Unanswerable(json, ex.Message); }
                 case "control_cancel_request":
-                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.RequestCancelled, RequestId = (string)json["request_id"] } };
+                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.RequestCancelled, RequestId = json.Str("request_id") } };
                 case "tool_progress":
                     // Only the hook heartbeat (2.1.323); tool output does not stream here.
                     if (json.Value<bool?>("heartbeat") != true) return None;
                     return new[] { new ClaudeEvent
                     {
                         Kind = ClaudeEventKind.HookRunning,
-                        ToolName = (string)json["tool_name"],
-                        ToolUseId = (string)json["parent_tool_use_id"],
+                        ToolName = json.Str("tool_name"),
+                        ToolUseId = json.Str("parent_tool_use_id"),
                         DurationMs = (long)((json.Value<double?>("elapsed_time_seconds") ?? 0) * 1000),
                     } };
                 case "prompt_suggestion":
-                    string suggestion = ((string)json["suggestion"])?.Trim();
+                    string suggestion = json.Str("suggestion")?.Trim();
                     // Before 2.1.326 a suggestion could be a bare tag such as <signal type="empty" />, before 2.1.329 a placeholder
                     // such as _(no suggestion)_: nothing to suggest.
-                    return string.IsNullOrEmpty(suggestion) || BareTags.IsMatch(suggestion) || Placeholder.IsMatch(suggestion) ? None : new[] { new ClaudeEvent { Kind = ClaudeEventKind.PromptSuggestion, Text = suggestion, SessionId = (string)json["session_id"] } };
+                    return string.IsNullOrEmpty(suggestion) || BareTags.IsMatch(suggestion) || Placeholder.IsMatch(suggestion) ? None : new[] { new ClaudeEvent { Kind = ClaudeEventKind.PromptSuggestion, Text = suggestion, SessionId = json.Str("session_id") } };
                 case "rate_limit_event":
                     return json["rate_limit_info"] is JObject limits ? new[] { new ClaudeEvent { Kind = ClaudeEventKind.RateLimit, Payload = limits } } : None;
                 case "control_response":
@@ -84,15 +87,15 @@ namespace ClaudeVS.Core.Cli
         private IReadOnlyList<ClaudeEvent> ParseSystem(JObject json)
         {
             if (AgentTaskList.IsTaskMessage(json)) return new[] { new ClaudeEvent { Kind = ClaudeEventKind.Task, Payload = json } };
-            switch ((string)json["subtype"])
+            switch (json.Str("subtype"))
             {
                 case "init":
-                    SessionId = (string)json["session_id"] ?? SessionId;
-                    _model = (string)json["model"] ?? _model;
+                    SessionId = json.Str("session_id") ?? SessionId;
+                    _model = json.Str("model") ?? _model;
                     _lastMainUsage = default;
                     return new[] { new ClaudeEvent
                     {
-                        Kind = ClaudeEventKind.SessionStarted, SessionId = SessionId, Model = _model, CliVersion = (string)json["claude_code_version"],
+                        Kind = ClaudeEventKind.SessionStarted, SessionId = SessionId, Model = _model, CliVersion = json.Str("claude_code_version"),
                         Skills = Strings(json["skills"]), SlashCommands = Strings(json["slash_commands"]),
                         Payload = json, // the whole init, for SessionNotices
                         IsFirstInit = ++_inits == 1,
@@ -117,7 +120,7 @@ namespace ClaudeVS.Core.Cli
         private IReadOnlyList<ClaudeEvent> ParseStreamEvent(JObject ev, bool isSubagent)
         {
             if (ev == null) return None;
-            string type = (string)ev["type"];
+            string type = ev.Str("type");
             if (type == "message_start")
             {
                 _currentStreamMessageId = (string)ev.SelectToken("message.id");
@@ -162,21 +165,21 @@ namespace ClaudeVS.Core.Cli
             if (msg == null) return None;
             // A failed request: Claude Code sends a synthetic message saying why, with the kind of error beside it
             if (json["error"]?.Type == JTokenType.String && (json["parent_tool_use_id"] == null || json["parent_tool_use_id"].Type == JTokenType.Null))
-                _errorKind = (string)json["error"];
+                _errorKind = json.Str("error");
             var events = new List<ClaudeEvent>();
-            string msgId = (string)msg["id"];
+            string msgId = msg.Str("id");
             bool isSub = json["parent_tool_use_id"] != null && json["parent_tool_use_id"].Type != JTokenType.Null;
 
             if (msg["content"] is JArray content)
             {
                 foreach (var block in content.OfType<JObject>())
                 {
-                    switch ((string)block["type"])
+                    switch (block.Str("type"))
                     {
                         case "text":
                             if (!isSub && (msgId == null || !_streamedMessageIds.Contains(msgId)))
                             {
-                                string t = (string)block["text"];
+                                string t = block.Str("text");
                                 if (!string.IsNullOrEmpty(t)) events.Add(new ClaudeEvent { Kind = ClaudeEventKind.AssistantText, Text = t });
                             }
                             break;
@@ -185,7 +188,7 @@ namespace ClaudeVS.Core.Cli
                             {
                                 Kind = ClaudeEventKind.ToolUse,
                                 ToolName = ToolNameOf(block),
-                                ToolUseId = (string)block["id"],
+                                ToolUseId = block.Str("id"),
                                 ToolInput = block["input"] as JObject,
                                 IsSubagent = isSub,
                                 // A subagent's own tool calls are nested under its Agent call.
@@ -210,7 +213,7 @@ namespace ClaudeVS.Core.Cli
             if (!usage.IsEmpty)
             {
                 if (!isSub) _lastMainUsage = usage;
-                events.Add(new ClaudeEvent { Kind = ClaudeEventKind.AssistantUsage, Usage = usage, IsSubagent = isSub, Model = (string)msg["model"], MessageId = (string)msg["id"], ParentToolUseId = isSub ? (string)json["parent_tool_use_id"] : null });
+                events.Add(new ClaudeEvent { Kind = ClaudeEventKind.AssistantUsage, Usage = usage, IsSubagent = isSub, Model = msg.Str("model"), MessageId = msg.Str("id"), ParentToolUseId = isSub ? json.Str("parent_tool_use_id") : null });
             }
             return events;
         }
@@ -223,9 +226,9 @@ namespace ClaudeVS.Core.Cli
             if (!(json.SelectToken("message.content") is JArray content)) return None;
             var events = new List<ClaudeEvent>();
             // Claude Code asking for the rest of an answer cut off at the output limit (synthetic; 2.1.326)
-            if (json.Value<bool?>("isSynthetic") == true)
+            if (json.Flag("isSynthetic"))
             {
-                string said = content.OfType<JObject>().Where(b => (string)b["type"] == "text").Select(b => (string)b["text"]).FirstOrDefault();
+                string said = content.OfType<JObject>().Where(b => b.Str("type") == "text").Select(b => b.Str("text")).FirstOrDefault();
                 if (said != null && said.StartsWith(OutputLimitRetryText, StringComparison.Ordinal))
                 {
                     var parent = json["parent_tool_use_id"];
@@ -234,7 +237,7 @@ namespace ClaudeVS.Core.Cli
                     return events;
                 }
             }
-            var results = content.OfType<JObject>().Where(b => (string)b["type"] == "tool_result").ToList();
+            var results = content.OfType<JObject>().Where(b => b.Str("type") == "tool_result").ToList();
             // The CLI's structured result sits beside the message, so it only belongs to a block when there is one.
             string original = results.Count == 1 ? OriginalFile(json["tool_use_result"]) : null;
             var data = results.Count == 1 ? json["tool_use_result"] as JObject : null;
@@ -246,16 +249,16 @@ namespace ClaudeVS.Core.Cli
                 events.Add(new ClaudeEvent
                 {
                     Kind = ClaudeEventKind.ToolResult,
-                    ToolUseId = (string)block["tool_use_id"],
+                    ToolUseId = block.Str("tool_use_id"),
                     ResultChars = chars,
                     ResultText = text,
-                    IsError = block.Value<bool?>("is_error") ?? false,
+                    IsError = block.Flag("is_error"),
                     OriginalFile = original,
                     ResultData = data,
                     IsSubagent = json["parent_tool_use_id"] != null && json["parent_tool_use_id"].Type != JTokenType.Null,
-                    ParentToolUseId = json["parent_tool_use_id"]?.Type == JTokenType.String ? (string)json["parent_tool_use_id"] : null, // a subagent's: its Agent call
-                    AllowedBy = AllowedBy(json["tool_result_meta"], (string)block["tool_use_id"]),
-                    DeniedBy = DeniedBy(json["tool_result_meta"], (string)block["tool_use_id"]),
+                    ParentToolUseId = json["parent_tool_use_id"]?.Type == JTokenType.String ? json.Str("parent_tool_use_id") : null, // a subagent's: its Agent call
+                    AllowedBy = AllowedBy(json["tool_result_meta"], block.Str("tool_use_id")),
+                    DeniedBy = DeniedBy(json["tool_result_meta"], block.Str("tool_use_id")),
                 });
             }
             return events;
@@ -288,12 +291,12 @@ namespace ClaudeVS.Core.Cli
             if (!(meta is JArray entries) || string.IsNullOrEmpty(toolUseId)) return null;
             foreach (var e in entries.OfType<JObject>())
             {
-                if ((string)e["id"] != toolUseId || !(e["permission_decision"] is JObject d)) continue;
-                if ((string)d["decision"] != decision) return null;
+                if (e.Str("id") != toolUseId || !(e["permission_decision"] is JObject d)) continue;
+                if (d.Str("decision") != decision) return null;
                 // A PreToolUse hook's allow or deny (2.1.327: source "hook", reason_type "hook").
-                if ((string)d["source"] == "hook") return HookDecision;
-                if ((string)d["source"] != "config") return null;
-                return d["reason_type"]?.Type == JTokenType.String ? (string)d["reason_type"] : null;
+                if (d.Str("source") == "hook") return HookDecision;
+                if (d.Str("source") != "config") return null;
+                return d["reason_type"]?.Type == JTokenType.String ? d.Str("reason_type") : null;
             }
             return null;
         }
@@ -305,8 +308,8 @@ namespace ClaudeVS.Core.Cli
         public static string OriginalFile(JToken toolUseResult)
         {
             if (!(toolUseResult is JObject r) || r["filePath"]?.Type != JTokenType.String) return null;
-            if ((string)r["type"] == "create") return "";
-            return r["originalFile"]?.Type == JTokenType.String ? (string)r["originalFile"] : null;
+            if (r.Str("type") == "create") return "";
+            return r["originalFile"]?.Type == JTokenType.String ? r.Str("originalFile") : null;
         }
 
         private static IReadOnlyList<string> Strings(JToken t) =>
@@ -317,7 +320,7 @@ namespace ClaudeVS.Core.Cli
 
         private IReadOnlyList<ClaudeEvent> ParseResult(JObject json)
         {
-            SessionId = (string)json["session_id"] ?? SessionId;
+            SessionId = json.Str("session_id") ?? SessionId;
             string errorKind = _errorKind;
             _errorKind = null;
 
@@ -333,14 +336,14 @@ namespace ClaudeVS.Core.Cli
                 window = entry?.Value<long?>("contextWindow");
             }
 
-            bool isError = json.Value<bool?>("is_error") ?? ((string)json["subtype"] != "success");
+            bool isError = json.Value<bool?>("is_error") ?? (json.Str("subtype") != "success");
             var resultErrors = Strings(json["errors"]);
             if (isError && resultErrors != null && resultErrors.Any(s => s.Contains("[" + AutoModeUnchecked + "]"))) errorKind = AutoModeUnchecked;
             return new[] { new ClaudeEvent
             {
                 Kind = ClaudeEventKind.TurnCompleted,
                 SessionId = SessionId,
-                Text = (string)json["result"],
+                Text = json.Str("result"),
                 IsError = isError,
                 Usage = TokenUsage.From(json["usage"]),
                 LastRequestUsage = last,
@@ -349,10 +352,10 @@ namespace ClaudeVS.Core.Cli
                 NumTurns = json.Value<int?>("num_turns") ?? 0,
                 ContextWindow = window,
                 CredentialExpiresUtc = SignInExpiry.Parse(json["credential_expires_at"]),
-                TerminalReason = (string)json["terminal_reason"],
+                TerminalReason = json.Str("terminal_reason"),
                 ErrorKind = isError ? errorKind : null,
                 ApiErrorStatus = json["api_error_status"]?.Type == JTokenType.Integer ? (int?)(int)json["api_error_status"] : null,
-                ResultSubtype = (string)json["subtype"],
+                ResultSubtype = json.Str("subtype"),
                 ResultErrors = resultErrors,
                 Subagents = SubagentStats.Parse(json["subagent_stats"]),
                 ModelUsage = ModelUsageEntry.Parse(json["modelUsage"]),
@@ -363,22 +366,25 @@ namespace ClaudeVS.Core.Cli
         private static IReadOnlyList<ClaudeEvent> ParseControlRequest(JObject json)
         {
             var req = json["request"] as JObject;
-            if (req != null && (string)req["subtype"] == "mcp_message")
-                return new[] { new ClaudeEvent { Kind = ClaudeEventKind.McpMessage, RequestId = (string)json["request_id"], ServerName = (string)req["server_name"], Payload = req["message"] as JObject } };
-            if (req != null && (string)req["subtype"] == "hook_callback")
-                return new[] { new ClaudeEvent { Kind = ClaudeEventKind.HookCallback, RequestId = (string)json["request_id"], Payload = req } };
-            if (req == null || (string)req["subtype"] != "can_use_tool") return None;
+            if (req != null && req.Str("subtype") == "mcp_message")
+                return new[] { new ClaudeEvent { Kind = ClaudeEventKind.McpMessage, RequestId = json.Str("request_id"), ServerName = req.Str("server_name"), Payload = req["message"] as JObject } };
+            if (req != null && req.Str("subtype") == "hook_callback")
+                return new[] { new ClaudeEvent { Kind = ClaudeEventKind.HookCallback, RequestId = json.Str("request_id"), Payload = req } };
+            if (req == null || req.Str("subtype") != "can_use_tool") return Unanswerable(json, "Unsupported control request subtype: " + req.Str("subtype"));
             return new[] { new ClaudeEvent
             {
                 Kind = ClaudeEventKind.PermissionRequest,
-                RequestId = (string)json["request_id"],
-                ToolName = (string)req["tool_name"],
-                ToolUseId = (string)req["tool_use_id"],
+                RequestId = json.Str("request_id"),
+                ToolName = req.Str("tool_name"),
+                ToolUseId = req.Str("tool_use_id"),
                 ToolInput = req["input"] as JObject,
-                Text = DescribeTool((string)req["tool_name"], req["input"] as JObject),
+                Text = DescribeTool(req.Str("tool_name"), req["input"] as JObject),
                 Payload = req, // description, permission_suggestions (see PermissionPrompt)
             } };
         }
+
+        private static IReadOnlyList<ClaudeEvent> Unanswerable(JObject json, string why) => json.Str("request_id") is string id
+            ? new[] { new ClaudeEvent { Kind = ClaudeEventKind.UnsupportedRequest, RequestId = id, Text = why } } : None;
 
         public const string SubagentToolPrefix = "↳ ";
 
@@ -399,7 +405,7 @@ namespace ClaudeVS.Core.Cli
         /// <summary>A <c>tool_use</c> block's name, or <see cref="UnnamedTool"/> when it has none, so its row and its error still show.</summary>
         public static string ToolNameOf(JObject block)
         {
-            string name = block?["name"]?.Type == JTokenType.String ? ((string)block["name"]).Trim() : null;
+            string name = block?["name"]?.Type == JTokenType.String ? (block.Str("name")).Trim() : null;
             return string.IsNullOrEmpty(name) ? UnnamedTool : name;
         }
 
@@ -413,7 +419,7 @@ namespace ClaudeVS.Core.Cli
         public static string ResultText(JToken content)
         {
             string text = content == null ? null : content.Type == JTokenType.String ? (string)content
-                : content is JArray parts ? string.Join("\n", parts.OfType<JObject>().Where(p => (string)p["type"] == "text").Select(p => (string)p["text"])) : null;
+                : content is JArray parts ? string.Join("\n", parts.OfType<JObject>().Where(p => p.Str("type") == "text").Select(p => p.Str("text"))) : null;
             text = TerminalText.WithoutNuls(text); // UTF-16 output such as wsl.exe's (Phase 122)
             return text != null && text.Length > MaxResultText ? ClaudeVS.Core.TextCut.Head(text, MaxResultText) : text;
         }
@@ -424,11 +430,11 @@ namespace ClaudeVS.Core.Cli
             string friendly = Context.IdeMcpServer.DisplayName(name);
             if (friendly != null)
             {
-                string scope = (string)input?["file"];
+                string scope = input.Str("file");
                 return string.IsNullOrWhiteSpace(scope) ? friendly : $"{friendly}: {scope.Trim()}";
             }
             if (input == null) return name;
-            string Arg(string k) => (string)input[k];
+            string Arg(string k) => input.Str(k);
             string detail = Arg("file_path") ?? Arg("command") ?? Arg("pattern") ?? Arg("url") ?? Arg("description") ?? Arg("query");
             if (detail == null) return name;
             detail = detail.Replace('\n', ' ');

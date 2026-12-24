@@ -69,16 +69,16 @@ namespace ClaudeVS.Core.Tokens
             {
                 case ClaudeEventKind.ToolUse when ev.ToolUseId != null:
                     if (ev.ToolName == "Read" && ev.ToolInput?["file_path"]?.Type == Newtonsoft.Json.Linq.JTokenType.String)
-                        _pendingReads[ev.ToolUseId] = (string)ev.ToolInput["file_path"];
+                        _pendingReads[ev.ToolUseId] = ev.ToolInput.Str("file_path");
                     else if ((ev.ToolName == "Bash" || ev.ToolName == "PowerShell") && ev.ToolInput?["command"]?.Type == Newtonsoft.Json.Linq.JTokenType.String)
-                        _shellCommands[ev.ToolUseId] = (string)ev.ToolInput["command"];
+                        _shellCommands[ev.ToolUseId] = ev.ToolInput.Str("command");
                     break;
                 case ClaudeEventKind.Compacted:
                     _mainRead.Clear(); // the summary replaced what the main agent read
                     break;
                 case ClaudeEventKind.PermissionRequest when ev.ToolUseId != null:
                     // The hook rewrote it and asks (its default): the request says so in its reason (verified with 2.1.327).
-                    string reason = ev.Payload?["decision_reason"]?.Type == Newtonsoft.Json.Linq.JTokenType.String ? (string)ev.Payload["decision_reason"] : null;
+                    string reason = ev.Payload?["decision_reason"]?.Type == Newtonsoft.Json.Linq.JTokenType.String ? ev.Payload.Str("decision_reason") : null;
                     if (reason != null && reason.StartsWith(QuietReasonPrefix, StringComparison.Ordinal)) _quietAsked.Add(ev.ToolUseId);
                     break;
                 case ClaudeEventKind.ToolResult when ev.ToolUseId != null:

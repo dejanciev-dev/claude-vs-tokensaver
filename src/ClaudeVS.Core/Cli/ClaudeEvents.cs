@@ -154,6 +154,11 @@ namespace ClaudeVS.Core.Cli
         /// answer any more. <see cref="ClaudeEvent.RequestId"/> is the request's (2.1.358, probed).
         /// </summary>
         RequestCancelled,
+        /// <summary>
+        /// A request the extension can't answer: of a kind it doesn't know, or not readable. The session answers it with
+        /// the error in <see cref="ClaudeEvent.Text"/>, as Claude Code expects of a host (it waits for some answer).
+        /// </summary>
+        UnsupportedRequest,
         Compacted,
         TurnCompleted,
         ControlResponse,

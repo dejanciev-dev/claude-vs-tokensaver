@@ -32,7 +32,7 @@ namespace ClaudeVS.Core.Cli
         public static (string Name, string Arg) Title(string toolName, JObject input, string baseDir = null)
         {
             input = input ?? new JObject();
-            string Arg(string k) => input[k]?.Type == JTokenType.String ? ((string)input[k]).Trim() : null;
+            string Arg(string k) => input[k]?.Type == JTokenType.String ? (input.Str(k)).Trim() : null;
             string Path(string k) => Relative(Arg(k), baseDir);
             switch (toolName)
             {
@@ -421,14 +421,14 @@ namespace ClaudeVS.Core.Cli
             long? N(JToken t) => t != null && (t.Type == JTokenType.Integer) ? (long?)t : null;
             long? read = N(file?["numLines"]), total = N(file?["totalLines"]), start = N(file?["startLine"]);
             if (read > 0 && total != null && (start ?? 1) + read - 1 == total
-                && file["content"]?.Type == JTokenType.String && ((string)file["content"]).EndsWith("\n", StringComparison.Ordinal))
+                && file["content"]?.Type == JTokenType.String && (file.Str("content")).EndsWith("\n", StringComparison.Ordinal))
             { read--; total--; }
             // A read that stops before the end: its content can't tell, the file can (Phase 74). The extension runs where it is.
             else if (read > 0 && total > 1 && (start ?? 1) + read - 1 < total && file["filePath"]?.Type == JTokenType.String
-                && (endsInNewline ?? FileEndsInNewline)((string)file["filePath"]) == true)
+                && (endsInNewline ?? FileEndsInNewline)(file.Str("filePath")) == true)
             { total--; }
             // An empty file comes back as one line of nothing (2.1.329: content "", 1 of 1).
-            else if (read == 1 && total == 1 && (start ?? 1) == 1 && file["content"]?.Type == JTokenType.String && ((string)file["content"]).Length == 0)
+            else if (read == 1 && total == 1 && (start ?? 1) == 1 && file["content"]?.Type == JTokenType.String && (file.Str("content")).Length == 0)
             { read = 0; total = 0; }
             return (read, total, start);
         }
@@ -475,11 +475,11 @@ namespace ClaudeVS.Core.Cli
         {
             if (!(data?["code"] is JToken c) || c.Type != JTokenType.Integer) return null;
             int code = (int)c;
-            string status = (code + " " + ((string)data["codeText"] ?? "")).Trim();
+            string status = (code + " " + (data.Str("codeText") ?? "")).Trim();
             if (code >= 400) return new ToolResultSummary { IsError = true, Lines = new[] { "HTTP " + status } };
             if (code >= 300 && code < 400)
             {
-                string to = RedirectTarget.Match((string)data["result"] ?? resultText ?? "") is var m && m.Success ? m.Groups[1].Value : null;
+                string to = RedirectTarget.Match(data.Str("result") ?? resultText ?? "") is var m && m.Success ? m.Groups[1].Value : null;
                 return new ToolResultSummary { Lines = new[] { Cut("Not followed: " + status + (to != null ? " → " + to : "")) } };
             }
             return null;
@@ -510,7 +510,7 @@ namespace ClaudeVS.Core.Cli
                 }
                 case "Grep":
                 {
-                    string mode = (string)data["mode"];
+                    string mode = data.Str("mode");
                     if (mode == "files_with_matches" && N(data["numFiles"]) is long files) return Found(files);
                     if (mode == "content" && N(data["numLines"]) is long lines) return lines == 0 ? "No matches" : $"Found {(lines == 1 ? "1 line" : $"{lines:N0} lines")}";
                     return null;

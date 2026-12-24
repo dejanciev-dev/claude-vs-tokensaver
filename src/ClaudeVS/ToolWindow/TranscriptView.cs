@@ -1,3 +1,4 @@
+using ClaudeVS.Core;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -1766,7 +1767,7 @@ namespace ClaudeVS.ToolWindow
             (toolName != null && ShellTools.Contains(toolName) && toolName != "BashOutput" && toolName != "Monitor"
              && input?["command"]?.Type == Newtonsoft.Json.Linq.JTokenType.String
              && input["run_in_background"]?.Type != Newtonsoft.Json.Linq.JTokenType.Boolean
-             && Core.Cli.ToolCallView.IsReadOnlyCommand((string)input["command"]));
+             && Core.Cli.ToolCallView.IsReadOnlyCommand(input.Str("command")));
 
         private static bool IsSubagentCall(string description) =>
             description != null && description.StartsWith(Core.Cli.ClaudeStreamParser.SubagentToolPrefix, StringComparison.Ordinal);

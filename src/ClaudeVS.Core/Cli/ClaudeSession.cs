@@ -628,6 +628,7 @@ namespace ClaudeVS.Core.Cli
                         // Off the reader thread: a tool may wait for the UI thread, which may be waiting on us.
                         if (ev.Kind == ClaudeEventKind.McpMessage) { Task.Run(() => AnswerMcpAsync(ev)); continue; }
                         if (ev.Kind == ClaudeEventKind.HookCallback) { Task.Run(() => AnswerHookAsync(ev)); continue; }
+                        if (ev.Kind == ClaudeEventKind.UnsupportedRequest) Task.Run(() => AnswerErrorAsync(ev.RequestId, ev.Text));
                         if (ev.Kind == ClaudeEventKind.TurnCompleted) { IsBusy = false; MarkNotesStranded(); }
                         if (ev.Kind == ClaudeEventKind.ControlResponse) CompletePending(ev);
                         Raise(ev);
@@ -744,6 +745,14 @@ namespace ClaudeVS.Core.Cli
             string note = null;
             if ((string)ev.Payload?["callback_id"] == EditNotesCallbackId && toolUseId != null && _toolNotes.TryRemove(toolUseId, out var n)) note = n.Note;
             var response = new JObject { ["subtype"] = "success", ["request_id"] = ev.RequestId, ["response"] = HookResponse(note) };
+            try { await WriteLineAsync(new JObject { ["type"] = "control_response", ["response"] = response }.ToString(Formatting.None)).ConfigureAwait(false); }
+            catch (InvalidOperationException) { }
+            catch (IOException) { }
+        }
+
+        private async Task AnswerErrorAsync(string requestId, string error)
+        {
+            var response = new JObject { ["subtype"] = "error", ["request_id"] = requestId, ["error"] = error };
             try { await WriteLineAsync(new JObject { ["type"] = "control_response", ["response"] = response }.ToString(Formatting.None)).ConfigureAwait(false); }
             catch (InvalidOperationException) { }
             catch (IOException) { }

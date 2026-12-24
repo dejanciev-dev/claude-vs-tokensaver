@@ -24,7 +24,7 @@ namespace ClaudeVS.Core.Tokens
             {
                 case ClaudeEventKind.ToolUse when !ev.IsSubagent:
                 {
-                    string path = (string)ev.ToolInput?["file_path"] ?? (string)ev.ToolInput?["notebook_path"];
+                    string path = ev.ToolInput.Str("file_path") ?? ev.ToolInput.Str("notebook_path");
                     if (string.IsNullOrEmpty(path)) return null;
                     if (ev.ToolName == "Read")
                     {

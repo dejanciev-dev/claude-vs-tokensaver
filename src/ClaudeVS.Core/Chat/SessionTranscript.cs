@@ -91,13 +91,13 @@ namespace ClaudeVS.Core.Chat
                     while ((line = reader.ReadLine()) != null)
                     {
                         var o = SessionHistory.ParseLine(line);
-                        if (o == null || o.Value<bool?>("isSidechain") == true) continue;
-                        string uuid = (string)o["uuid"];
+                        if (o == null || o.Flag("isSidechain")) continue;
+                        string uuid = o.Str("uuid");
                         if (uuid != null && !seen.Add(uuid)) continue;
-                        switch ((string)o["type"])
+                        switch (o.Str("type"))
                         {
                             case "user":
-                                if (o["permissionMode"]?.Type == JTokenType.String) t.LastPermissionMode = (string)o["permissionMode"];
+                                if (o["permissionMode"]?.Type == JTokenType.String) t.LastPermissionMode = o.Str("permissionMode");
                                 ReadUser(o, t.Items, tools);
                                 break;
                             case "assistant":
@@ -106,8 +106,8 @@ namespace ClaudeVS.Core.Chat
                                 if (usage.ContextTokens > 0) t.LastContextTokens = usage.ContextTokens;
                                 break;
                             case "system":
-                                if ((string)o["subtype"] == "compact_boundary") t.LastContextTokens = 0; // the next answer says the new size
-                                if ((string)o["subtype"] == "compact_boundary")
+                                if (o.Str("subtype") == "compact_boundary") t.LastContextTokens = 0; // the next answer says the new size
+                                if (o.Str("subtype") == "compact_boundary")
                                     t.Items.Add(new TranscriptItem { Kind = TranscriptItemKind.Compacted, PreTokens = o.SelectToken("compactMetadata.preTokens")?.Value<long?>() ?? 0, Trigger = (string)o.SelectToken("compactMetadata.trigger") });
                                 break;
                         }
@@ -128,34 +128,34 @@ namespace ClaudeVS.Core.Chat
 
         private static void ReadUser(JObject o, List<TranscriptItem> items, Dictionary<string, TranscriptItem> tools)
         {
-            if (o.Value<bool?>("isCompactSummary") == true)
+            if (o.Flag("isCompactSummary"))
             {
                 // The summary Claude continues from: attach it to the compaction just before it.
                 var last = items.Count > 0 ? items[items.Count - 1] : null;
                 if (last?.Kind == TranscriptItemKind.Compacted && last.Text == null) last.Text = CleanCompactSummary(MessageText(o.SelectToken("message.content")));
                 return;
             }
-            if (o.Value<bool?>("isMeta") == true) return;
+            if (o.Flag("isMeta")) return;
             var content = o.SelectToken("message.content");
             if (content?.Type == JTokenType.String)
             {
-                AddPrompt(items, (string)content, (string)o["uuid"], Time(o));
+                AddPrompt(items, (string)content, o.Str("uuid"), Time(o));
                 return;
             }
             if (!(content is JArray blocks)) return;
             foreach (var b in blocks.OfType<JObject>())
             {
-                switch ((string)b["type"])
+                switch (b.Str("type"))
                 {
                     case "text":
-                        AddPrompt(items, (string)b["text"], (string)o["uuid"], Time(o));
+                        AddPrompt(items, b.Str("text"), o.Str("uuid"), Time(o));
                         break;
                     case "tool_result":
-                        if ((string)b["tool_use_id"] is string id && tools.TryGetValue(id, out var tool))
+                        if (b.Str("tool_use_id") is string id && tools.TryGetValue(id, out var tool))
                         {
                             var c = b["content"];
                             tool.ResultChars = c == null ? 0 : c.Type == JTokenType.String ? ((string)c).Length : c.ToString(Formatting.None).Length;
-                            tool.IsError = b.Value<bool?>("is_error") ?? false;
+                            tool.IsError = b.Flag("is_error");
                             tool.ResultText = Cli.ClaudeStreamParser.ResultText(c);
                             // An answered question: what you picked (toolUseResult, captured with 2.1.330). Only for it:
                             // other tools' rows on resume stay as they were drawn from the text.
@@ -175,10 +175,10 @@ namespace ClaudeVS.Core.Chat
             if (!(o.SelectToken("message.content") is JArray blocks)) return;
             foreach (var b in blocks.OfType<JObject>())
             {
-                switch ((string)b["type"])
+                switch (b.Str("type"))
                 {
                     case "text":
-                        string text = (string)b["text"];
+                        string text = b.Str("text");
                         if (string.IsNullOrWhiteSpace(text)) break;
                         // The CLI writes one line per content block; consecutive text belongs to one answer.
                         var last = items.Count > 0 ? items[items.Count - 1] : null;
@@ -190,7 +190,7 @@ namespace ClaudeVS.Core.Chat
                         var item = new TranscriptItem
                         {
                             Kind = TranscriptItemKind.Tool,
-                            ToolUseId = (string)b["id"],
+                            ToolUseId = b.Str("id"),
                             ToolName = ClaudeStreamParser.ToolNameOf(b),
                             ToolInput = input,
                             Text = ClaudeStreamParser.DescribeTool(ClaudeStreamParser.ToolNameOf(b), input),
@@ -215,7 +215,7 @@ namespace ClaudeVS.Core.Chat
         private static string MessageText(JToken content) =>
             content?.Type == JTokenType.String
                 ? (string)content
-                : string.Join("\n\n", (content as JArray)?.OfType<JObject>().Where(b => (string)b["type"] == "text" && !Cli.ClaudeSession.IsEditorNote((string)b["text"])).Select(b => (string)b["text"]) ?? Enumerable.Empty<string>());
+                : string.Join("\n\n", (content as JArray)?.OfType<JObject>().Where(b => b.Str("type") == "text" && !Cli.ClaudeSession.IsEditorNote(b.Str("text"))).Select(b => b.Str("text")) ?? Enumerable.Empty<string>());
 
         /// <summary>
         /// The compaction summary without the CLI's wrapping: the "This session is being continued…" preamble and

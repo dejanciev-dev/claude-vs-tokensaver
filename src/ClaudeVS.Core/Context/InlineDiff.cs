@@ -62,8 +62,8 @@ namespace ClaudeVS.Core.Context
                 }
                 case "Write":
                 {
-                    string path = (string)input["file_path"];
-                    string content = (string)input["content"];
+                    string path = input.Str("file_path");
+                    string content = input.Str("content");
                     if (string.IsNullOrEmpty(path) || content == null) return null;
                     bool isNew = before == null;
                     var lines = isNew ? Numbered(SplitLines(content))
@@ -72,7 +72,7 @@ namespace ClaudeVS.Core.Context
                 }
                 case "Bash":
                 case "PowerShell":
-                    return FromHeredoc((string)input["command"]);
+                    return FromHeredoc(input.Str("command"));
                 default:
                     return null;
             }
