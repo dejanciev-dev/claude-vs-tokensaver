@@ -736,6 +736,19 @@ namespace ClaudeVS.Core.Tests
             True(ClaudeVS.Core.Markdown.MarkdownHtml.Render("## C# 14").Contains(">C# 14</h2>"), "in the export");
         }
 
+        private static void Test_Markdown_CodeInQuotes()
+        {
+            // Phase 136: "> ```csharp" drew its fences and code as quoted text
+            string P(string s) => string.Join(" / ", ClaudeVS.Core.Markdown.MarkdownParser.Parse(s).Select(b => (b.Alert != null ? b.Alert + "·" : "") + b));
+            Eq("Quote:Text:see / Code(csharp):int a;\n  int b; / Quote:Text:after", P("> see\n> ```csharp\n> int a;\n>   int b;\n> ```\n> after"), "between quoted lines");
+            Eq("Code(cs):a / Paragraph:Text:b", P("> ```cs\n> a\nb"), "the quote's end closes it");
+            Eq("Tip·Quote:Text:Use / Code(cs):a\n\nb / Tip·Quote:Text:done", P("> [!TIP] Use\n> ```cs\n> a\n>\n> b\n> ```\n> done"), "an alert goes on after it");
+            Eq("Code():> a", P(">> ```\n>> > a\n>> ```"), "a deeper quote; the code's own > stays");
+            var open = ClaudeVS.Core.Markdown.MarkdownParser.Parse("> ```cs\n> a", streaming: true)[0];
+            True(!open.Closed && open.Code == "a", "still arriving");
+            True(ClaudeVS.Core.Markdown.MarkdownHtml.Render("> x\n> ```\n> a\n> ```\n> y").Contains("<pre"), "in the export");
+        }
+
         private static void Test_Markdown_UnderlinedHeadings()
         {
             // Phase 98: "Title" over === or --- is a heading

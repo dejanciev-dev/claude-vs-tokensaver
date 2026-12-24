@@ -4311,8 +4311,11 @@ Planned on 2026-12-24, after Phase 135, from the same reading of `MarkdownParser
 - [x] **Escaped < > | & and $.** `List\<string\>` and `\$5` are drawn with their backslashes.
       The five join the characters a backslash escapes; quotes and braces stay as they were, as in Windows paths.
       `Test_Markdown_Escapes`; 367 offline tests pass, Release build clean
-- [ ] **Code blocks in quotes.** `> \`\`\`csharp` draws the fences and the code as quoted text, one line each. Draw a code
+- [x] **Code blocks in quotes.** `> \`\`\`csharp` draws the fences and the code as quoted text, one line each. Draw a code
       block, also inside a `[!NOTE]`.
+      `ReadQuotedCode` reads to the closing fence or the quote's end and takes off the quote's own marks; the block stands
+      between the quote's lines, without its bar. An alert goes on after it. `Test_Markdown_CodeInQuotes`; 368 offline tests
+      pass, Release build clean
 - [ ] **Reference links.** `[the docs][1]` with `[1]: https://…` further down is drawn as written. Make it the link, and
       leave out the line that gives the address; a list of sources that nothing refers to stays.
 
