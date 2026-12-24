@@ -509,7 +509,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Click the copy button under an answer with a heading, a list, a table and a C# block; paste into Word or Outlook, then into Notepad | Word/Outlook get a heading, a bulleted list, a table and colored code in a gray block; Notepad gets the Markdown |
 | **UI test `find`, partly** · `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web. *By hand:* how the page looks in a browser: the test reads the file for the cost line and the folded output |
 
-## 34. Claude Code 2.1.357–2.1.358 (Phases 132–137)
+## 34. Claude Code 2.1.357–2.1.358 (Phases 132–139)
 
 | Do | Expect |
 |---|---|
@@ -524,6 +524,10 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Options → **Flash the taskbar when Claude needs you** on; in Manual mode ask for an edit and switch to another program at once. Again while staying in Visual Studio, and with the option off | The taskbar button flashes and stays amber until you come back to Visual Studio; nothing the other two times |
 | After an answer from Sonnet, turn the network off, pick Opus in the model menu and send a prompt; turn it on again | "⚠ Couldn't switch to Opus: Claude Code couldn't reach the API to check it. Sonnet answers this prompt; the next one asks again.", once; the next prompt is answered by Opus |
 | Ask Claude to send back unchanged: a heading "## Learn C#", a `csharp title="A.cs"` code block, a `> [!TIP]` with a code block inside, a bold glob (`src/**/*.cs`) and a link to a file whose name has parentheses | The heading keeps its #; both blocks have colors, *Copy* and *Insert*, the second between the tip's lines; the glob is bold code without stars around it; the link opens the file |
+| In Manual mode ask *Start two agents in parallel, one runs `mkdir a1`, the other `mkdir a2`* and wait until both ask | The bar names the agent and says "1 more after this". **Allow** brings the second one's question, its buttons gray for a moment; after it both folders are there |
+| The same again, but press **Stop** with the bar open; and once with a question card open (*Ask me one question with options*) | The bar goes and the card turns gray; nothing says "Allowed" |
+| `claude mcp add desk -- dotnet "<repo>/tests/ClaudeVS.Core.Tests/bin/Debug/net8.0/ClaudeVS.Core.Tests.dll" --mcp-server`, a new chat, then *Call the desk tool find with query {"status":"open"}, then book* | The bar shows `query: {"status":"open"}`; then a card "desk (MCP server) has a question" with a name, guests (2 filled in) and two times. **Send** while empty says what is needed under each field; guests 9 says "Must be 1 to 8"; filled in, Claude repeats the booking. In the Light theme too |
+| *Call the desk tool login* | The card shows the whole address and "Opens **example.com**"; **Open in browser** opens it, **Decline** goes on without. `claude mcp remove desk` afterwards |
 
 ## 35. Release (Phase 5)
 

@@ -4410,8 +4410,13 @@ Planned on 2026-12-24 with Phase 138, on its branch. Rows and the permission bar
       `MarkdownParser.BlocksOffMarkers` moves such a block to a line of its own under the item before parsing, except inside
       code. 881 answers of this project's sessions are drawn as before; a control differs.
       `Test_Markdown_BlockOnTheMarkersLine`; 383 offline tests pass, Release build clean
-- [ ] **Verified with the real CLI.** A live test for an MCP server's questions and arguments, and for two requests at once,
+- [x] **Verified with the real CLI.** A live test for an MCP server's questions and arguments, and for two requests at once,
       with the test program as the server; all live tests; MANUAL-CHECKS for what is only seen in Visual Studio.
+      `--live-mcp-questions`: this test program as an MCP server (`FakeMcpServer`, `--mcp-server`) whose tools take an object,
+      ask for a form and ask to open a page; each request reaches us and each answer the server. `--live-requests`: two agents
+      ask before the first is answered, and Stop takes an open request back. `--live-all` with 2.1.358: 25 of 26 ($0.24, 3.5 min);
+      `markdown` failed on the item above and passed twice after its fix, as did `links` and `export`. MANUAL-CHECKS §34 has four new
+      rows for the bar and the card, none of them run yet
 
 ---
 
