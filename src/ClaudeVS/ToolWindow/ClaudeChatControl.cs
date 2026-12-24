@@ -487,9 +487,12 @@ namespace ClaudeVS.ToolWindow
             System.Windows.Automation.AutomationProperties.SetName(_send, busy ? "Stop" : "Send");
         }
 
+        private bool _stopping; // you pressed Stop, until the turn ends
+
         private void Stop()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            _stopping = true;
             Fire(() => _session?.InterruptAsync());
         }
 

@@ -4362,8 +4362,11 @@ one that the extension loses leaves the turn hanging. Probed with 2.1.358 on Hai
       wait 0.6 s, so a second click meant for the last one doesn't allow it. "Waiting for you" stays while any is open. The note
       after the question names the agent (`agent_id`, its task's description). `Test_OpenRequests_InTurn`; 373 offline tests
       pass, Release build clean. Not yet run in VS
-- [ ] **A request taken back.** `control_cancel_request`, sent when you stop the turn with a request open, isn't read: the
+- [x] **A request taken back.** `control_cancel_request`, sent when you stop the turn with a request open, isn't read: the
       bar stays, and *Allow* then says "Allowed" for a call that is gone. The bar or the card goes.
+      `ClaudeEventKind.RequestCancelled`; the bar goes and the next request takes it, a card is disabled, words typed for it
+      go to the message box. Said in the chat only when you didn't press Stop yourself. `Test_Parser_RequestCancelled_2_1_358`;
+      374 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **Arguments of any type.** An MCP tool's `query` or `command` may be an object or a list: reading it as text throws,
       so the permission request never shows, and a saved session with such a call doesn't open. Also: a request of a kind
       the extension doesn't know is answered with an error, as Claude Code expects, not with silence.

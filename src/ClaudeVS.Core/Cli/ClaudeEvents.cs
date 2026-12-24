@@ -149,6 +149,11 @@ namespace ClaudeVS.Core.Cli
         ToolUse,
         ToolResult,
         PermissionRequest,
+        /// <summary>
+        /// Claude Code takes one of its requests back (<c>control_cancel_request</c>): you stopped the turn, or it needs no
+        /// answer any more. <see cref="ClaudeEvent.RequestId"/> is the request's (2.1.358, probed).
+        /// </summary>
+        RequestCancelled,
         Compacted,
         TurnCompleted,
         ControlResponse,

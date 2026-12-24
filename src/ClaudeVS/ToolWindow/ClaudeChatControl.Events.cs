@@ -156,11 +156,14 @@ namespace ClaudeVS.ToolWindow
                         ClearSuggestion();
                         _waitingForUser = true; // Claude waits for you; not a stall
                         SetStalled(false);
-                        if (ShowInteractiveCard(ev)) _requests.AddCard(ev);
+                        if (ShowInteractiveCard(ev)) { _requests.AddCard(ev); _view.TagCard(ev.RequestId); }
                         else if (_requests.AddToBar(ev)) ShowPermission(ev);
                         else ShowPermissionNote(); // the bar holds one: this waits its turn (Phase 138)
                         NoticeIfOutOfView(ev); // a chat out of view says so in VS's main window (Phase 93)
                         FlashIfElsewhere(); // you are in another program (Phase 133)
+                        break;
+                    case ClaudeEventKind.RequestCancelled:
+                        OnRequestCancelled(ev.RequestId);
                         break;
                     case ClaudeEventKind.Task:
                         OnTaskEvent(ev);
@@ -189,6 +192,7 @@ namespace ClaudeVS.ToolWindow
                         break;
                     case ClaudeEventKind.TurnCompleted:
                         FlushText();
+                        _stopping = false;
                         SetBusy(_pendingUsages.Count > 1); // still busy if more prompts were queued
                         // A typed /model switched Claude Code (Phase 123): the chip and the session take it, so what the
                         // chat shows and asks for is what answers
