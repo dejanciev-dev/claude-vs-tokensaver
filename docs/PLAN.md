@@ -4244,10 +4244,15 @@ time, found a bug of the extension's own: with the API out of reach for a moment
 (`error_code: check_unreachable`, "Couldn't confirm model … so the model was not changed"), the refusal was dropped, and
 plan mode went on with Sonnet: $0.052 for a turn that costs $0.003 on Haiku.
 
-- [ ] **Haiku in plan mode after a check that couldn't be made.** The session asks once per process for Haiku's full ID
+- [x] **Haiku in plan mode after a check that couldn't be made.** The session asks once per process for Haiku's full ID
       and never looks at the answer. Read it before the prompt goes, ask again when it was refused, and again before the
       next prompt when that didn't help. A stand-in for `claude` in the offline tests, so that what the session sends
       after a refusal can be tested.
+      `PinModelIdAsync` waits for the answer to `set_model` (Claude Code gives it before it reads the prompt, so no time is
+      lost; 10 s at most), asks once more after `check_unreachable`, and before the next prompt when that was refused too.
+      Any other refusal is final. `ControlRefusedException` carries the answer's `error_code`. `FakeClaude`: the test program
+      itself, started by a real `ClaudeSession` with `CVS_FAKE_CLAUDE` set, answers as captured. The live test (Plan) passes
+      again twice, on its own. `Test_ModelSwitch_Refused`; 361 offline tests pass, Release build clean
 - [ ] **A refused model switch says so.** `SetModelAsync` takes the new model as the current one whatever Claude Code
       answers, so the next turn doesn't ask again. Keep the old one, and say in the chat that the switch was refused and
       which model answers.

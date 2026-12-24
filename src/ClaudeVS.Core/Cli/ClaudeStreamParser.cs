@@ -74,7 +74,7 @@ namespace ClaudeVS.Core.Cli
                 case "rate_limit_event":
                     return json["rate_limit_info"] is JObject limits ? new[] { new ClaudeEvent { Kind = ClaudeEventKind.RateLimit, Payload = limits } } : None;
                 case "control_response":
-                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.ControlResponse, RequestId = (string)json.SelectToken("response.request_id"), IsError = (string)json.SelectToken("response.subtype") == "error", Text = (string)json.SelectToken("response.error"), Payload = json.SelectToken("response.response") as JObject } };
+                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.ControlResponse, RequestId = (string)json.SelectToken("response.request_id"), IsError = (string)json.SelectToken("response.subtype") == "error", Text = (string)json.SelectToken("response.error"), ErrorKind = (string)json.SelectToken("response.error_code"), Payload = json.SelectToken("response.response") as JObject } };
                 default: return None;
             }
         }

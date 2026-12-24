@@ -944,6 +944,19 @@ namespace ClaudeVS.Core.Tests
             Eq(ModelChoice.Sonnet, session.CurrentModel, "Auto isn't a model");
         }
 
+        private static void Test_ModelSwitch_Refused()
+        {
+            // Phase 134: with the API out of reach, 2.1.358 answers set_model with an error and leaves the model as it was
+            string[] Switches(FakeClaude.Result r) => r.Sent.Where(j => (string)j.SelectToken("request.subtype") == "set_model" || (string)j["type"] == "user")
+                .Select(j => (string)j["type"] == "user" ? "prompt" : (string)j.SelectToken("request.model")).ToArray();
+            var options = new ClaudeLaunchOptions { Model = ModelChoice.Haiku, PermissionMode = PermissionModeChoice.Plan };
+
+            Eq("claude-haiku-5-5,prompt,prompt", string.Join(",", Switches(FakeClaude.Talk("", options, 2))), "taken: asked once per process");
+            Eq("claude-haiku-5-5,claude-haiku-5-5,prompt,prompt", string.Join(",", Switches(FakeClaude.Talk("unreachable", options, 2))), "refused once: asked again before the prompt");
+            Eq("claude-haiku-5-5,claude-haiku-5-5,prompt,claude-haiku-5-5,prompt", string.Join(",", Switches(FakeClaude.Talk("unreachable unreachable", options, 2))), "refused twice: again before the next prompt");
+            Eq("claude-haiku-5-5,prompt,prompt", string.Join(",", Switches(FakeClaude.Talk("refused", options, 2))), "refused for good: not asked again");
+        }
+
         private static void Test_TerminalText_Utf16Output()
         {
             // Phase 122: wsl.exe --status through Bash with 2.1.337, as the stream had it (the start of it)

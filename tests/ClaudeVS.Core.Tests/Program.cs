@@ -16,6 +16,7 @@ namespace ClaudeVS.Core.Tests
     {
         private static int Main(string[] args)
         {
+            if (Environment.GetEnvironmentVariable(FakeClaude.Variable) is string script) return FakeClaude.Run(script);
             if (args.Length > 0 && args[0] == "--live-all") return LiveSmoke.RunAll();
             if (args.Length > 0 && args[0].StartsWith("--live", StringComparison.Ordinal))
             {
