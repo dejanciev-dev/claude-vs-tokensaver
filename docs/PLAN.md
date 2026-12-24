@@ -4299,6 +4299,18 @@ drawn wrong in the chat, the web-page export and the formatted copy.
       and the angle brackets come off. `[![build](badge.svg)](url)` is a link on "🖼 build". `Test_Markdown_LinkAddresses`;
       365 offline tests pass, Release build clean
 
+## Phase 136 — Emphasis around code, escapes, code in quotes, reference links
+
+Planned on 2026-12-24, after Phase 135, from the same reading of `MarkdownParser`.
+
+- [ ] **Bold and italic around code and each other.** A glob in bold, `**\`src/**/*.cs\`**`, ends at the stars inside the code;
+      `*a **b** c*` and `***both***` show stars. A marker closes only one of its own length, never from inside code.
+- [ ] **Escaped < > | & and $.** `List\<string\>` and `\$5` are drawn with their backslashes.
+- [ ] **Code blocks in quotes.** `> \`\`\`csharp` draws the fences and the code as quoted text, one line each. Draw a code
+      block, also inside a `[!NOTE]`.
+- [ ] **Reference links.** `[the docs][1]` with `[1]: https://…` further down is drawn as written. Make it the link, and
+      leave out the line that gives the address; a list of sources that nothing refers to stays.
+
 ---
 
 ## Working in Visual Studio — daily loop
