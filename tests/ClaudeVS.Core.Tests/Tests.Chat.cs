@@ -510,6 +510,18 @@ namespace ClaudeVS.Core.Tests
             Eq("Bold:init", Render("__init__"), "a bare __init__ is bold, as in Markdown");
         }
 
+        private static void Test_Markdown_Escapes()
+        {
+            // Phase 136: "List\<string\>" and "\$5" kept their backslashes
+            string R(string s) => string.Join(",", ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines(s));
+            Eq("Text:List<string> and a|b", R("List\\<string\\> and a\\|b"));
+            Eq("Text:costs $5, not $0.05", R("costs \\$5, not \\$0.05"));
+            Eq("Text:<b>not bold</b>", R("\\<b>not bold\\</b>"), "an escaped tag is text");
+            Eq("Text:&lt;", R("\\&lt;"), "an escaped entity");
+            Eq("Text:C:\\src\\app", R("C:\\src\\app"), "a path keeps its own");
+            Eq("Code:List\\<T\\>", R("`List\\<T\\>`"), "never in code");
+        }
+
         private static void Test_Markdown_Strike()
         {
             // Phase 96: ~~struck~~ is struck, not tildes
