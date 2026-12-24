@@ -694,6 +694,9 @@ namespace ClaudeVS.Core.Cli
             // Auto mode couldn't check a call (a gateway without its safety check): ask, where it was refused and the turn
             // ended as failed (Phase 141; from the Agent SDK's types, not probed). Only where a person answers: the chat.
             if (personAnswers) request["askWhenAutoModeCannotCheck"] = true;
+            // Each background task has its own Stop in the chat: Stop ends the turn and leaves them running (Phase 142; without
+            // this 2.1.358 kills background agents with it, though never background commands)
+            if (personAnswers) request["perTaskStopAffordance"] = true;
             return new JObject { ["type"] = "control_request", ["request_id"] = "init-" + Guid.NewGuid().ToString("N"), ["request"] = request };
         }
 

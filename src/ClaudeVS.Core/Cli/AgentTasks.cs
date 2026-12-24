@@ -73,6 +73,13 @@ namespace ClaudeVS.Core.Cli
         /// <summary>A running foreground agent started by Claude itself: it can be moved to the background.</summary>
         public bool CanMoveToBackground => IsRunning && IsAgent && !IsBackgrounded && ParentTaskId == null && ToolUseId != null;
 
+        /// <summary>The first line of the description (a command's can be the whole command), at most 60 characters.</summary>
+        public string ShortDescription()
+        {
+            string first = (Description ?? "").Trim().Split('\n')[0].Trim();
+            return first.Length <= 60 ? first : TextCut.Head(first, 59).TrimEnd() + "…";
+        }
+
         public TimeSpan Elapsed(DateTime nowUtc)
         {
             if (EndedUtc.HasValue) return EndedUtc.Value - StartedUtc;
@@ -132,6 +139,26 @@ namespace ClaudeVS.Core.Cli
         public IReadOnlyList<AgentTask> Tasks => _tasks;
         public int RunningCount => _tasks.Count(t => t.IsRunning);
         public bool IsEmpty => _tasks.Count == 0;
+
+        /// <summary>What runs in the background, without what those agents started themselves.</summary>
+        public IReadOnlyList<AgentTask> InBackground => _tasks.Where(t => t.IsRunning && t.IsBackgrounded && t.ParentTaskId == null).ToList();
+
+        /// <summary>"the agent “Find usages”", "2 agents and 1 command"; null when nothing runs in the background.</summary>
+        public string InBackgroundText()
+        {
+            var tasks = InBackground;
+            if (tasks.Count == 0) return null;
+            if (tasks.Count == 1) return (tasks[0].IsAgent ? "the agent" : "the command") + (string.IsNullOrWhiteSpace(tasks[0].Description) ? "" : " “" + tasks[0].ShortDescription() + "”");
+            int agents = tasks.Count(t => t.IsAgent), commands = tasks.Count - agents;
+            return string.Join(" and ", new[] { agents == 0 ? null : agents + (agents == 1 ? " agent" : " agents"), commands == 0 ? null : commands + (commands == 1 ? " command" : " commands") }.Where(x => x != null));
+        }
+
+        /// <summary>After Stop: what goes on in the background (Phase 142); null when nothing does.</summary>
+        public string GoesOnAfterStop()
+        {
+            int n = InBackground.Count;
+            return n == 0 ? null : "Still running in the background: " + InBackgroundText() + ". Claude goes on when " + (n == 1 ? "it is" : "they are") + " done; to end " + (n == 1 ? "it" : "them") + ", use Stop in the list above the box.";
+        }
 
         public AgentTask Find(string taskId) => taskId == null ? null : _tasks.FirstOrDefault(t => t.TaskId == taskId);
 

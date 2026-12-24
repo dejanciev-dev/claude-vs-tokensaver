@@ -89,6 +89,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- **Stop leaves background agents running.** It ends what Claude is doing now; an agent in the background goes on, as
+  background commands always did, and the chat says what still runs. Each has its own **Stop** in the list above the box,
+  and **Stop all** ends them together. Before, Stop ended background agents too and their work was lost.
 - **Opening a session while Claude works opens it in a new chat window**, so the answer under way isn't stopped; the
   same for a session's *Fork* button (as VS Code 2.1.354).
 - **The Thinking switch says when it does nothing.** Haiku 5.5 and the current Sonnet, Opus and Fable always think,

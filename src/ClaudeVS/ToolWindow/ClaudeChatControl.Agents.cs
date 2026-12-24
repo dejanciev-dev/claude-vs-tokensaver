@@ -159,6 +159,13 @@ namespace ClaudeVS.ToolWindow
                 DockPanel.SetDock(clear, Dock.Right);
                 header.Children.Add(clear);
             }
+            if (_session != null && _tasks.InBackground.Count > 1)
+            {
+                var all = SmallButton("Stop all", "Stop everything that runs in the background: " + _tasks.InBackgroundText());
+                all.Click += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); all.IsEnabled = false; foreach (var t in _tasks.InBackground) StopTask(t); };
+                DockPanel.SetDock(all, Dock.Right);
+                header.Children.Add(all);
+            }
             var title = new TextBlock { FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
             title.Inlines.Add(new System.Windows.Documents.Run(collapsed ? "▸ " : "▾ "));
             if (allDone) title.Inlines.Add(new System.Windows.Documents.Run("✓ ") { Foreground = accents.Success });
