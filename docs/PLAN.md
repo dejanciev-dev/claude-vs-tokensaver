@@ -4515,6 +4515,19 @@ has printed, without a model call; and when the process ends, its background wor
       during and after. `--live-all` with 2.1.358: 29 of 29 ($0.26, 2.7 min). MANUAL-CHECKS §34 has three new rows, none of
       them run yet
 
+## Phase 143 — A question on the side
+
+Planned on 2026-12-24, after Phase 142, on its branch. Claude Code's `/btw`: `side_question` answers from the conversation,
+without tools and also while Claude works, and leaves no trace in it, so no later turn pays for it. Not in the Agent SDK's
+types; probed with 2.1.358 on Haiku: `{question, history?}` → `{response, synthetic}` in under a second, about $0.0004 at
+28k tokens of context (read from the cache), billed with the next result. The conversation didn't count it.
+
+- [ ] **/btw.** The answer shows above the box, apart from the conversation; another /btw while it is open follows up on it.
+- [ ] **What it costs, kept apart.** In the meter, the usage log and the savings report, not as Claude Code's suggestions.
+- [ ] **A name is Claude Code's at once.** `rename_session`: a chat renamed here has its name in the terminal's `/resume` now,
+      not after the next start; and `/rename` typed in the chat names the chat.
+- [ ] **Verified with the real CLI.** A live test of a side question during a turn, a follow-up and a name; docs.
+
 ---
 
 ## Working in Visual Studio — daily loop
