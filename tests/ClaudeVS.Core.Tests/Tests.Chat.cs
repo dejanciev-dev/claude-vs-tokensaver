@@ -693,6 +693,20 @@ namespace ClaudeVS.Core.Tests
             Eq("Image:x@a (1).png", R("![x](a (1).png \"t\")"), "an image");
         }
 
+        private static void Test_Markdown_ReferenceLinks()
+        {
+            // Phase 136: [text][1] with "[1]: address" further down was drawn as written
+            string P(string s) => string.Join(" / ", ClaudeVS.Core.Markdown.MarkdownParser.Parse(s).Select(b => b.Kind + ":" + string.Join(",", b.Inlines.Select(x => x + (x.Url == null ? "" : "@" + x.Url)))));
+            Eq("Paragraph:Text:See ,Link:the docs@https://a.b/c,Text:.", P("See [the docs][1].\n\n[1]: https://a.b/c"), "a number");
+            Eq("Paragraph:Link:Docs@https://a.b,Text: and ,Link:docs@https://a.b", P("[Docs][] and [docs]\n\n[docs]: <https://a.b> \"The docs\""), "its own name, in any case");
+            Eq("ListItem:Link:a@src/A.cs:3", P("- [a][x]\n\n[x]: src/A.cs:3"), "a file, from a list");
+            Eq("Paragraph:Text:Sources: / Paragraph:Text:[1]: ,Link:https://a.b@https://a.b", P("Sources:\n\n[1]: https://a.b"), "nothing refers to it: still listed");
+            Eq("Paragraph:Text:[Note] and [a][b] / Paragraph:Text:[Note]: soon", P("[Note] and [a][b]\n\n[Note]: soon"), "not an address");
+            Eq("Paragraph:Code:[a][1],Text: ,Link:b@https://a.b", P("`[a][1]` [b][1]\n\n[1]: https://a.b"), "not in code");
+            Eq("Code(md):[1]: https://a.b", ClaudeVS.Core.Markdown.MarkdownParser.Parse("[x][1]\n```md\n[1]: https://a.b\n```")[1].ToString(), "nor taken from code");
+            Eq("Text:[x][1]", string.Join(",", ClaudeVS.Core.Markdown.MarkdownParser.ParseInlines("[x][1]")), "nothing kept for the next text");
+        }
+
         private static void Test_Markdown_Images()
         {
             // Phase 98: an image is a link with a picture sign, not "!" and a link

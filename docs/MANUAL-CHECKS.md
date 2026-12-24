@@ -523,6 +523,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Open a session in a terminal (`claude --resume`), then pick the same session in the chat's sessions list | Under its history: "This session is also open in a terminal (idle)…" with **Continue in a copy**; clicking it says "Forked…", and the next prompt goes to a new session. A session's *Fork* button gives no notice |
 | Options → **Flash the taskbar when Claude needs you** on; in Manual mode ask for an edit and switch to another program at once. Again while staying in Visual Studio, and with the option off | The taskbar button flashes and stays amber until you come back to Visual Studio; nothing the other two times |
 | After an answer from Sonnet, turn the network off, pick Opus in the model menu and send a prompt; turn it on again | "⚠ Couldn't switch to Opus: Claude Code couldn't reach the API to check it. Sonnet answers this prompt; the next one asks again.", once; the next prompt is answered by Opus |
+| Ask Claude to send back unchanged: a heading "## Learn C#", a `csharp title="A.cs"` code block, a `> [!TIP]` with a code block inside, a bold glob (`src/**/*.cs`) and a link to a file whose name has parentheses | The heading keeps its #; both blocks have colors, *Copy* and *Insert*, the second between the tip's lines; the glob is bold code without stars around it; the link opens the file |
 
 ## 35. Release (Phase 5)
 

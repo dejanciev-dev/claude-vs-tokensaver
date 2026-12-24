@@ -105,6 +105,7 @@ All notable changes to this project are listed here. The format follows
   `src/**/*.cs`, bold inside italic, and both at once no longer show their stars.
 - **Escaped `<`, `>`, `|`, `&` and `$`** in Claude's answers lose their backslash: "List<string>", "$5".
 - **Code blocks inside a quote or a note** (`> [!TIP]`) are drawn as code blocks, with their colors, *Copy* and *Insert*.
+- **Reference links:** `[the docs][1]` with `[1]: https://…` below it is a link in Claude's answers.
 - **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
   you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
   typing (as VS Code 2.1.354).

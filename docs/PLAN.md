@@ -4316,8 +4316,11 @@ Planned on 2026-12-24, after Phase 135, from the same reading of `MarkdownParser
       `ReadQuotedCode` reads to the closing fence or the quote's end and takes off the quote's own marks; the block stands
       between the quote's lines, without its bar. An alert goes on after it. `Test_Markdown_CodeInQuotes`; 368 offline tests
       pass, Release build clean
-- [ ] **Reference links.** `[the docs][1]` with `[1]: https://…` further down is drawn as written. Make it the link, and
+- [x] **Reference links.** `[the docs][1]` with `[1]: https://…` further down is drawn as written. Make it the link, and
       leave out the line that gives the address; a list of sources that nothing refers to stays.
+      `References` finds the `[label]: address` lines outside code that something refers to and leaves them out;
+      `[text][label]`, `[label][]` and `[label]` link there. "[Note]: soon" is no address and stays. A screen reader still hears
+      the brackets' text only. `Test_Markdown_ReferenceLinks`; 369 offline tests pass, Release build clean
 
 ---
 
