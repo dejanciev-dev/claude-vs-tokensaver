@@ -179,5 +179,21 @@ namespace ClaudeVS.Core.Tests
                 .Select(e => PermissionPrompt.From(e.ToolName, e.ToolInput, e.Payload)).Select(p => p.Title + "|" + p.Detail)), "a real request");
             Eq("skill: pdf\nargs: a.pdf", P("{\"skill\":\"pdf\",\"args\":\"a.pdf\"}", "Skill").Detail, "Claude Code's own tools we have no words for");
         }
+
+        private static void Test_ToolTitle_Arguments()
+        {
+            string T(string tool, string input) { var (name, arg) = ToolCallView.Title(tool, JObject.Parse(input)); return arg == null ? name : name + "(" + arg + ")"; }
+            Eq("github - create_issue (MCP)(title: \"Bug\", labels: [\"ui\"], draft: true)", T("mcp__github__create_issue", "{\"title\":\"Bug\",\"labels\":[\"ui\"],\"draft\":true,\"milestone\":null}"), "as the terminal writes them");
+            Eq("desk - book (MCP)", T("mcp__desk__book", "{}"), "none");
+            Eq("db - run (MCP)(sql: \"SELECT 1 FROM a\")", T("mcp__db__run", "{\"sql\":\"SELECT 1\\n  FROM a\\n\"}"), "one line");
+            string longText = ToolArguments.Line(new JObject { ["body"] = new string('x', 500), ["b"] = new string('y', 500), ["c"] = new string('z', 500), ["d"] = 1 });
+            True(longText.StartsWith("body: \"xxx") && longText.Contains("…\", b: ") && longText.EndsWith("…") && longText.Length == 240, "cut, each value and the whole: " + longText.Length);
+            Eq("Skill(pdf: a.pdf)", T("Skill", "{\"skill\":\"pdf\",\"args\":\"a.pdf\"}"), "which skill");
+            Eq("Skill(pdf)", T("Skill", "{\"skill\":\"pdf\"}"));
+            Eq("TaskStop(task_id: \"b1\")", T("TaskStop", "{\"task_id\":\"b1\"}"), "which task");
+            Eq("ToolSearch(select:Monitor)", T("ToolSearch", "{\"query\":\"select:Monitor\"}"), "as before");
+            Eq("EnterPlanMode", T("EnterPlanMode", "{}"));
+            Eq("AskUserQuestion", T("AskUserQuestion", "{\"questions\":[{\"question\":\"Which?\"}]}"), "its card shows the question");
+        }
     }
 }

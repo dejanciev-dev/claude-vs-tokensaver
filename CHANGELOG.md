@@ -94,6 +94,9 @@ All notable changes to this project are listed here. The format follows
 - **The permission bar shows everything an MCP tool is given**, one argument per line. It showed only a few it knew by
   name, so a `{"sql": "DROP TABLE orders"}` read just "Allow db · run?".
 
+- **Tool rows say what the tool was given**: an MCP tool's arguments (`github - create_issue (MCP)(title: "Bug")`), which
+  skill, which task. They showed only the tool's name.
+
 ### Fixed
 
 - **Two permission requests at once.** When a second subagent asked for permission before you had answered the first, its

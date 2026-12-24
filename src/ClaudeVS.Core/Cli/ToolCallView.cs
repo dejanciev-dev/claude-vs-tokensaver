@@ -50,17 +50,19 @@ namespace ClaudeVS.Core.Cli
                 case "Task":
                 case "Agent": return (AgentLabel(Arg("subagent_type")), Arg("description"));
                 case "TodoWrite": return ("Update Todos", null);
+                case AskUserQuestionTool.Name: case ExitPlanModeTool.Name: return (toolName, null); // the card shows them
+                case "Skill": return ("Skill", Arg("skill") + (string.IsNullOrEmpty(Arg("args")) ? "" : ": " + OneLine(Arg("args"))));
                 default:
                     if (toolName != null && toolName.StartsWith("mcp__", StringComparison.Ordinal))
                     {
                         var parts = toolName.Substring(5).Split(new[] { "__" }, StringSplitOptions.RemoveEmptyEntries);
                         string friendly = IdeMcpServer.DisplayName(toolName);
                         if (friendly != null) return (friendly, Arg("file"));
-                        return (parts.Length == 2 ? $"{parts[0]} - {parts[1]} (MCP)" : toolName, null);
+                        return (parts.Length == 2 ? $"{parts[0]} - {parts[1]} (MCP)" : toolName, ToolArguments.Line(input));
                     }
                     string described = ClaudeStreamParser.DescribeTool(toolName, input);
                     int colon = described?.IndexOf(": ", StringComparison.Ordinal) ?? -1;
-                    return (toolName, colon > 0 ? described.Substring(colon + 2) : null);
+                    return (toolName, colon > 0 ? described.Substring(colon + 2) : ToolArguments.Line(input));
             }
         }
 
