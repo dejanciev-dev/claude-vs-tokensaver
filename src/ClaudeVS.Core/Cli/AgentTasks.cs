@@ -164,6 +164,13 @@ namespace ClaudeVS.Core.Cli
             return string.Join(" and ", new[] { agents == 0 ? null : agents + (agents == 1 ? " agent" : " agents"), commands == 0 ? null : commands + (commands == 1 ? " command" : " commands") }.Where(x => x != null));
         }
 
+        /// <summary>
+        /// Before something that ends the Claude Code process, and its background work with it (Phase 142):
+        /// "A new chat stops what still runs in the background: the agent “Find usages”. Go on?"; null when nothing runs.
+        /// </summary>
+        public string EndsQuestion(string what) =>
+            InBackgroundText() is string running ? $"{what} stops what still runs in the background: {running}.\n\nGo on?" : null;
+
         /// <summary>After Stop: what goes on in the background (Phase 142); null when nothing does.</summary>
         public string GoesOnAfterStop()
         {

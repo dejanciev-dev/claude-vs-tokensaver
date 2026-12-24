@@ -102,6 +102,7 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             if (string.IsNullOrEmpty(sessionId)) { Append("Nothing to fork yet: send a prompt first."); return; }
             if (_busy) { Append($"Stop Claude first ({StopHow}), then fork."); return; }
+            if (!EndsBackgroundConfirmed("A fork")) return;
             DisposeSession(); ClearWaitingNotice();
             ResetMeter();
             if (!keepTranscript) ClearTranscript();

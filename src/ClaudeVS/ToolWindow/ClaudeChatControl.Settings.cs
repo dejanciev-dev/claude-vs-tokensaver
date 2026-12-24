@@ -117,6 +117,11 @@ namespace ClaudeVS.ToolWindow
                 Append("\n" + lead + "Claude Code starts with it on your next prompt" + (s?.SessionId != null || _resumeId != null ? ", in this conversation." : ".") + "\n");
                 return;
             }
+            if (!EndsBackgroundConfirmed("Restarting Claude Code"))
+            {
+                Append("\n" + lead + "Claude Code was not restarted. Use / → Restart Claude Code when the background work is done.\n");
+                return;
+            }
             Jtf.RunAsync(async () =>
             {
                 await System.Threading.Tasks.Task.Run(() => s.StopProcess());

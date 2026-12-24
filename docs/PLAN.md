@@ -4505,8 +4505,11 @@ has printed, without a model call; and when the process ends, its background wor
       Claude Code's list doesn't run forever.
       By `run_id`, `ambient` and the whole list in `background_tasks_changed`, as the SDK's types describe them; only the list was
       probed. `Test_Background_ListKeepsStep`; 397 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **Nothing in the background ends without a word.** New chat, a restart, another folder or a rewound conversation end
+- [x] **Nothing in the background ends without a word.** New chat, a restart, another folder or a rewound conversation end
       it: ask first. Another session opens in a window of its own, as while Claude works.
+      `EndsQuestion`, before a new chat, a fork, another folder and a restart (a rewind keeps the process, so it needs none).
+      Closing the chat window or Visual Studio still ends it unasked. `Test_Background_AskBeforeItEnds`; 398 offline tests
+      pass, Release build clean. Not yet run in VS
 - [ ] **Verified with the real CLI.** A live test of Stop, moving a command and its output; docs.
 
 ---

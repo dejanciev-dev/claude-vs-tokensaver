@@ -36,6 +36,13 @@ namespace ClaudeVS.Core.Tests
             Eq("the command “npm run build”", list.InBackgroundText());
         }
 
+        private static void Test_Background_AskBeforeItEnds()
+        {
+            Eq(null, Tasks(ForegroundCommand).EndsQuestion("A new chat"), "nothing in the background");
+            Eq("A new chat stops what still runs in the background: the agent “Find usages”.\n\nGo on?", Tasks(BackgroundAgent).EndsQuestion("A new chat"));
+            Eq("Restarting Claude Code stops what still runs in the background: 1 agent and 1 command.\n\nGo on?", Tasks(BackgroundAgent, BackgroundCommand).EndsQuestion("Restarting Claude Code"));
+        }
+
         private static void Test_Background_ListKeepsStep()
         {
             string State(AgentTaskList l) => string.Join(", ", l.Tasks.Select(t => t.TaskId + " " + t.Status + (t.Summary != null ? " " + t.Summary : "")));

@@ -358,9 +358,10 @@ namespace ClaudeVS.ToolWindow
         private void ResumeSession(SessionInfo s, bool fork)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (_busy)
+            if (_busy || _session?.IsRunning == true && _tasks.InBackground.Count > 0)
             {
-                // Resuming here would end the turn Claude is working on (Phase 133): a window of its own, as VS Code 2.1.354
+                // Resuming here would end the turn Claude is working on (Phase 133), or what runs in the background (Phase
+                // 142): a window of its own, as VS Code 2.1.354
                 if (!fork && s.Id == (_session?.SessionId ?? _resumeId)) { _prompt.Focus(); return; } // the one at work here
                 OpenInNewWindow(s, fork);
                 return;
@@ -527,6 +528,12 @@ namespace ClaudeVS.ToolWindow
         }
 
         private void NewChat()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (EndsBackgroundConfirmed("A new chat")) StartNewChat();
+        }
+
+        private void StartNewChat()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             DisposeSession(); ClearWaitingNotice();
