@@ -72,6 +72,26 @@ namespace ClaudeVS.Core.Tests
             Eq(false, ClaudeVS.Core.Markdown.MarkdownParser.Parse("````\nx\n```")[0].Closed, "short fence is content");
         }
 
+        private static void Test_Markdown_FenceInfo()
+        {
+            // Phase 135: a fence with more than a language after it wasn't one: its code was drawn as text, and the closing
+            // fence opened a block that took the rest of the answer
+            string P(string s) => string.Join(" / ", ClaudeVS.Core.Markdown.MarkdownParser.Parse(s).Select(b => b.ToString()));
+            Eq("Code(csharp):int a; / Paragraph:Text:after", P("```csharp title=\"A.cs\"\nint a;\n```\nafter"), "a title");
+            Eq("Code(c#):int a;", P("```c# Program.cs\nint a;\n```"), "a file name");
+            Eq("Code(js):let a;", P("```js {1,3}\nlet a;\n```"), "lines to highlight");
+            Eq("Code(js):let a;", P("```js{1,3}\nlet a;\n```"), "without a blank");
+            Eq("Code(csharp):int a;", P("```csharp:src/A.cs\nint a;\n```"), "a path after a colon");
+            Eq("Code(cs):int a;", P("```12:15:src/A.cs\nint a;\n```"), "lines and a path: its extension");
+            Eq("Code(cs):int a;", P("```src\\My.App\\A.cs\nint a;\n```"), "only a path");
+            Eq("Code(python):x = 1", P("```{.python .numberLines}\nx = 1\n```"), "Pandoc's");
+            Eq("Code():x", P("``` title=\"notes\"\nx\n```"), "a title, no language");
+            Eq("Code(c++):x / Code(objective-c):y", P("```c++\nx\n```\n~~~objective-c\ny\n~~~"), "as before");
+            Eq("Paragraph:Code:not a fence", P("```not a fence```"), "code on one line");
+            True(!P("~~~x~~~").StartsWith("Code"), "tildes on one line");
+            Eq("Code(csharp):int a", P("```csharp title=\"A.cs\"\nint a"), "still arriving");
+        }
+
         private static void Test_Markdown_CodeInListItems()
         {
             // Phase 97: fences indented under list items

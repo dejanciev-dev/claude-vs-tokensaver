@@ -134,7 +134,26 @@ namespace ClaudeVS.Core.Markdown
     public static class MarkdownParser
     {
         // Any indent: more than three spaces is a fence only under a list item (Phase 97)
-        private static readonly Regex Fence = new Regex(@"^( *)(```+|~~~+)\s*([\w#+.\-]*)\s*$", RegexOptions.Compiled);
+        private static readonly Regex Fence = new Regex(@"^( *)(```+|~~~+)\s*([^`~]*)$", RegexOptions.Compiled);
+        // The language is the first word: "csharp title=…", "js {1,3}", "csharp:src/A.cs", "{.python}"
+        private static readonly Regex FenceWord = new Regex(@"^\{?\.?(?<w>[^\s,:{}=]+)(?<eq>=)?", RegexOptions.Compiled);
+
+        /// <summary>
+        /// A fence's language from what follows its marks (Phase 135): the first word, or a path's extension when that is
+        /// what stands there (<c>src/A.cs</c>, <c>12:15:src/A.cs</c>); "" when it names none.
+        /// </summary>
+        private static string FenceLanguage(string info)
+        {
+            info = info.Trim();
+            var m = FenceWord.Match(info);
+            if (!m.Success || m.Groups["eq"].Success) return "";
+            string word = m.Groups["w"].Value;
+            if (word.IndexOfAny(new[] { '/', '\\' }) < 0 && !word.All(char.IsDigit)) return word;
+            string path = info.Split(' ', '\t')[0];
+            int dot = path.LastIndexOf('.');
+            return dot > path.LastIndexOfAny(new[] { '/', '\\' }) ? path.Substring(dot + 1) : "";
+        }
+
         private static readonly Regex HeadingRx = new Regex(@"^ {0,3}(#{1,6})\s+(.*?)(?:(?:^|\s+)#+)?\s*$", RegexOptions.Compiled); // closing #s only after a blank: "## C#" (Phase 135)
         private static readonly Regex Bullet = new Regex(@"^(\s*)[-*+]\s+(.*)$", RegexOptions.Compiled);
         private static readonly Regex Ordered = new Regex(@"^(\s*)(\d{1,9})[.)]\s+(.*)$", RegexOptions.Compiled);
@@ -254,7 +273,7 @@ namespace ClaudeVS.Core.Markdown
                     blocks.Add(new MdBlock
                     {
                         Kind = MdBlockKind.Code,
-                        Language = m.Groups[3].Value,
+                        Language = FenceLanguage(m.Groups[3].Value),
                         Code = code.ToString(),
                         Closed = closed,
                         Indent = item == null ? 0 : Math.Min(MaxNesting, item.Kind == MdBlockKind.Code ? item.Indent : item.Indent + 1),
