@@ -114,6 +114,37 @@ namespace ClaudeVS.Core.Tests
             Eq("waiting,started", string.Join(",", r.Sent.Where(j => (string)j.SelectToken("request.subtype") == "cancel_async_message").Select(j => (string)j.SelectToken("request.message_uuid"))), "as 2.1.358 takes it");
         }
 
+        private static void Test_JoinedPrompts_InSavedSession()
+        {
+            // As 2.1.358 writes them: a prompt that joined a turn, a background task's and an agent's report, and two that ran together
+            string[] lines =
+            {
+                "{'type':'user','uuid':'u1','timestamp':'2026-12-24T15:12:18.696Z','message':{'role':'user','content':[{'type':'text','text':'Run the tests'}]}}",
+                "{'type':'assistant','uuid':'a1','message':{'id':'m1','content':[{'type':'tool_use','id':'t1','name':'Bash','input':{'command':'dotnet test'}}]}}",
+                "{'type':'user','uuid':'u2','message':{'role':'user','content':[{'tool_use_id':'t1','type':'tool_result','content':'ok'}]}}",
+                "{'type':'attachment','uuid':'x1','timestamp':'2026-12-24T15:12:21.251Z','attachment':{'type':'queued_command','prompt':[{'type':'text','text':'Also run the banana test'}],'source_uuid':'s1','commandMode':'prompt'}}",
+                "{'type':'attachment','uuid':'x2','attachment':{'type':'queued_command','prompt':'And the cherry one','commandMode':'prompt','origin':{'kind':'human'}}}",
+                "{'type':'attachment','uuid':'x3','attachment':{'type':'queued_command','prompt':'<task-notification>done</task-notification>','commandMode':'task-notification','origin':{'kind':'task-notification'}}}",
+                "{'type':'attachment','uuid':'x4','attachment':{'type':'queued_command','prompt':'From an agent','commandMode':'prompt','origin':{'kind':'peer','from':'a'}}}",
+                "{'type':'attachment','uuid':'x5','attachment':{'type':'date','prompt':'no'}}",
+                "{'type':'assistant','uuid':'a2','message':{'id':'m2','content':[{'type':'text','text':'All pass.'}]}}",
+                "{'type':'user','uuid':'u3','message':{'role':'user','content':[{'type':'text','text':'Commit it\\n'},{'type':'text','text':'Then push'}]}}",
+            };
+            string file = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(file, string.Join("\n", lines).Replace('\'', '"'));
+                var t = SessionTranscript.Read(file);
+                Eq("User:Run the tests|Tool:Bash: dotnet test|User:Also run the banana test|User:And the cherry one|Answer:All pass.|User:Commit it|User:Then push",
+                    string.Join("|", t.Items.Select(i => i.Kind + ":" + i.Text)), "where Claude got them");
+                Eq("u1,,,u3,u3", string.Join(",", t.Items.Where(i => i.Kind == TranscriptItemKind.User).Select(i => i.Uuid)), "those that joined have no message to rewind to");
+                True(t.Items[2].TimestampUtc != null, "when it was sent");
+                True(ConversationExport.ToMarkdown(t, "Tests", new DateTime(2026, 12, 24)).Contains("Also run the banana test"), "in the export");
+                Eq("Run the tests|Also run the banana test|And the cherry one|Commit it|Then push", string.Join("|", SessionPrompts.Read(file)), "found by the sessions list's filter");
+            }
+            finally { File.Delete(file); }
+        }
+
         private static void Test_UsageRecord_Join()
         {
             var a = new UsageRecord { PromptChars = 100, AttachedFiles = 1, RefPaths = new List<string> { @"C:\a.cs" }, RefFiles = 1, RefCeilingTokens = 50, CharsAvoided = 400, Routed = true, RouteModel = "opus" };

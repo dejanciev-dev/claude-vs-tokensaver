@@ -4443,8 +4443,11 @@ belongs to the prompt before. `command_lifecycle` says when Claude Code takes, s
       `ClaudeSession.TakeBackPromptAsync`; *Send now* is Stop, after which Claude Code goes on with what waits. A prompt it
       has already started on says so and stays. `Test_TakeBackPrompt` (with the stand-in for `claude`); 388 offline tests
       pass, Release build clean. Not yet run in VS
-- [ ] **Joined prompts in a saved conversation.** Claude Code keeps one as an attachment (`queued_command`), not as a message:
+- [x] **Joined prompts in a saved conversation.** Claude Code keeps one as an attachment (`queued_command`), not as a message:
       a resumed conversation, its export and the search in your prompts leave it out.
+      `SessionHistory.Prompts` reads both forms, and a message made of several prompts; background tasks' and agents' reports,
+      kept the same way, stay out. No *Rewind* on a joined one: it has no checkpoint. `Test_JoinedPrompts_InSavedSession`;
+      389 offline tests pass, Release build clean
 - [ ] **Verified with the real CLI.** A live test of a prompt that joins, prompts that run together and one taken back; docs.
 
 ---

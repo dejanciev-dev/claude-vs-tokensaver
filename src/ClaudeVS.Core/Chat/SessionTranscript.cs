@@ -105,6 +105,11 @@ namespace ClaudeVS.Core.Chat
                                 var usage = Cli.TokenUsage.From(o.SelectToken("message.usage"));
                                 if (usage.ContextTokens > 0) t.LastContextTokens = usage.ContextTokens;
                                 break;
+                            case "attachment":
+                                // A prompt that joined the running turn, where Claude got it; no message of its own, so no rewind to it
+                                if (SessionHistory.IsJoinedPrompt(o))
+                                    foreach (string joined in SessionHistory.Prompts(o)) AddPrompt(t.Items, joined, null, Time(o));
+                                break;
                             case "system":
                                 if (o.Str("subtype") == "compact_boundary") t.LastContextTokens = 0; // the next answer says the new size
                                 if (o.Str("subtype") == "compact_boundary")

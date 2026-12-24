@@ -55,15 +55,17 @@ namespace ClaudeVS.Core.Chat
                     string line;
                     while (chars < MaxCharsPerSession && (line = reader.ReadLine()) != null)
                     {
-                        if (line.IndexOf("\"user\"", StringComparison.Ordinal) < 0) continue; // cheap filter before parsing
+                        // cheap filter before parsing
+                        if (line.IndexOf("\"user\"", StringComparison.Ordinal) < 0 && line.IndexOf("\"queued_command\"", StringComparison.Ordinal) < 0) continue;
                         var o = SessionHistory.ParseLine(line);
-                        if (o == null || (o["type"] as JValue)?.Value as string != "user") continue;
-                        if (o.Value<bool?>("isMeta") == true || o.Value<bool?>("isSidechain") == true) continue;
-                        string text = SessionHistory.PromptText(o.SelectToken("message.content"));
-                        if (text == null) continue;
-                        if (chars + text.Length > MaxCharsPerSession) text = TextCut.Head(text, MaxCharsPerSession - chars);
-                        prompts.Add(text);
-                        chars += text.Length;
+                        if (o == null || o.Flag("isSidechain")) continue;
+                        foreach (string prompt in SessionHistory.Prompts(o))
+                        {
+                            if (chars >= MaxCharsPerSession) break;
+                            string text = chars + prompt.Length > MaxCharsPerSession ? TextCut.Head(prompt, MaxCharsPerSession - chars) : prompt;
+                            prompts.Add(text);
+                            chars += text.Length;
+                        }
                     }
                 }
             }
