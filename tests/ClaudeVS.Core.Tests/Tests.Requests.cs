@@ -195,5 +195,25 @@ namespace ClaudeVS.Core.Tests
             Eq("EnterPlanMode", T("EnterPlanMode", "{}"));
             Eq("AskUserQuestion", T("AskUserQuestion", "{\"questions\":[{\"question\":\"Which?\"}]}"), "its card shows the question");
         }
+
+        private static void Test_ToolTitle_TellingLine()
+        {
+            string T(string command, string tool = "Bash") => ToolCallView.Title(tool, new JObject { ["command"] = command }, "C:/r").Arg;
+            Eq("dotnet test", T("cd \"C:/r\"\ndotnet test"), "a cd to the working folder on its own line");
+            Eq("… dotnet build -c Release …", T("cd /c/r\nS=\"C:/tmp/out\"\ndotnet build -c Release\ndotnet test"), "a variable set first");
+            Eq("… node \"$S/a.js\"", T("S=\"$HOME/x\"; node \"$S/a.js\""), "on one line too");
+            Eq("… npm ci", T("S=1; cd /c/r && npm ci"), "the working folder's cd after it");
+            Eq("cd D:/x; cd C:/r && ls", T("cd D:/x\ncd C:/r && ls"), "back from another folder: both stay");
+            Eq("… npm test …", T("#!/bin/bash\n# run them\nset -euo pipefail\nexport CI=1\n\nnpm test\nnpm run lint"), "comments, set, export");
+            Eq("… Get-Date", T("$d = 'C:\\x'\n$n = 5; Get-Date", "PowerShell"), "PowerShell's");
+            Eq("cd \"D:/other\"; make …", T("cd \"D:/other\"\nmake\nmake test"), "another folder matters: it stays");
+            Eq("CI=1 npm test", T("CI=1 npm test"), "for one command: part of it");
+            Eq("V=$(git describe) …", T("V=$(git describe)\necho $V"), "runs something: shown");
+            Eq("X=\"a$(rm -rf b)\"; ls", T("X=\"a$(rm -rf b)\"; ls"), "never hidden");
+            Eq("X=\"`date`\"; ls", T("X=\"`date`\"; ls"), "nor in backticks");
+            Eq("X=1 …", T("X=1\n# only that\n"), "nothing but preparation: its first line");
+            Eq("cat > f <<'EOF' …", T("cat > f <<'EOF'\nbody\nEOF"), "as before");
+            Eq(null, ToolCallView.Title("Bash", new JObject()).Arg, "no command");
+        }
     }
 }

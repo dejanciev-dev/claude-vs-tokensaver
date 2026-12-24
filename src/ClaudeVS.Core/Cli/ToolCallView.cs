@@ -42,7 +42,7 @@ namespace ClaudeVS.Core.Cli
                 case "Read": return ("Read", Path("file_path"));
                 case "NotebookEdit": return ("Update", Path("notebook_path"));
                 case "Bash":
-                case "PowerShell": return (toolName, OneLine(WithoutCdToBase(Arg("command"), baseDir)));
+                case "PowerShell": return (toolName, TellingLine(Arg("command"), baseDir));
                 case "Grep": return ("Search", $"pattern: \"{Arg("pattern")}\"" + (Arg("path") != null ? ", path: " + Path("path") : ""));
                 case "Glob": return ("Search", $"pattern: \"{Arg("pattern")}\"" + (Arg("path") != null ? ", path: " + Path("path") : ""));
                 case "WebFetch": return ("Fetch", Arg("url"));
@@ -587,7 +587,7 @@ namespace ClaudeVS.Core.Cli
         }
 
         private static readonly System.Text.RegularExpressions.Regex CdPrefix = new System.Text.RegularExpressions.Regex(
-            @"^\s*(?:cd|Set-Location|pushd)\s+(?:""(?<d>[^""]+)""|'(?<d>[^']+)'|(?<d>[^\s;&|]+))\s*(?:&&|;)\s*",
+            @"^\s*(?:cd|Set-Location|pushd)\s+(?:""(?<d>[^""]+)""|'(?<d>[^']+)'|(?<d>[^\s;&|]+))[^\S\r\n]*(?:&&|;|\r?\n)\s*",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         /// <summary>
@@ -601,6 +601,42 @@ namespace ClaudeVS.Core.Cli
             var m = CdPrefix.Match(command);
             if (!m.Success || m.Length >= command.Length) return command;
             return SameDir(m.Groups["d"].Value, baseDir) ? command.Substring(m.Length) : command;
+        }
+
+        // What a script starts with before it does anything (Phase 139): a comment, set -e, X="…" or $x = '…' with nothing
+        // run inside (no $( ) or backtick), each up to its ;, && or line end. X=1 cmd is a command, so it stays.
+        private static readonly System.Text.RegularExpressions.Regex Preparation = new System.Text.RegularExpressions.Regex(
+            @"^\s*(?:#[^\r\n]*(?:\r?\n|$)" +
+            @"|set\s+[-+][\w \t-]*(?:;|&&|\r?\n)" +
+            @"|(?:export\s+)?\w+=(?:""(?:[^""$`\\]|\$(?!\())*""|'[^']*'|[^\s;&|<>$`""'()]*)[ \t]*(?:;|&&|\r?\n)" +
+            @"|\$\w+\s*=\s*(?:""(?:[^""$`]|\$(?!\())*""|'[^']*'|\d+)[ \t]*(?:;|\r?\n))",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        private static readonly System.Text.RegularExpressions.Regex LoneCd = new System.Text.RegularExpressions.Regex(
+            @"^\s*(?<cd>(?:cd|Set-Location|pushd)\s+(?:""[^""\r\n]+""|'[^'\r\n]+'|[^\s;&|]+))[ \t]*\r?\n\s*(?=\S)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// The line of a shell command that says what it does: the first after comments, <c>set -e</c> and variables set to
+        /// plain text, which "…" in front stands for. A cd to another folder on a line of its own stays, with the line
+        /// after it. "…" at the end for the lines that follow. All preparation: its first line.
+        /// </summary>
+        internal static string TellingLine(string command, string baseDir)
+        {
+            if (string.IsNullOrEmpty(command)) return OneLine(command);
+            string rest = command, cd = "";
+            bool skipped = false;
+            for (int i = 0; i < 50; i++) // a script's head, not its body
+            {
+                if (cd.Length == 0) rest = WithoutCdToBase(rest, baseDir);
+                var m = Preparation.Match(rest);
+                if (m.Success && m.Length > 0) { rest = rest.Substring(m.Length); skipped = true; continue; }
+                var c = LoneCd.Match(rest);
+                if (!c.Success) break;
+                cd += c.Groups["cd"].Value + "; ";
+                rest = rest.Substring(c.Length);
+            }
+            rest = rest.TrimStart();
+            return rest.Length == 0 ? OneLine(command.TrimStart()) : (skipped ? "… " : "") + cd + OneLine(rest);
         }
 
         private static bool SameDir(string a, string b)
