@@ -201,11 +201,52 @@ namespace ClaudeVS.Core.Markdown
         /// </summary>
         public static List<MdBlock> Parse(string markdown, bool streaming = false)
         {
-            var lines = (markdown ?? "").Replace("\r\n", "\n").Split('\n');
+            var lines = BlocksOffMarkers((markdown ?? "").Replace("\r\n", "\n").Split('\n'), streaming);
             var outer = _references;
             _references = References(lines, outer);
             try { return ParseLines(lines, streaming); }
             finally { _references = outer; }
+        }
+
+        private static readonly Regex Marker = new Regex(@"^(?<m>\s*(?:[-*+]|\d{1,9}[.)])\s+)(?<c>```.*|~~~.*|\|.*|>.*)$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// A code block, table or quote that starts on its list item's own line, "4. ```diff" (Phase 139): moved to a line
+        /// of its own under the item, where the rest of it already is. Before, its closing fence was taken for an opening
+        /// one, and the rest of the answer for code. Lines inside code stay as they are.
+        /// </summary>
+        private static string[] BlocksOffMarkers(string[] lines, bool streaming)
+        {
+            List<string> split = null; // most answers have none
+            string fence = null;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (fence != null)
+                {
+                    string t = line.Trim();
+                    if (t.Length >= fence.Length && t.Trim(fence[0]).Length == 0) fence = null;
+                }
+                else if (Fence.Match(line) is var f && f.Success) fence = f.Groups[2].Value;
+                else if (Marker.Match(line) is var m && m.Success)
+                {
+                    string marker = m.Groups["m"].Value, content = m.Groups["c"].Value, under = new string(' ', marker.Length) + content;
+                    string next = i + 1 < lines.Length ? lines[i + 1] : "";
+                    var opens = Fence.Match(content);
+                    if (opens.Success) fence = opens.Groups[2].Value;
+                    if (opens.Success
+                        || (content[0] == '|' && TableStarts(new[] { under, next }, 0, streaming, out _, out _))
+                        // A quote of one line is drawn with its item; a longer one, or a note, is a block
+                        || (content[0] == '>' && marker.Length <= 3 && next.TrimStart().StartsWith(">", StringComparison.Ordinal)))
+                    {
+                        split = split ?? lines.Take(i).ToList();
+                        split.Add(marker);
+                        line = under;
+                    }
+                }
+                split?.Add(line);
+            }
+            return split?.ToArray() ?? lines;
         }
 
         private static readonly Regex ReferenceDef = new Regex(@"^ {0,3}\[(?<l>[^\]\[^][^\]\[]{0,200})\]:\s*(?:<(?<u>[^<>]+)>|(?<u>\S+))(?:\s+(?:""[^""]*""|'[^']*'))?\s*$", RegexOptions.Compiled);

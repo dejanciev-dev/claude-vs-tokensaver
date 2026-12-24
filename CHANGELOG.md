@@ -102,6 +102,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **A code block, table or note right after a list number** ("4. ```diff") is drawn as one. The code block's end was
+  taken for a start, so the rest of the answer became code.
 - **Two permission requests at once.** When a second subagent asked for permission before you had answered the first, its
   request took the first one's place in the permission bar, and the first agent waited forever. The bar now takes them in
   turn, and says which agent asks and how many more wait.

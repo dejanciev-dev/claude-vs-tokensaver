@@ -4404,6 +4404,12 @@ Planned on 2026-12-24 with Phase 138, on its branch. Rows and the permission bar
       that runs something inside, `$( )` or a backtick, is shown), and a cd to the working folder ended by a line break. In this
       project's own sessions, 61 of 2,666 commands had a title that said nothing; now 1. `Test_ToolTitle_TellingLine`; 382
       offline tests pass, Release build clean
+- [x] **A block on its list item's own line.** Found by this phase's live run: Haiku wrote "4. ```diff", a table and a note
+      right after the item's number. The opening fence wasn't seen, so the closing one opened a code block for the rest of
+      the answer.
+      `MarkdownParser.BlocksOffMarkers` moves such a block to a line of its own under the item before parsing, except inside
+      code. 881 answers of this project's sessions are drawn as before; a control differs.
+      `Test_Markdown_BlockOnTheMarkersLine`; 383 offline tests pass, Release build clean
 - [ ] **Verified with the real CLI.** A live test for an MCP server's questions and arguments, and for two requests at once,
       with the test program as the server; all live tests; MANUAL-CHECKS for what is only seen in Visual Studio.
 
