@@ -4345,8 +4345,10 @@ and Playwright (not installed) from their documented output.
       `GitConflict` comes before the check for git's "error:", which a stopped rebase also prints; more than one file is listed
       under the line. "Up to date" only when git said nothing else. `Test_RunResults_GitMerges` with captured output; 371
       offline tests pass, Release build clean
-- [ ] **git switch, stash, and a branch that has diverged.** "On main", "Stashed", a commit on a detached HEAD (not read
+- [x] **git switch, stash, and a branch that has diverged.** "On main", "Stashed", a commit on a detached HEAD (not read
       today), and "1 ahead, 1 behind" beside "Clean".
+      `GitSwitchLine` lists what git prints on a switch: with any other line the output is another command's too, and stays as it
+      is. A checkout of a commit reads "At 159de78 (no branch)", `git reset --hard` "At 159de78". `Test_RunResults_GitBranches` with captured output; 372 offline tests pass, Release build clean
 
 ---
 
