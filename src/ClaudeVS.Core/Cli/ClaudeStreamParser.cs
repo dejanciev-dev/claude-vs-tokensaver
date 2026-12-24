@@ -114,6 +114,8 @@ namespace ClaudeVS.Core.Cli
                     } };
                 case "status": // also "compacting" and "requesting", without a mode
                     return json["permissionMode"]?.Type == JTokenType.String ? new[] { new ClaudeEvent { Kind = ClaudeEventKind.ModeChanged, Text = json.Str("permissionMode") } } : None;
+                case "informational":
+                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.Said, Payload = json } };
                 case "api_retry":
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.ApiRetry, Payload = json } };
                 case "session_writes_lost": // 2.1.332

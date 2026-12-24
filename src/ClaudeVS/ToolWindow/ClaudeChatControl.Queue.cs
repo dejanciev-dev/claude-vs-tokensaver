@@ -32,6 +32,8 @@ namespace ClaudeVS.ToolWindow
             public bool Begun;
             /// <summary>It became part of another prompt's turn.</summary>
             public bool Joined;
+            /// <summary>Another prompt became part of its turn.</summary>
+            public bool Shared;
 
             public void Draw()
             {
@@ -61,6 +63,7 @@ namespace ClaudeVS.ToolWindow
             if (into != null)
             {
                 prompt.Joined = true;
+                into.Shared = true;
                 into.Record?.Join(prompt.Record); // one turn, logged once
                 if (!into.Begun && into.Id != null) _ranTogether[into.Id] = prompt.Id;
             }
