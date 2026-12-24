@@ -67,6 +67,35 @@ namespace ClaudeVS.Core.Tokens
         private bool _turnCompacted;
 
         /// <summary>
+        /// The questions on the side (/btw) billed with the last turn, and their part of <see cref="LastTurnSideCostUsd"/>:
+        /// all of it, or their estimate when a suggestion or a compaction was billed with them.
+        /// </summary>
+        public int LastTurnAsides { get; private set; }
+        public double LastTurnAsideCostUsd { get; private set; }
+        public int SessionAsides { get; private set; }
+        public double SessionAsidesUsd { get; private set; }
+        private int _asidesPending;
+        private double _asidesPendingUsd;
+        private readonly HashSet<string> _asideModels = new HashSet<string>(StringComparer.Ordinal);
+        private bool _suggestionPending;
+
+        /// <summary>A question on the side was answered, by the model that ran the conversation then: the next result bills it.</summary>
+        public void AsideAnswered(double estimatedUsd, string model = null)
+        {
+            _asidesPending++;
+            _asidesPendingUsd += estimatedUsd;
+            if (model != null) _asideModels.Add(model);
+        }
+
+        /// <summary>The conversation ends here: the questions on the side no result billed, estimated. They are forgotten.</summary>
+        public (int Count, double Usd) TakeUnbilledAsides()
+        {
+            var unbilled = (_asidesPending, _asidesPendingUsd);
+            _asidesPending = 0; _asidesPendingUsd = 0; _asideModels.Clear();
+            return unbilled;
+        }
+
+        /// <summary>
         /// The last turn's answers cut off at the output limit that Claude Code asked to go on (the main agent's and the
         /// subagents', <see cref="ClaudeEventKind.OutputLimitRetry"/>), and what the requests answering them cost: each
         /// reads the whole context again. Already in <see cref="LastTurnCostUsd"/>.
@@ -248,6 +277,7 @@ namespace ClaudeVS.Core.Tokens
             Learner.Reset();
             _subagents.Reset(); _agentTypes.Reset(); LastTurnAgentTypes = null; SessionAgentCostByType.Clear(); SessionCostByModel.Clear(); LastTurnSubagents = new Dictionary<string, TokenUsage>(); LastTurnSubagentCostUsd = 0; SessionSubagentTokens = 0;
             LastTurnSide = default; LastTurnSideCostUsd = 0; LastTurnSideIsCompact = false; SessionSuggestionsUsd = 0; SessionSuggestionTurns = 0; SessionCompactUsd = 0; _turnCompacted = false;
+            LastTurnAsides = 0; LastTurnAsideCostUsd = 0; SessionAsides = 0; SessionAsidesUsd = 0; TakeUnbilledAsides(); _suggestionPending = false;
             LastTurnOutputRetries = 0; LastTurnOutputRetryCostUsd = 0; SessionOutputRetries = 0; SessionOutputRetryCostUsd = 0; _turnRetries = 0; _retryWaiting.Clear(); _retryMessageOf.Clear(); _retryAnswers.Clear();
             _turnLargeByMessage.Clear();
             LastTurnCacheSavedUsd = 0; SessionCacheSavedUsd = 0; _turnModel = null; LastModel = null;
@@ -283,6 +313,9 @@ namespace ClaudeVS.Core.Tokens
                     if (!string.IsNullOrEmpty(ev.Model)) _turnModel = LastModel = ev.Model;
                     ContextTokens = ev.Usage.ContextTokens; // live update while a long turn runs
                     break;
+                case ClaudeEventKind.PromptSuggestion:
+                    _suggestionPending = true;
+                    return;
                 case ClaudeEventKind.ToolUse:
                     if (ev.ToolUseId != null) _toolNames[ev.ToolUseId] = ev.ToolName;
                     if (!ev.IsSubagent) _turnToolCalls++;
@@ -323,19 +356,33 @@ namespace ClaudeVS.Core.Tokens
                     LastTurn = turn;
                     // A /compact turn has no request of its own in usage: its summary ran on the conversation's model
                     string mainModel = _turnModel ?? LastModel ?? (ev.ModelUsage?.Count == 1 ? ev.ModelUsage.Keys.First() : null);
-                    LastTurnSubagents = _subagents.TurnCompleted(ev.ModelUsage, mainModel, turn, ev.ModelUsageSinceLastResult);
+                    LastTurnSubagents = _subagents.TurnCompleted(ev.ModelUsage, mainModel, turn, ev.ModelUsageSinceLastResult, _asideModels);
                     var pt = Prices ?? DefaultPrices;
                     LastTurnSide = _subagents.LastSide;
                     LastTurnSideIsCompact = _turnCompacted && !LastTurnSide.IsEmpty;
-                    _turnCompacted = false;
                     LastTurnSideCostUsd = LastTurnSide.IsEmpty ? 0 : (pt.For(mainModel) ?? pt.Sonnet).Cost(LastTurnSide.AsRequest());
+                    foreach (var kv in _subagents.LastAsides) // asked before the conversation went to this turn's model
+                    {
+                        LastTurnSide += kv.Value;
+                        LastTurnSideCostUsd += (pt.For(kv.Key) ?? pt.Sonnet).Cost(kv.Value.AsRequest());
+                    }
+                    LastTurnAsides = 0; LastTurnAsideCostUsd = 0;
+                    if (_asidesPending > 0 && !LastTurnSide.IsEmpty)
+                    {
+                        LastTurnAsideCostUsd = _turnCompacted || _suggestionPending ? Math.Min(_asidesPendingUsd, LastTurnSideCostUsd) : LastTurnSideCostUsd;
+                        LastTurnAsides = TakeUnbilledAsides().Count;
+                        SessionAsides += LastTurnAsides;
+                        SessionAsidesUsd += LastTurnAsideCostUsd;
+                    }
+                    bool onlyAsides = LastTurnAsides > 0 && !_turnCompacted && !_suggestionPending;
+                    _turnCompacted = false; _suggestionPending = false;
                     LastTurnOutputRetries = _turnRetries;
                     LastTurnOutputRetryCostUsd = _retryAnswers.Values.Sum(a => RequestCostUsd(a.Model ?? mainModel, a.Usage.AsRequest()));
                     SessionOutputRetries += LastTurnOutputRetries;
                     SessionOutputRetryCostUsd += LastTurnOutputRetryCostUsd;
                     _turnRetries = 0; _retryAnswers.Clear(); _retryMessageOf.Clear(); // a retry not answered yet stays waiting
-                    if (LastTurnSideIsCompact) SessionCompactUsd += LastTurnSideCostUsd;
-                    else if (!LastTurnSide.IsEmpty) { SessionSuggestionsUsd += LastTurnSideCostUsd; SessionSuggestionTurns++; }
+                    if (LastTurnSideIsCompact) SessionCompactUsd += LastTurnSideCostUsd - LastTurnAsideCostUsd;
+                    else if (!LastTurnSide.IsEmpty && !onlyAsides) { SessionSuggestionsUsd += LastTurnSideCostUsd - LastTurnAsideCostUsd; SessionSuggestionTurns++; }
                     LastTurnSubagentCostUsd = LastTurnSubagents.Sum(kv => (pt.For(kv.Key) ?? pt.Sonnet).Cost(kv.Value)); // a sum of requests: no per-request tier
                     SessionSubagentTokens += LastTurnSubagentTotal.Total;
                     LastTurnAgentTypes = _agentTypes.TurnCompleted(LastTurnSubagentCostUsd);

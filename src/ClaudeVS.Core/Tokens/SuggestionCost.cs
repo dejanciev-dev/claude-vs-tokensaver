@@ -29,6 +29,20 @@ namespace ClaudeVS.Core.Tokens
                 * p.RequestMultiplier(context + InputTokens + CacheWriteTokens); // Haiku over 100k: 5x
         }
 
+        /// <summary>
+        /// What a question on the side (/btw, Phase 143) costs, estimated: it reads the conversation from the cache as well,
+        /// with about 420 tokens around the question (probed with 2.1.358). For its share of a turn's bill when Claude Code
+        /// billed something else with it, and for one no turn billed.
+        /// </summary>
+        /// <param name="askedChars">The question and the earlier ones sent along with it.</param>
+        public static double EstimateAsideUsd(long contextTokens, string model, PriceTable prices, int askedChars, int answerChars)
+        {
+            prices = prices ?? new PriceTable();
+            var p = prices.For(model) ?? prices.Sonnet;
+            long context = Math.Max(0, contextTokens), input = 420 + TokenEstimate.FromChars(askedChars);
+            return (input * p.Input + TokenEstimate.FromChars(answerChars) * p.Output + context * p.CacheRead) / 1_000_000.0 * p.RequestMultiplier(context + input);
+        }
+
         /// <summary>The tip waits for this many of Claude Code's suggestions, …</summary>
         public const int TipAfter = 20;
         /// <summary>… fewer than this share taken, …</summary>
@@ -51,17 +65,18 @@ namespace ClaudeVS.Core.Tokens
         }
 
         /// <summary>
-        /// "Claude Code's own requests in this conversation: suggestions $0.012, /compact $0.030 (in its cost, billed with
+        /// "Claude Code's own requests in this conversation: suggestions $0.012, /compact $0.030, 2 questions on the side $0.002 (in its cost, billed with
         /// the turn after them)" for the meter's tooltip; null with none.
         /// </summary>
-        public static string Line(double suggestionsUsd, double compactUsd)
+        public static string Line(double suggestionsUsd, double compactUsd, int asides = 0, double asidesUsd = 0)
         {
-            if (suggestionsUsd <= 0 && compactUsd <= 0) return null;
+            if (suggestionsUsd <= 0 && compactUsd <= 0 && asides <= 0) return null;
             var c = CultureInfo.InvariantCulture;
             string Price(double usd) => usd < 0.001 ? "<$0.001" : "$" + usd.ToString("0.000", c);
             var parts = new System.Collections.Generic.List<string>();
             if (suggestionsUsd > 0) parts.Add("suggestions " + Price(suggestionsUsd));
             if (compactUsd > 0) parts.Add("/compact " + Price(compactUsd));
+            if (asides > 0) parts.Add($"{asides} {(asides == 1 ? "question" : "questions")} on the side {Price(asidesUsd)}");
             return $"Claude Code's own requests in this conversation: {string.Join(", ", parts)} (in its cost, billed with the turn after them)";
         }
     }

@@ -850,6 +850,14 @@ namespace ClaudeVS.Core.Tokens
             return $"{n} {(n == 1 ? "command" : "commands")} made quiet ({kinds}), ~{TokenMeter.Format(QuietTokens)} tok came back";
         }
 
+        /// <summary>Questions on the side (/btw, <see cref="UsageRecord.Asides"/>) and what they cost; part of <see cref="ActualCostUsd"/>.</summary>
+        public int Asides { get; set; }
+        public double AsidesUsd { get; set; }
+
+        /// <summary>"3 questions, $0.012 of the cost above"; null when none was logged.</summary>
+        public string AsidesLine() => Asides == 0 ? null
+            : $"{Asides} {(Asides == 1 ? "question" : "questions")}, {(AsidesUsd < 0.001 ? "<$0.001" : "$" + AsidesUsd.ToString("0.000", CultureInfo.InvariantCulture))} of the cost above";
+
         /// <summary>"$0.040 for 3 summaries, of the cost above"; null when no /compact was logged with its cost.</summary>
         public string CompactLine()
         {
@@ -966,6 +974,8 @@ namespace ClaudeVS.Core.Tokens
             var rep = new SavingsReport { Solution = solution, Turns = list.Count, Since = list.Count > 0 ? list[0].Timestamp : (DateTime?)null, Until = untilUtc };
             rep.ActualCostUsd = noTurn.Sum(r => r.CostUsd);
             rep.UnbilledSuggestionsUsd = noTurn.Sum(r => r.SideCostUsd);
+            rep.Asides = inPeriod.Sum(r => r.Asides);
+            rep.AsidesUsd = inPeriod.Sum(r => r.AsideCostUsd);
             long input = 0, cacheRead = 0;
             foreach (var r in list)
             {
@@ -1384,6 +1394,8 @@ namespace ClaudeVS.Core.Tokens
                 sb.AppendLine($"Cut off, asked to go on:    {retried}  (answers past the output limit; smaller steps avoid it)");
             if (CompactLine() is string compacted)
                 sb.AppendLine($"Compacting:                 {compacted}  (the summary /compact writes, billed with its turn)");
+            if (AsidesLine() is string asides)
+                sb.AppendLine($"On the side (/btw):         {asides}  (not kept in the conversation, so no later turn re-reads them)");
             sb.AppendLine($"Saved by the prompt cache:  ${CacheSavedUsd:0.00}  ({TokenMeter.Format(CacheReadTokens)} tokens read from the cache instead of sent in full)");
             sb.AppendLine($"Cache hit rate:             {CacheHitPercent:0}%");
             if (CacheRewriteTurns > 0)

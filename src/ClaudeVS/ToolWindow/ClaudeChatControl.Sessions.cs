@@ -561,6 +561,7 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             FlushText();
+            LogUnbilledAsides(_sessionDir);
             LogUnbilledSuggestion(_sessionDir); // the new session's totals start at 0: no later turn bills it
             ClearTranscript();
             _turnAnswer.Clear();

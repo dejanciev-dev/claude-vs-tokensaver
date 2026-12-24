@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using ClaudeVS.Commands;
 using ClaudeVS.Core.Cli;
+using ClaudeVS.Core.Tokens;
+using ClaudeVS.Diagnostics;
 using Microsoft.VisualStudio.Shell;
 
 namespace ClaudeVS.ToolWindow
@@ -70,6 +72,7 @@ namespace ClaudeVS.ToolWindow
             if (_session == null) EnsureSession(WorkFolder); // a new or a resumed chat, before its first message
             var session = _session;
             int round = _asideRound;
+            var asked = _asides.Request(question);
             _asideBusy = true;
             _asideView.AppendUserMessage(question, null);
             ShowAsideStatus();
@@ -77,10 +80,12 @@ namespace ClaudeVS.ToolWindow
             {
                 SideAnswer answer = null;
                 string error = null;
-                try { answer = await session.AskAsideAsync(_asides.Request(question)); }
+                try { answer = await session.AskAsideAsync(asked); }
                 catch (Exception ex) when (ex is InvalidOperationException || ex is System.IO.IOException || ex is System.ComponentModel.Win32Exception) { error = ex.Message; }
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                if (round != _asideRound) return; // closed meanwhile
+                if (answer != null && !answer.Synthetic && session == _session)
+                    _meterModel?.AsideAnswered(SuggestionCost.EstimateAsideUsd(_meterModel.ContextTokens, _meterModel.LastModel, _meterModel.Prices ?? Options?.ToPriceTable(), asked.ToString().Length, answer.Text.Length), _meterModel.LastModel);
+                if (round != _asideRound) return; // closed meanwhile; it is billed all the same
                 _asideBusy = false;
                 if (answer == null) _asideView.AppendPlain(error ?? "Claude Code didn't answer.", error: true);
                 else
@@ -91,6 +96,21 @@ namespace ClaudeVS.ToolWindow
                     Announce("On the side: " + Short(answer.Text));
                 }
                 NextAside();
+            });
+        }
+
+        /// <summary>The conversation ends (New chat, another one, closing): logs the questions no later turn bills, as a record with no turn.</summary>
+        private void LogUnbilledAsides(string solution)
+        {
+            var (count, usd) = _meterModel?.TakeUnbilledAsides() ?? (0, 0);
+            if (count == 0) return;
+            ClaudeOutputPane.WriteLine($"{count} on the side at the end of the conversation, never billed with a turn: ~${usd:0.0000} estimated");
+            if (Options?.KeepUsageLog == false) return;
+            var rec = UsageRecord.LastAsides(solution, _session?.SessionId, _meterModel.LastModel, count, usd, DateTime.UtcNow);
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try { Usage.Append(rec); }
+                catch (Exception ex) { ClaudeOutputPane.WriteLine("Could not write usage log: " + ex.Message); }
             });
         }
 

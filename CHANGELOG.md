@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **What `/btw` costs, apart.** The meter's tooltip, the usage log (CSV: `asides`, `aside_cost_usd`) and the savings report
+  count questions on the side on their own, not as Claude Code's suggestions or a subagent.
 - **`/btw`: a question on the side.** Claude answers it from the conversation, also while it works, in a panel above the
   box; it stays out of the conversation, so no later message pays for it. Another `/btw` while the panel is open follows up
   on it. It uses no tools. Before, Claude Code only said that `/btw` isn't available here.

@@ -27,9 +27,9 @@ namespace ClaudeVS.ToolWindow
         private string _offeredSource;
         private bool _offeredTaken;
 
-        /// <summary>What Claude Code's own requests (suggestions, /compact) have cost in this conversation, as billed; else null.</summary>
+        /// <summary>What Claude Code's own requests (suggestions, /compact, /btw) have cost in this conversation, as billed; else null.</summary>
         private string SuggestionsCostLine() =>
-            _meterModel == null ? null : SuggestionCost.Line(_meterModel.SessionSuggestionsUsd, _meterModel.SessionCompactUsd);
+            _meterModel == null ? null : SuggestionCost.Line(_meterModel.SessionSuggestionsUsd, _meterModel.SessionCompactUsd, _meterModel.SessionAsides, _meterModel.SessionAsidesUsd);
 
         /// <summary>After a turn ends: the local rule's suggestion, if any; after a failed one, what to do next.</summary>
         private void SuggestFromAnswer(string answer, ClaudeEvent result, string prompt)
@@ -193,7 +193,7 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             _unbilledSuggestion = null; // this result billed it
             if (_meterModel != null && !_meterModel.LastTurnSide.IsEmpty && !_meterModel.LastTurnSideIsCompact)
-                _cliSuggestionsUsd += _meterModel.LastTurnSideCostUsd;
+                _cliSuggestionsUsd += _meterModel.LastTurnSideCostUsd - _meterModel.LastTurnAsideCostUsd;
             if (_suggestionsTipGiven || !(Options?.ClaudeCodeSuggestions ?? false)) return;
             if (SuggestionCost.Tip(_cliSuggestionsCame, _cliSuggestionsTaken, _cliSuggestionsUsd) is string tip)
             {

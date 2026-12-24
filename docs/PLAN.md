@@ -4525,7 +4525,10 @@ types; probed with 2.1.358 on Haiku: `{question, history?}` → `{response, synt
 - [x] **/btw.** The answer shows above the box, apart from the conversation; another /btw while it is open follows up on it.
       One at a time, the next wait; Esc (when Claude is idle) or the panel's × closes it and starts afresh. Works in a new chat
       and in a resumed one before its first message. The daily limit asks first, as for a message. `Test_Aside_*`; 401 offline
-- [ ] **What it costs, kept apart.** In the meter, the usage log and the savings report, not as Claude Code's suggestions.
+- [x] **What it costs, kept apart.** In the meter, the usage log and the savings report, not as Claude Code's suggestions.
+      As billed with the next result; an estimate only when a suggestion or /compact is in the same bill, or when the chat
+      ends before a result. Asked on one model and billed with a turn on another (routing): still the question's, no
+      subagent's. `Test_Aside_Cost`; 402 offline
 - [ ] **A name is Claude Code's at once.** `rename_session`: a chat renamed here has its name in the terminal's `/resume` now,
       not after the next start; and `/rename` typed in the chat names the chat.
 - [ ] **Verified with the real CLI.** A live test of a side question during a turn, a follow-up and a name; docs.
