@@ -67,9 +67,7 @@ namespace ClaudeVS.ToolWindow
                 {
                     ThreadHelper.ThrowIfNotOnUIThread();
                     if (s != _session) return; // an old session we stopped on purpose (New, Resume, solution change)
-                    _pendingUsages.Clear();    // its unfinished turns will never complete
-                    _requestedFamilies.Clear();
-                    ClearTurns();
+                    ClearTurns(); // its unfinished turns will never complete
                     SetBusy(false);
                     FlushText();
                     if (code != 0 && code != 1) Append($"\n[claude exited with code {code}]\n");

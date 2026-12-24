@@ -174,6 +174,9 @@ namespace ClaudeVS.ToolWindow
                         NoticeIfOutOfView(ev);
                         FlashIfElsewhere();
                         break;
+                    case ClaudeEventKind.PromptStarted:
+                        OnPromptStarted(ev.MessageId);
+                        break;
                     case ClaudeEventKind.UnsupportedRequest:
                         ClaudeOutputPane.WriteLine("Claude Code asked for something this extension can't answer: " + ev.Text);
                         break;
@@ -208,10 +211,11 @@ namespace ClaudeVS.ToolWindow
                     case ClaudeEventKind.TurnCompleted:
                         FlushText();
                         _stopping = false;
-                        SetBusy(_pendingUsages.Count > 1); // still busy if more prompts were queued
+                        var turn = _prompts.Ended() ?? new TurnPrompt();
+                        SetBusy(_prompts.Count > 0); // still busy if more prompts were queued
                         // A typed /model switched Claude Code (Phase 123): the chip and the session take it, so what the
                         // chat shows and asks for is what answers
-                        if (!ev.IsError && _turnPrompts.Count > 0 && (_turnPrompts.Peek().Prompt ?? "").TrimStart().StartsWith("/model", StringComparison.OrdinalIgnoreCase)
+                        if (!ev.IsError && (turn.Prompt ?? "").TrimStart().StartsWith("/model", StringComparison.OrdinalIgnoreCase)
                             && ChoiceNames.SetByCommand(ev.Text) is ModelChoice typedModel)
                         {
                             _session?.TookModel(typedModel);
@@ -219,7 +223,7 @@ namespace ClaudeVS.ToolWindow
                             ClaudeOutputPane.WriteLine("Model set by /model: " + typedModel.ToCli());
                         }
                         // A typed /effort set Claude Code's effort (Phase 126): the chip and the session take it too
-                        if (!ev.IsError && _turnPrompts.Count > 0 && (_turnPrompts.Peek().Prompt ?? "").TrimStart().StartsWith("/effort", StringComparison.OrdinalIgnoreCase)
+                        if (!ev.IsError && (turn.Prompt ?? "").TrimStart().StartsWith("/effort", StringComparison.OrdinalIgnoreCase)
                             && ChoiceNames.EffortSetByCommand(ev.Text) is EffortChoice typedEffort)
                         {
                             _session?.TookEffort(typedEffort);
@@ -236,8 +240,8 @@ namespace ClaudeVS.ToolWindow
                         // The model as Claude Code names it ("Haiku 5.5"); its ID goes in the tooltip
                         string modelName = _turnModel == null ? null : _session?.Models?.DisplayName(_turnModel);
                         string used = _turnModel != null ? " · " + (modelName ?? _turnModel) : "";
-                        // The effort this turn was sent with: its record is next in line (RecordUsage takes it below)
-                        if (TurnFooter.Effort(_pendingUsages.Count > 0 ? EffortUsed(_pendingUsages.Peek()) : null) is string effortSent) used += " · " + effortSent; // as Claude Code applied it
+                        // The effort this turn was sent with
+                        if (TurnFooter.Effort(EffortUsed(turn.Record)) is string effortSent) used += " · " + effortSent; // as Claude Code applied it
                         if (TurnFooter.Agents(ev.Subagents, _meterModel?.LastTurnSubagentTotal.Total ?? 0) is string agents) used += " · " + agents;
                         used += TurnFooter.Retries(_meterModel?.LastTurnOutputRetries ?? 0, _meterModel?.LastTurnOutputRetryCostUsd ?? 0); // answers cut off at the output limit
                         if (ev.Subagents?.Warning() is string agentTrouble)
@@ -246,8 +250,8 @@ namespace ClaudeVS.ToolWindow
                             Append("\n  ⚠ " + agentTrouble + "\n");
                             ClaudeOutputPane.WriteLine(agentTrouble);
                         }
-                        CheckModelMismatch(_turnModel);
-                        RecordUsage(ev, _turnModel);
+                        CheckModelMismatch(_turnModel, turn.RequestedFamily);
+                        RecordUsage(ev, _turnModel, turn.Record);
                         _meterModel?.AddTurnEffort(_lastTurnEffort); // for Copy session summary
                         SaveModelUsage(ev.SessionId, ev.ModelUsage);
                         if (TurnFooter.ServedElsewhere(ev.ModelUsageSinceLastResult) != null) _servedElsewhere = true; // before CutOffTip
@@ -265,7 +269,6 @@ namespace ClaudeVS.ToolWindow
                         _tooLongAdvice = ev.IsError && ClaudeErrorHints.IsPromptTooLong(ev.Text); // the breakdown below names the large part (as VS Code 2.1.331)
                         RefreshContextUsage(show: false); // control request, no model call
                         _turnModel = null;
-                        var turn = _turnPrompts.Count > 0 ? _turnPrompts.Dequeue() : new TurnPrompt();
                         string answer = _turnAnswer.ToString();
                         _turnAnswer.Clear();
                         // A turn far dearer than your usual one (the median logged turn, read once per VS session)
@@ -281,7 +284,8 @@ namespace ClaudeVS.ToolWindow
                         RestartAfterTurn(); // Restart Claude Code asked for during the turn
                         ShowTurnChanges(); // "Files changed" with Diff links
                         Announce(ev.IsError ? "Claude stopped with an error. " + Short(ev.Text) : ScreenReaderText.AnswerFinished(answer));
-                        if (_queuedBubbles.Count > 0) { _queuedBubbles.Dequeue().Render(); RefreshQueuedPanel(); } // Claude starts on the next one now
+                        // Claude starts on the next one now, and says so itself since command_lifecycle
+                        if (!_prompts.SaysStarts && _prompts.Current is TurnPrompt next) { next.Draw(); RefreshQueuedPanel(); }
                         break;
                     case ClaudeEventKind.Error:
                         AppendError("[claude] ", ev.Text);
@@ -322,10 +326,9 @@ namespace ClaudeVS.ToolWindow
             Announce(notice);
         }
 
-        private void CheckModelMismatch(string modelUsed)
+        private void CheckModelMismatch(string modelUsed, string requested)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            string requested = _requestedFamilies.Count > 0 ? _requestedFamilies.Dequeue() : null;
             string used = PriceTable.Family(modelUsed);
             if (requested == null || used == null || string.Equals(requested, used, StringComparison.OrdinalIgnoreCase)) return;
             ClaudeOutputPane.WriteLine($"Model mismatch: requested {requested}, answered by {modelUsed}");
@@ -335,10 +338,9 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>Completes the record started in SendText and appends it to the local usage log (off the UI thread).</summary>
-        private void RecordUsage(ClaudeEvent ev, string modelUsed)
+        private void RecordUsage(ClaudeEvent ev, string modelUsed, UsageRecord rec)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            // Prompts sent while Claude is still answering are queued by the CLI and finish in order.
             _lastTurnEffort = null;
             _lastTurnPromptChars = 0;
             var side = _meterModel?.LastTurnSide ?? default;
@@ -347,8 +349,7 @@ namespace ClaudeVS.ToolWindow
                     + $"{TokenMeter.Format(side.Total)} tok, ${_meterModel.LastTurnSideCostUsd:0.0000}");
             CountSuggestionCost(); // and the tip when Claude Code's suggestions don't pay
             _lastTurnReferences = null;
-            if (_pendingUsages.Count == 0) return;
-            var rec = _pendingUsages.Dequeue();
+            if (rec == null) return;
             foreach (var p in rec.RefPending ?? new List<string>())
             {
                 // measured since the prompt went out; taken out of the cache, so a later attach measures it afresh

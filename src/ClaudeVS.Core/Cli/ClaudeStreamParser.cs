@@ -59,6 +59,10 @@ namespace ClaudeVS.Core.Cli
                     // Claude Code waits for the answer to each: one that can't be read is answered too (Phase 138)
                     try { return ParseControlRequest(json); }
                     catch (Exception ex) when (ex is ArgumentException || ex is InvalidCastException || ex is FormatException) { return Unanswerable(json, ex.Message); }
+                case "command_lifecycle": // 2.1.358: queued, started, completed or cancelled
+                    string state = json.Str("state");
+                    if (json.Str("command_uuid") == null || state != "started" && state != "cancelled") return None;
+                    return new[] { new ClaudeEvent { Kind = state == "started" ? ClaudeEventKind.PromptStarted : ClaudeEventKind.PromptDropped, MessageId = json.Str("command_uuid") } };
                 case "control_cancel_request":
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.RequestCancelled, RequestId = json.Str("request_id") } };
                 case "tool_progress":

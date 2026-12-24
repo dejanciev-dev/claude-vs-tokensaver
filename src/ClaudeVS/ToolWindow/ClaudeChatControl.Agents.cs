@@ -53,16 +53,19 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>
-        /// Called on each turn start (init). With no prompt of ours waiting, the CLI started the turn itself, which it
-        /// does when a background task finishes: keep the per-prompt queues in step and say why Claude is answering.
+        /// Called on each turn start (init). When it is none of our prompts' turn, the CLI started it itself, which it
+        /// does when a background task finishes: keep the queue of prompts in step and say why Claude is answering.
         /// </summary>
         private void OnTurnStarted()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (_pendingUsages.Count > 0) return; // one of our prompts
-            _pendingUsages.Enqueue(new UsageRecord { Solution = _sessionDir, RouteReason = "started by Claude Code (background task finished)" });
-            _requestedFamilies.Enqueue(null);
-            _turnPrompts.Enqueue(new TurnPrompt());
+            bool itsOwn = _prompts.TurnStarted(() => new TurnPrompt
+            {
+                Drawn = true, // it has no message to show
+                Record = new UsageRecord { Solution = _sessionDir, RouteReason = "started by Claude Code (background task finished)" },
+            });
+            if (_prompts.Current is TurnPrompt current) current.Begun = true;
+            if (!itsOwn) return; // one of our prompts
             SetBusy(true);
             FlushText();
             string what = _lastBackgroundDone != null ? $"“{_lastBackgroundDone}” finished" : "A background task finished";

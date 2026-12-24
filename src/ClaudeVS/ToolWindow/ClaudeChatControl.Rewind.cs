@@ -125,6 +125,7 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (_busy) { Append($"Stop Claude first ({StopHow}), then rewind."); return; }
+            if (_ranTogether.TryGetValue(messageId, out string together)) messageId = together;
             string dir = _sessionDir ?? WorkFolder;
             EnsureSession(dir); // a resumed conversation has no process yet; starting one makes no model call
             var session = _session;
