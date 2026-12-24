@@ -90,6 +90,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Plan mode stays on Haiku after a network hiccup.** When Claude Code couldn't reach the API to check Haiku's model ID,
+  it left the model as it was, and in plan mode the whole conversation went on with Sonnet, at many times the price. The
+  chat now asks again before the prompt goes, and before the next one if need be.
 - **An unsent message survives a crash of Visual Studio.** It was kept only when the chat closed; now it is kept while
   you type, and comes back in the next chat on that solution. Another chat window never takes a message you are still
   typing (as VS Code 2.1.354).

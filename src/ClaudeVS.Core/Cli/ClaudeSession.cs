@@ -288,16 +288,39 @@ namespace ClaudeVS.Core.Cli
             return ResolvedModelId(await _initialize.ConfigureAwait(false), model.ToCli()) ?? model.ToCli();
         }
 
-        /// <summary>Once per process: started on Haiku, switch to its full ID before the first prompt (see above).</summary>
+        /// <summary>
+        /// Once per process: started on Haiku, switch to its full ID before the first prompt (see above). Claude Code
+        /// checks the ID with the API; when it couldn't (2.1.358: <c>check_unreachable</c>), the model isn't changed and
+        /// plan mode would go on with Sonnet, at many times the price (Phase 134): asked once more, then again before
+        /// the next prompt.
+        /// </summary>
         private async Task PinModelIdAsync()
         {
             if (_modelIdPinned) return;
             _modelIdPinned = true;
             if (CurrentModel != ModelChoice.Haiku) return;
             string arg = await ModelArgAsync(ModelChoice.Haiku).ConfigureAwait(false);
-            if (arg != ModelChoice.Haiku.ToCli())
-                await SendControlAsync(new JObject { ["subtype"] = "set_model", ["model"] = arg }).ConfigureAwait(false);
+            if (arg == ModelChoice.Haiku.ToCli()) return;
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    if (await RequestAsync(new JObject { ["subtype"] = "set_model", ["model"] = arg }, ModelSwitchWait).ConfigureAwait(false) != null) return;
+                    break; // no answer in time
+                }
+                catch (ControlRefusedException ex)
+                {
+                    if (ex.Code != ControlRefusedException.CheckUnreachable) return; // asking again wouldn't help
+                }
+            }
+            _modelIdPinned = false;
         }
+
+        /// <summary>
+        /// How long a prompt waits for the answer to <c>set_model</c>. Claude Code answers it before it reads the prompt,
+        /// so waiting costs no time; the limit is for one that never answers.
+        /// </summary>
+        private static readonly TimeSpan ModelSwitchWait = TimeSpan.FromSeconds(10);
 
         /// <summary>
         /// The effort for the next turns: on a running process with <c>apply_flag_settings</c> and the settings key
@@ -537,7 +560,7 @@ namespace ClaudeVS.Core.Cli
         private void CompletePending(ClaudeEvent ev)
         {
             if (ev.RequestId == null || !_pending.TryRemove(ev.RequestId, out var tcs)) return;
-            if (ev.IsError) tcs.TrySetException(new InvalidOperationException(ev.Text ?? "The CLI rejected the request."));
+            if (ev.IsError) tcs.TrySetException(new ControlRefusedException(ev.Text ?? "The CLI rejected the request.", ev.ErrorKind));
             else tcs.TrySetResult(ev.Payload ?? new JObject());
         }
 
@@ -774,6 +797,17 @@ namespace ClaudeVS.Core.Cli
                 _process = null;
             }
         }
+    }
+
+    /// <summary>Claude Code answered a control request with an error.</summary>
+    public sealed class ControlRefusedException : InvalidOperationException
+    {
+        /// <summary><see cref="Code"/> when Claude Code couldn't reach the API to check a model; the next try may work.</summary>
+        public const string CheckUnreachable = "check_unreachable";
+
+        public ControlRefusedException(string message, string code) : base(message) { Code = code; }
+        /// <summary>The answer's <c>error_code</c>; null when it has none.</summary>
+        public string Code { get; }
     }
 
     public enum RawLineDirection { Stdin, Stdout, Stderr }
