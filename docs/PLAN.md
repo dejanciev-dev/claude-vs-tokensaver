@@ -4398,8 +4398,12 @@ Planned on 2026-12-24 with Phase 138, on its branch. Rows and the permission bar
       `ToolArguments.Line`: `name: "text"` as the terminal writes them, each value cut at 80 characters and the row at 240; the
       row's *Input* has all of it. *Skill* names its skill. `Test_ToolTitle_Arguments`; 381 offline tests pass, Release build
       clean
-- [ ] **A command of several lines.** Its row shows the first line, which often is `cd "…"` or `X="…"` alone. Show the first
+- [x] **A command of several lines.** Its row shows the first line, which often is `cd "…"` or `X="…"` alone. Show the first
       line that does something.
+      `ToolCallView.TellingLine` passes over comments, `set -e` and variables set to plain text ("…" stands for them; anything
+      that runs something inside, `$( )` or a backtick, is shown), and a cd to the working folder ended by a line break. In this
+      project's own sessions, 61 of 2,666 commands had a title that said nothing; now 1. `Test_ToolTitle_TellingLine`; 382
+      offline tests pass, Release build clean
 - [ ] **Verified with the real CLI.** A live test for an MCP server's questions and arguments, and for two requests at once,
       with the test program as the server; all live tests; MANUAL-CHECKS for what is only seen in Visual Studio.
 

@@ -97,6 +97,9 @@ All notable changes to this project are listed here. The format follows
 - **Tool rows say what the tool was given**: an MCP tool's arguments (`github - create_issue (MCP)(title: "Bug")`), which
   skill, which task. They showed only the tool's name.
 
+- **A command of several lines shows the line that does something** on its row, not the `cd "…"` or `X="…"` it starts with;
+  "…" stands for what comes before and after.
+
 ### Fixed
 
 - **Two permission requests at once.** When a second subagent asked for permission before you had answered the first, its
