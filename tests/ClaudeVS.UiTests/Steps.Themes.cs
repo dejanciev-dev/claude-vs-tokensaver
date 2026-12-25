@@ -86,6 +86,8 @@ namespace ClaudeVS.UiTests
                     if (r.IsEmpty || r.Width < 3 || r.Height < 3 || !seen.Add($"{(int)r.X},{(int)r.Y},{(int)r.Width},{(int)r.Height}")) return;
                     bool inConversation = r.IntersectsWith(view);
                     if (inConversation && !view.Contains(r)) return;
+                    // A run scrolled out is given as a strip at the edge, where only another row's border shows: no line of text is so low.
+                    if (inConversation && r.Height < 9) return;
                     if (!inConversation && !b.Contains(r)) return;
                     var m = shot.Measure(r);
                     if (m == null) return;
