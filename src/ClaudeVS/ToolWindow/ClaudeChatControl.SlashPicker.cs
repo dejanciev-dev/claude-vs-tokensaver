@@ -202,6 +202,7 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             string closest = SlashCommands.Closest(name, _commands, _cliCatalog), note = SlashCommands.UnknownNote(name, closest);
+            SetEmptyState(false); // it would cover the note in a new chat
             Append("\n" + note + "\n");
             Announce(note);
             // Both only while the message is still the one asked about

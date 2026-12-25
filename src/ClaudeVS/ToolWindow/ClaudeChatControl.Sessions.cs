@@ -86,11 +86,12 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             string dir = VsContext.GetSolutionDirectory() == null ? null : WorkFolder; // the folder Claude Code runs in
             bool sameFolder = _commandsDir != null && string.Equals(dir ?? "", _commandsDir, StringComparison.OrdinalIgnoreCase);
-            var told = _session?.Commands;
+            // Another folder's lists say nothing about this one's files, nor does a session that still runs there
+            if (!sameFolder && _commandsDir != null) { _cliCatalog = null; _cliSkills = _cliSlashCommands = null; }
+            var told = string.Equals(_sessionDir, WorkFolder, StringComparison.OrdinalIgnoreCase) ? _session?.Commands : null;
             bool newList = told != null && told != _cliCatalog;
             if (sameFolder && !newList && !force) return;
             if (newList) _cliCatalog = told;
-            else if (!sameFolder && told == null) _cliCatalog = null; // another folder's list
             if (!sameFolder || force || newList) _fileCommands = SlashCommands.Discover(dir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
             _commandsDir = dir ?? "";
             ListCommands();
