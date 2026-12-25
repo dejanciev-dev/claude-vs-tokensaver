@@ -4665,8 +4665,9 @@ themes: warnings (`DarkOrange`) read 2.2:1 in the light ones, errors 3:1, termin
 - [x] **Warnings, errors and grays from the theme's accents.** The usage limit and sign-in banners, the /compact advice, "not
       responding", errors in the chat, the agents panel's tags, the review card's "more lines". Being accents, they follow a
       theme change too. Release build clean. Not yet run in VS: the banners need a usage limit or a sign-in about to end
-- [ ] **A folded group of rows keeps the new theme's colors when it is opened.** It went back to those of the theme it was
-      drawn in
+- [x] **A folded group of rows keeps the new theme's colors when it is opened.** It went back to those of the theme it was
+      drawn in, also when one of its tools finished. The groups ask for the theme's accents each time they draw. 410 offline
+      tests pass, Release build clean. Not yet run in VS
 
 ## Working in Visual Studio — daily loop
 

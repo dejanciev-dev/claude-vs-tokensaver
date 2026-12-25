@@ -140,6 +140,7 @@ All notable changes to this project are listed here. The format follows
 - **Code, diffs and command output are easier to read, and follow the theme.** Comments and the + of an added line were too
   faint on a diff's green line, and so were yellow and cyan output in the light themes. All these colors now have a contrast
   of 4.5:1 or more, and what is already in the chat changes with **Tools → Theme** when you go from dark to light or back.
+  A folded group of tool rows no longer goes back to the old theme's colors when it is opened.
 - **Visual Studio no longer freezes while Claude Code starts.** At a chat's first prompt, and wherever else Claude Code is
   started, the window stood still until Windows had launched it: 6 seconds each time on a PC where the program is scanned
   first. It starts in the background now; stopping, switching the model or opening a new chat meanwhile works.
