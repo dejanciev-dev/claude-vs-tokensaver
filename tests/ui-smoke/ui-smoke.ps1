@@ -22,6 +22,7 @@
     (a few cents). Their screenshots of failures go to the sample's temp folder.
 .PARAMETER Steps
     With -Ui: which steps, comma-separated (window, conversation, selection, references, setup, themes, answers, code, tools, find). All by default.
+    `shots`, on its own, makes the pictures for README and the Marketplace.
 .EXAMPLE
     pwsh tests/ui-smoke/ui-smoke.ps1
 .EXAMPLE

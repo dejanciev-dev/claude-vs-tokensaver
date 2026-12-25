@@ -24,20 +24,22 @@ namespace ClaudeVS.UiTests
         /// Default model = Haiku, through the option page's automation object, so the prompts cost cents. A chat reads
         /// it when it opens: call before the chat is open.
         /// </summary>
-        public static void UseHaiku(VsInstance vs, Report report)
+        public static void UseHaiku(VsInstance vs, Report report) => UseModel(vs, report, 1, "Haiku");
+
+        private static void UseModel(VsInstance vs, Report report, int choice, string name)
         {
             try
             {
                 var page = vs.Call(d => d.get_Properties("Claude Code", "General"));
                 var model = page.Item("DefaultModel");
-                try { model.Value = 1; } // ModelChoice.Haiku
-                catch (Exception) { model.Value = "Haiku"; }
-                report.Check(Convert.ToString(model.Value) is string v && (v == "1" || v == "Haiku"),
-                    "Default model set to Haiku through DTE (Tools → Options → Claude Code → General)", Convert.ToString(model.Value));
+                try { model.Value = choice; } // ModelChoice
+                catch (Exception) { model.Value = name; }
+                report.Check(Convert.ToString(model.Value) is string v && (v == choice.ToString() || v == name),
+                    $"Default model set to {name} through DTE (Tools → Options → Claude Code → General)", Convert.ToString(model.Value));
             }
             catch (Exception ex)
             {
-                report.Fail($"Default model not set through DTE ({ex.Message}): the prompts use Auto");
+                report.Fail($"Default model not set through DTE ({ex.Message}): the prompts use what it was");
             }
         }
 
