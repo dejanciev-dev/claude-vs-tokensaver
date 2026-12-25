@@ -1045,7 +1045,7 @@ namespace ClaudeVS.ToolWindow
         private FrameworkElement RichOutput(List<Core.Cli.TerminalSpan> spans, List<(int Start, int Length, Func<Inline, Inline> Wrap)> links)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            var palette = CurrentPalette() == DarkPalette ? DarkTerminal : LightTerminal;
+            var palette = IsDark() ? DarkTerminal : LightTerminal;
             var para = new Paragraph { Margin = new Thickness(0) };
             int at = 0; // offset of the span's start in the text without codes
             foreach (var span in spans)
@@ -1245,11 +1245,6 @@ namespace ClaudeVS.ToolWindow
         /// </summary>
         private UIElement DiffView(Core.Context.InlineDiff d, ChatTheme.AccentSet a)
         {
-            Color Of(Brush b) => (b as SolidColorBrush)?.Color ?? Colors.Gray;
-            Brush Tint(Brush b, byte alpha) { var c = Of(b); var br = new SolidColorBrush(Color.FromArgb(alpha, c.R, c.G, c.B)); br.Freeze(); return br; }
-            var addBack = Tint(a.Success, 0x38);
-            var delBack = Tint(a.Failure, 0x38);
-            var palette = CurrentPalette();
             string language = System.IO.Path.GetExtension(d.FilePath ?? "").TrimStart('.');
             int widest = d.Lines.Take(MaxDiffLines).Select(l => l.Number ?? 0).DefaultIfEmpty(0).Max().ToString().Length;
             bool numbered = d.Lines.Any(l => l.Number != null);
@@ -1263,21 +1258,23 @@ namespace ClaudeVS.ToolWindow
                     return gap;
                 }
                 var text = new TextBlock { FontFamily = Mono, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(0, 0, 8, 0) };
+                var colors = CurrentColors(l.Kind == Core.Context.DiffLineKind.Added ? CodeSurface.Added
+                    : l.Kind == Core.Context.DiffLineKind.Removed ? CodeSurface.Removed : CodeSurface.Plain);
+                if (colors.Back != null) text.Background = colors.Back;
                 if (numbered)
                 {
                     var num = new Run((l.Number?.ToString() ?? "").PadLeft(widest) + " ");
-                    num.SetResourceReference(TextElement.ForegroundProperty, EnvironmentColors.SystemGrayTextBrushKey);
+                    // Gray is for the chat's own background: on a changed line it would read under 4.5:1
+                    num.SetResourceReference(TextElement.ForegroundProperty, colors.Back == null ? EnvironmentColors.SystemGrayTextBrushKey : EnvironmentColors.ToolWindowTextBrushKey);
                     text.Inlines.Add(num);
                 }
                 switch (l.Kind)
                 {
                     case Core.Context.DiffLineKind.Added:
-                        text.Background = addBack;
-                        text.Inlines.Add(new Run("+ ") { Foreground = a.Success });
+                        text.Inlines.Add(new Run("+ ") { Foreground = colors.Sign });
                         break;
                     case Core.Context.DiffLineKind.Removed:
-                        text.Background = delBack;
-                        text.Inlines.Add(new Run("- ") { Foreground = a.Failure });
+                        text.Inlines.Add(new Run("- ") { Foreground = colors.Sign });
                         break;
                     default:
                         text.Inlines.Add(new Run("  "));
@@ -1288,7 +1285,7 @@ namespace ClaudeVS.ToolWindow
                 foreach (var s in SyntaxHighlighter.Tokenize(code, language))
                 {
                     if (s.Start > pos) text.Inlines.Add(CodeRun(code.Substring(pos, s.Start - pos), null, l.Kind));
-                    text.Inlines.Add(CodeRun(code.Substring(s.Start, s.Length), palette[s.Kind], l.Kind));
+                    text.Inlines.Add(CodeRun(code.Substring(s.Start, s.Length), colors.Of[s.Kind], l.Kind));
                     pos = s.Start + s.Length;
                 }
                 if (pos < code.Length) text.Inlines.Add(CodeRun(code.Substring(pos), null, l.Kind));
@@ -2522,28 +2519,47 @@ namespace ClaudeVS.ToolWindow
 
         // ---------------- Syntax coloring ----------------
 
-        // The last three: a diff's added and removed lines and its headers (Phase 97)
-        private static readonly Dictionary<SyntaxKind, Brush> DarkPalette = Palette("#569CD6", "#CE9178", "#6A9955", "#B5CEA8", "#4EC9B0", "#9CDCFE", "#81B88B", "#F48771", "#C586C0");
-        private static readonly Dictionary<SyntaxKind, Brush> LightPalette = Palette("#0000FF", "#A31515", "#008000", "#098658", "#800000", "#E50000", "#22863A", "#B31D28", "#6F42C1");
-
-        private static Dictionary<SyntaxKind, Brush> Palette(string keyword, string str, string comment, string number, string tag, string attribute,
-            string inserted, string deleted, string hunk)
+        /// <summary>Code colors for one surface, dark or light, from <see cref="CodeColors"/>: shared, so a theme change can swap them.</summary>
+        private sealed class CodeBrushes
         {
-            Brush B(string hex) => Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)));
-            return new Dictionary<SyntaxKind, Brush>
+            public readonly Dictionary<SyntaxKind, Brush> Of = new Dictionary<SyntaxKind, Brush>();
+            /// <summary>A changed line's + or - and its background; null on the other surfaces.</summary>
+            public readonly Brush Sign, Back;
+
+            public CodeBrushes(bool dark, CodeSurface surface)
             {
-                [SyntaxKind.Keyword] = B(keyword), [SyntaxKind.String] = B(str), [SyntaxKind.Comment] = B(comment),
-                [SyntaxKind.Number] = B(number), [SyntaxKind.Tag] = B(tag), [SyntaxKind.Attribute] = B(attribute),
-                [SyntaxKind.Inserted] = B(inserted), [SyntaxKind.Deleted] = B(deleted), [SyntaxKind.Hunk] = B(hunk),
-            };
+                Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+                foreach (SyntaxKind kind in Enum.GetValues(typeof(SyntaxKind))) Of[kind] = Freeze(new SolidColorBrush(C(CodeColors.Of(kind, dark, surface))));
+                if (surface != CodeSurface.Added && surface != CodeSurface.Removed) return;
+                Sign = Freeze(new SolidColorBrush(C(CodeColors.Sign(dark, surface))));
+                var (tint, alpha) = CodeColors.Tint(dark, surface);
+                var t = C(tint);
+                Back = Freeze(new SolidColorBrush(Color.FromArgb(alpha, t.R, t.G, t.B)));
+            }
         }
 
-        /// <summary>Dark or light colors, from the brightness of the tool window background (VS Light, Blue, Dark…).</summary>
-        private Dictionary<SyntaxKind, Brush> CurrentPalette()
+        private static readonly Dictionary<CodeSurface, CodeBrushes> DarkCode = AllSurfaces(true), LightCode = AllSurfaces(false);
+
+        private static Dictionary<CodeSurface, CodeBrushes> AllSurfaces(bool dark) =>
+            ((CodeSurface[])Enum.GetValues(typeof(CodeSurface))).ToDictionary(s => s, s => new CodeBrushes(dark, s));
+
+        /// <summary>Each code brush of the dark themes to its light one, or back: for code and diffs already drawn when the theme changes.</summary>
+        internal static IEnumerable<KeyValuePair<Brush, Brush>> CodeSwap(bool toDark)
         {
-            var bg = (Box.TryFindResource(EnvironmentColors.ToolWindowBackgroundBrushKey) as SolidColorBrush)?.Color ?? Colors.White;
-            return 0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B < 128 ? DarkPalette : LightPalette;
+            foreach (var surface in DarkCode.Keys)
+            {
+                CodeBrushes from = (toDark ? LightCode : DarkCode)[surface], to = (toDark ? DarkCode : LightCode)[surface];
+                foreach (var kind in from.Of.Keys) yield return new KeyValuePair<Brush, Brush>(from.Of[kind], to.Of[kind]);
+                if (from.Sign == null) continue;
+                yield return new KeyValuePair<Brush, Brush>(from.Sign, to.Sign);
+                yield return new KeyValuePair<Brush, Brush>(from.Back, to.Back);
+            }
         }
+
+        /// <summary>Dark or light colors, from the brightness of the tool window background.</summary>
+        private bool IsDark() => ReferenceEquals(ChatTheme.Accents(Box), ChatTheme.DarkAccents);
+
+        private CodeBrushes CurrentColors(CodeSurface surface) => (IsDark() ? DarkCode : LightCode)[surface];
 
         /// <summary>
         /// A read-only, selectable code view with colored tokens and no wrapping. Its page is as wide as the longest
@@ -2583,7 +2599,7 @@ namespace ClaudeVS.ToolWindow
 
         private RichTextBox CodeView(string code, string language)
         {
-            var palette = CurrentPalette();
+            var palette = CurrentColors(CodeSurface.Block).Of;
             var para = new Paragraph { Margin = new Thickness(0), LineHeight = CodeLineHeight, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
             int pos = 0;
             foreach (var s in SyntaxHighlighter.Tokenize(code, language))

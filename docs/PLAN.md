@@ -3451,7 +3451,11 @@ check what is on screen, not only what was parsed.
       which one, and stalls are noted from 1 s.
       **Rerun of `themes`, `answers` and `code` (2026-12-25): `answers` and `code` pass whole**, the scrolls in 69 ms at most
       (the 2 s one didn't come back; its cause stays unknown). `themes` didn't start: a Remote Desktop window had the focus.
-      So with Phase 145 nine steps have passed whole, and `themes` for 12 of its 13 themes (all 13 before it)
+      So with Phase 145 nine steps have passed whole, and `themes` for 12 of its 13 themes (all 13 before it).
+      **`themes` again (2026-12-25): stopped after the first theme**, as the Windows 365 app's window took the focus; that is
+      most likely also why the menu entry of the second wasn't found. Light itself failed one of 87 places: the + of an added
+      line at 4.2:1. Runs before had drawn the diff in Dark, and its colors stayed when the theme changed. Fixed in Phase 146;
+      not yet run again: `-Steps themes`, with that app closed
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
@@ -4626,6 +4630,20 @@ The extension launched it on the UI thread.
 `Test_SlowStart` launches a stand-in with a delay of 1.2 s; 409 offline tests pass. Live: restart, mcp-restart, queued,
 edit-review-interrupt, haiku-router, session, dialogs and commands pass ($0.08). In Visual Studio (`-Steps find`): no stall of 2 s or more and no
 UI delay in its log, where each run before had one of 6–7 s.
+
+---
+
+## Phase 146 — Code and diffs read well in every theme
+
+Not planned: found on 2026-12-25 by the UI test's `themes` step (Phase 117), the first time its diff was drawn in a light theme.
+
+- [x] **4.5:1 or more on a diff's green and red lines.** The + read 4.2:1 in Light, a comment about 3.6:1 (3:1 in the dark
+      themes). `CodeColors` (Core) moves a color toward black or white only as far as its surface needs: the chat itself, a
+      code block, an added line, a removed line. Line numbers on changed lines take the text color
+- [x] **Code and diffs already in the chat follow a theme change** between dark and light, as the accents did since Phase 116
+
+`Test_CodeColors` checks every color on every surface against the backgrounds of VS 2026's themes; 410 offline tests pass.
+Not yet seen in Visual Studio. Colored terminal output already drawn still keeps its colors when the theme changes.
 ## Working in Visual Studio — daily loop
 
 1. Core logic change → edit in `ClaudeVS.Core` → run tests (`ClaudeVS.Core.Tests` → Set as Startup → Ctrl+F5, or `dotnet run` in its folder).
