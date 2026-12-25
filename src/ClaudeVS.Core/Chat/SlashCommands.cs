@@ -150,6 +150,44 @@ namespace ClaudeVS.Core.Chat
                 && !name.StartsWith("mcp__", StringComparison.OrdinalIgnoreCase) ? name : null;
         }
 
+        /// <summary>
+        /// The command probably meant by <paramref name="name"/>, which doesn't exist: one or two letters off ("frist" for
+        /// "first"), else the only one that starts with it ("comp" for "compact"); null when nothing is close.
+        /// </summary>
+        public static string Closest(string name, IEnumerable<SlashCommand> commands, CommandCatalog catalog = null)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            var names = (commands ?? Enumerable.Empty<SlashCommand>()).Select(c => c.Name)
+                .Concat(catalog?.Commands.Select(c => c.Name) ?? Enumerable.Empty<string>()).Where(n => !string.IsNullOrEmpty(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            int most = name.Length <= 4 ? 1 : 2;
+            var near = names.Select(n => (Name: n, Off: Math.Min(Distance(name, n), Distance(name, n.Substring(n.LastIndexOf(':') + 1)))))
+                .Where(n => n.Off <= most).OrderBy(n => n.Off).ThenBy(n => n.Name, StringComparer.OrdinalIgnoreCase).Select(n => n.Name).FirstOrDefault();
+            if (near != null) return near;
+            var begun = names.Where(n => n.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+            return begun.Count == 1 ? begun[0] : null;
+        }
+
+        /// <summary>Letters to add, drop, change or swap with their neighbor to get from one word to the other, in any case.</summary>
+        private static int Distance(string a, string b)
+        {
+            a = a.ToLowerInvariant(); b = b.ToLowerInvariant();
+            var d = new int[a.Length + 1, b.Length + 1];
+            for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+            for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+            for (int i = 1; i <= a.Length; i++)
+                for (int j = 1; j <= b.Length; j++)
+                {
+                    d[i, j] = Math.Min(Math.Min(d[i - 1, j], d[i, j - 1]) + 1, d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                    if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + 1);
+                }
+            return d[a.Length, b.Length];
+        }
+
+        /// <summary>What the chat says before an unknown command costs a turn (Phase 144).</summary>
+        public static string UnknownNote(string name, string closest) =>
+            $"/{name} isn't a command Claude Code has here" + (closest == null ? "." : $". Did you mean /{closest}?")
+            + " As it is, Claude would most likely get it as an ordinary message, and it would cost a turn. Press Enter again to send it anyway.";
+
         /// <summary>What follows "/name" in the prompt, "" with nothing after it; null when it isn't that command.</summary>
         public static string Argument(string text, string name)
         {

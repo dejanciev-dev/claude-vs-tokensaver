@@ -4560,8 +4560,11 @@ makes it work.
       left out) hid a new command after the next turn; `CommandCatalog.ReadUtc` is when it was really read.
       `ClaudeSession.HasCommandAsync`. `Test_Session_HasCommand` (with the stand-in for `claude`),
       `Test_SlashCommands_CommandName`; 407 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **A mistyped command asks first.** "/frist isn't a command here. Did you mean /first?" before it costs a turn; a path
+- [x] **A mistyped command asks first.** "/frist isn't a command here. Did you mean /first?" before it costs a turn; a path
       such as `/usr/bin` at the start of a message isn't taken for one.
+      The message stays in the box, with *Use /first* and *Send anyway* in the chat; Enter once more sends it too. Up to two
+      letters off, or the only command that starts so (`SlashCommands.Closest`). A Claude Code without the list isn't asked.
+      `Test_SlashCommands_Closest`; 408 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **Skills found while typing.** The list while typing leaves skills out, and says "No matching command" for `/pdf`,
       which works. When nothing else matches, it shows the skills that do.
 - [ ] **Verified with the real CLI.** A live test of the list, a command added later and an unknown one; docs.
