@@ -73,6 +73,7 @@ namespace ClaudeVS.ToolWindow
 
             _filter = new TextBox { BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(2, 3, 2, 3), FontSize = 12.5 };
             ChatTheme.Text(_filter);
+            System.Windows.Automation.AutomationProperties.SetName(_filter, filterPlaceholder.TrimEnd((char)0x2026)); // the gray words beside it aren't its name
             _filter.SetResourceReference(TextBoxBase.CaretBrushProperty, EnvironmentColors.ToolWindowTextBrushKey);
             _filter.TextChanged += (s, e) => { _filterPlaceholder.Visibility = _filter.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; Rebuild(); };
             _filter.PreviewKeyDown += (s, e) => HandleKey(e);

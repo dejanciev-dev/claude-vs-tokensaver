@@ -50,6 +50,7 @@ namespace ClaudeVS.UiTests
             var program = Path.Combine(folder, "Program.cs");
             var calculator = Path.Combine(folder, "Calculator.cs");
             var target = Path.Combine(folder, "DiffTarget.txt");
+            OriginalFiles(vs, Path.GetDirectoryName(folder));
             File.WriteAllText(target, "");
             try
             {
@@ -149,7 +150,8 @@ namespace ClaudeVS.UiTests
             if (dir != null)
                 report.Note("the folder link isn't clicked: it opens File Explorer, outside Visual Studio");
 
-            // Program.cs open with the caret at line 8, then Calculator.cs in front
+            // Program.cs open with the caret at line 8, then Calculator.cs in front. Insert left a line in Program.cs, unsaved
+            OriginalFiles(vs, Path.GetDirectoryName(Path.GetDirectoryName(program)));
             vs.Call(d =>
             {
                 d.ItemOperations.OpenFile(program).Activate();

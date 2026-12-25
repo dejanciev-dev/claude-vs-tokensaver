@@ -232,6 +232,22 @@ namespace ClaudeVS.UiTests
 
         private static string Tail(string text) => text.Length <= 300 ? text : "…" + text.Substring(text.Length - 300);
 
+        /// <summary>
+        /// Program.cs and Calculator.cs as committed: earlier steps leave a line at their top, on disk or unsaved, and these
+        /// steps go by line numbers and by what git calls changed. Their documents are closed first, unsaved edits dropped.
+        /// </summary>
+        private static void OriginalFiles(VsInstance vs, string root)
+        {
+            string folder = Path.Combine(root, "Sample");
+            vs.Call(d =>
+            {
+                foreach (var doc in d.Documents.Cast<EnvDTE.Document>().ToList())
+                    if (doc.FullName.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) doc.Close(EnvDTE.vsSaveChanges.vsSaveChangesNo);
+                return true;
+            });
+            Git(root, "checkout -q HEAD -- Sample/Program.cs Sample/Calculator.cs");
+        }
+
         private static string Git(string folder, string args)
         {
             var p = Process.Start(new ProcessStartInfo("git", $"-C \"{folder}\" {args}")

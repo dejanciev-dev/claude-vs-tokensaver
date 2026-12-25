@@ -3384,7 +3384,7 @@ chat draws: Markdown, code blocks, tool rows, find, export, prompt history. Core
 and what clicking it does were left to MANUAL-CHECKS §31–33. The UI test reads the transcript through UIA, so it can
 check what is on screen, not only what was parsed.
 
-- [ ] **Answers as drawn.** Prompts asking for MANUAL-CHECKS §32–33's Markdown: a table, a struck word, a task list,
+- [x] **Answers as drawn.** Prompts asking for MANUAL-CHECKS §32–33's Markdown: a table, a struck word, a task list,
       bold and code mid-sentence, a fenced block with a language, `2 ** 10` and a lone `|`. The answer's text as UIA
       reads it has no Markdown markers left, the table is a table, and the block has **Copy** and **Insert**. While a
       2,000-word answer streams, the chat still scrolls: a scroll command is answered within 200 ms. Step `answers`
@@ -3425,6 +3425,12 @@ check what is on screen, not only what was parsed.
       seen by the test, yet a Markdown export was saved under the default name and opened within 15 s, with nothing
       pressing Save; the step now also takes any `#32770` window and lists the windows it saw. *Go to prompt…* then
       failed only because that dialog's export was still under way. The boxes stay open until a run passes
+      **First run of all ten steps (2026-12-25): 119 of 125 checks, 593 s of steps.** `answers` passes whole. The six in
+      `code`, `tools` and `find` were the test's: they had never run after the other steps, which leave a line at the top of
+      Program.cs and Calculator.cs (line numbers off by one, "2 modified"); output in a rich text box wasn't read; Haiku ran
+      the echo twice, so its rows were folded; and *Export conversation…* is far enough down the `/` menu that UI Automation
+      doesn't see it until it is filtered for. That filter box had no name for screen readers; it has now. Not yet run again:
+      `-Steps code,tools,find`
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 

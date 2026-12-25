@@ -30,7 +30,7 @@ namespace ClaudeVS.UiTests
 
             // A turn with a tool row whose output holds the word, and an answer long enough to scroll
             var before = chat.Transcript;
-            chat.Send("First run `echo qx7tool qx7tool` with the Bash tool. Then reply with the numbers 1 to 60, one per line, " +
+            chat.Send("First run `echo qx7tool qx7tool` with the Bash tool, in one call and only once. Then reply with the numbers 1 to 60, one per line, " +
                       "and after them one line: the qx7 word ends here.");
             int allowed = AllowUntilDone(chat, 180);
             report.Check(!chat.Busy, $"the turn ended ({allowed} allowed)");
@@ -68,6 +68,16 @@ namespace ClaudeVS.UiTests
                 {
                     var c = Regex.Match(Status() ?? "", @"(?: of |^)(\d+)(?: match(?:es)?)?$");
                     return c.Success ? int.Parse(c.Groups[1].Value) : 0;
+                }
+                // Run twice all the same, the rows are folded into "Ran 2 read-only commands": open that first
+                var group = Toggles(chat.Conversation).LastOrDefault(t => Regex.IsMatch(t.Current.Name, @"\bread-only commands?\b"));
+                if (group != null)
+                {
+                    ((TogglePattern)group.GetCurrentPattern(TogglePattern.Pattern)).Toggle();
+                    Thread.Sleep(300);
+                    ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).SetValue("");
+                    ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).SetValue("qx7tool");
+                    Thread.Sleep(500);
                 }
                 int closed = Count();
                 var row = Toggles(chat.Conversation).LastOrDefault(t => t.Current.Name.Contains("echo qx7tool"));
@@ -173,6 +183,11 @@ namespace ClaudeVS.UiTests
             var palette = chat.Named("Actions (Ctrl+/)");
             if (palette == null) { report.Fail("the / button (Actions) not found"); return false; }
             Ui.Invoke(palette);
+            // Typed into the filter, as the list has only the rows near those shown for UI Automation
+            var filter = Ui.TryWaitFor(() => InProcess(vs, new AndCondition(Ui.Name("Filter actions"),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit))), 10);
+            if (filter == null) { report.Fail("the / menu has its filter box"); return false; }
+            ((ValuePattern)filter.GetCurrentPattern(ValuePattern.Pattern)).SetValue(label);
             var entry = Ui.TryWaitFor(() => InProcess(vs, new AndCondition(Ui.Name(label),
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem))), 10);
             if (entry == null) { report.Fail($"/ lists {label}"); return false; }
