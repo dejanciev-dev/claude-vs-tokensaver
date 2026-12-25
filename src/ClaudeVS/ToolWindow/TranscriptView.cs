@@ -1689,7 +1689,7 @@ namespace ClaudeVS.ToolWindow
         private ToolGroup CurrentToolGroup()
         {
             if (_toolGroup != null && _doc.Blocks.LastBlock == _toolGroup.Block) return _toolGroup;
-            _toolGroup = new ToolGroup(ChatTheme.Accents(Box));
+            _toolGroup = new ToolGroup();
             _doc.Blocks.Add(_toolGroup.Block);
             return _toolGroup;
         }
@@ -1701,15 +1701,14 @@ namespace ClaudeVS.ToolWindow
         private sealed class ToolGroup
         {
             private readonly TextBlock _header = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
-            private readonly ChatTheme.AccentSet _accents;
+            private ChatTheme.AccentSet Accents => ChatTheme.Accents(_header); // the theme's now: it may have changed since the group was drawn
             private readonly List<string> _names = new List<string>();
             private readonly Dictionary<string, string> _running = new Dictionary<string, string>();
             private long _tokens;
             private int _failed;
 
-            public ToolGroup(ChatTheme.AccentSet accents)
+            public ToolGroup()
             {
-                _accents = accents;
                 ChatTheme.Muted(_header);
                 Rows = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
                 var expander = Collapsible(_header, Rows, new Thickness(0, 1, 0, 1));
@@ -1742,10 +1741,10 @@ namespace ClaudeVS.ToolWindow
                 string text = $"{_names.Count} tool call{(_names.Count == 1 ? "" : "s")} · {string.Join(", ", counts)}";
                 if (_tokens > 0) text += $" · ~{Core.Tokens.TokenMeter.Format(_tokens)} tok";
                 _header.Inlines.Clear();
-                _header.Inlines.Add(new Run("●  ") { FontSize = 11, Foreground = _running.Count > 0 ? _accents.Running : _failed > 0 ? _accents.Failure : _accents.Success });
+                _header.Inlines.Add(new Run("●  ") { FontSize = 11, Foreground = _running.Count > 0 ? Accents.Running : _failed > 0 ? Accents.Failure : Accents.Success });
                 _header.Inlines.Add(new Run(text));
-                if (_failed > 0) _header.Inlines.Add(new Run($" · {_failed} failed") { Foreground = _accents.Failure });
-                if (_running.Count > 0) _header.Inlines.Add(new Run(" · running " + _running.Values.Last()) { Foreground = _accents.Running });
+                if (_failed > 0) _header.Inlines.Add(new Run($" · {_failed} failed") { Foreground = Accents.Failure });
+                if (_running.Count > 0) _header.Inlines.Add(new Run(" · running " + _running.Values.Last()) { Foreground = Accents.Running });
                 _header.ToolTip = text + (_failed > 0 ? $" · {_failed} failed" : "");
                 _header.FontWeight = _tokens >= 5000 ? FontWeights.SemiBold : FontWeights.Normal;
             }
@@ -1771,7 +1770,7 @@ namespace ClaudeVS.ToolWindow
         private LookGroup CurrentLookGroup()
         {
             if (_lookGroup != null && _doc.Blocks.LastBlock == _lookGroup.Block) return _lookGroup;
-            _lookGroup = new LookGroup(ChatTheme.Accents(Box));
+            _lookGroup = new LookGroup();
             _doc.Blocks.Add(_lookGroup.Block);
             return _lookGroup;
         }
@@ -1788,15 +1787,14 @@ namespace ClaudeVS.ToolWindow
             private readonly Run _text = new Run();
             private readonly Run _failedText = new Run();
             private readonly ToggleButton _toggle;
-            private readonly ChatTheme.AccentSet _accents;
+            private ChatTheme.AccentSet Accents => ChatTheme.Accents(_header); // the theme's now: it may have changed since the group was drawn
             private readonly HashSet<string> _running = new HashSet<string>();
             private int _reads, _searches, _commands, _failed;
 
-            public LookGroup(ChatTheme.AccentSet accents)
+            public LookGroup()
             {
-                _accents = accents;
                 ChatTheme.Muted(_header);
-                _failedText.Foreground = accents.Failure;
+                _failedText.Foreground = Accents.Failure;
                 _header.Inlines.Add(_dot);
                 _header.Inlines.Add(_text);
                 _header.Inlines.Add(_failedText);
@@ -1841,7 +1839,7 @@ namespace ClaudeVS.ToolWindow
                 Rows.Visibility = _toggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
                 Rows.Margin = new Thickness(12, 0, 0, 0);
                 bool running = _running.Count > 0;
-                _dot.Foreground = running ? _accents.Running : _failed > 0 ? _accents.Failure : _accents.Success;
+                _dot.Foreground = running ? Accents.Running : _failed > 0 ? Accents.Failure : Accents.Success;
                 _text.Text = Core.Cli.ToolCallView.LookSummary(_reads, _searches, running, _commands);
                 _failedText.Text = _failed > 0 ? $" · {_failed} failed" : "";
                 System.Windows.Automation.AutomationProperties.SetName(_toggle, _text.Text + _failedText.Text + (_toggle.IsChecked == true ? ", expanded" : ", collapsed"));
