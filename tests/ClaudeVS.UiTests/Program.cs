@@ -39,6 +39,7 @@ namespace ClaudeVS.UiTests
             var vs = VsInstance.Attach(pid);
             var report = new Report(vs, output);
             var total = Stopwatch.StartNew();
+            var stalls = new Stalls(vs.Process.MainWindowHandle);
             // Before any step opens the chat: a chat reads its model when it opens.
             Console.WriteLine("== setup");
             Steps.UseHaiku(vs, report);
@@ -73,7 +74,11 @@ namespace ClaudeVS.UiTests
                 Console.WriteLine($"   ({watch.Elapsed.TotalSeconds:0} s)");
             }
 
+            stalls.Dispose();
             Console.WriteLine();
+            Console.WriteLine($"Visual Studio gave no answer for {Stalls.Least.TotalSeconds:0} s or longer: {stalls.Seen.Count} time(s)");
+            foreach (var s in stalls.Seen) Console.WriteLine("  " + s);
+            if (stalls.Seen.Count > 0) Steps.StartOfOutput(vs);
             Console.WriteLine(report.Failures.Count == 0
                 ? $"PASS: {report.Passed} checks in {total.Elapsed.TotalSeconds:0} s"
                 : $"FAIL: {report.Failures.Count} of {report.Passed + report.Failures.Count} checks, in {total.Elapsed.TotalSeconds:0} s");
