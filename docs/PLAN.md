@@ -4569,7 +4569,12 @@ makes it work.
       which works. When nothing else matches, it shows the skills that do.
       `SlashCommands.MatchTyped`; the whole list for `/` still has no skills. In `Test_SlashCommands_Told`; 408 offline tests
       pass, Release build clean. Not yet run in VS
-- [ ] **Verified with the real CLI.** A live test of the list, a command added later and an unknown one; docs.
+- [x] **Verified with the real CLI.** A live test of the list, a command added later and an unknown one; docs.
+      `--live-commands` ($0.004): the list, the hint and an alias before any message; a file written meanwhile runs after the
+      reload; none of it a model call. `/latre` goes to the model. `--live-all` with 2.1.358: 30 of 31 ($0.28, 3.3 min);
+      `aside` failed as Haiku counted 4 messages for 3. It now checks the saved session and asks for something only a leak would
+      tell, and passed three times. Reading the phase again found that another solution kept the last one's list, and that the
+      note was under the placeholder of a new chat. MANUAL-CHECKS §34 has three new rows, none of them run yet
 
 ---
 

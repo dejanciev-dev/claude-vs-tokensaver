@@ -544,6 +544,9 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | When Claude is done press **Esc** with the panel open, then hover the meter; send `/btw` alone | The panel closes; the tooltip counts "2 questions on the side"; `/btw` alone stays in the box and the chat says what it is for |
 | Close and reopen Visual Studio, resume a conversation and send `/btw` with a question before anything else; then **New chat** | It is answered from that conversation; New chat closes the panel |
 | Send `/rename Login work`, then `/rename` alone; rename by the title too; look at `claude --resume` in a terminal in the same folder | The title changes at once, also while Claude works; `/rename` alone opens the title for editing; the terminal lists the new name |
+| After a first message type `/`, then `/pd`, then open the `/` menu | Commands show what they take in gray after the name; `/pd` lists the skills that start so; skills in the menu say what they do. A command that takes something goes into the box from the menu |
+| With the chat open, add `.claude/commands/later.md` holding *Reply with LATER*; type `/`, pick `/later` and send; then once more after another turn | It is in the list at once and runs both times; the Output pane shows no turn before it |
+| Send `/latre now`; press **Use /later**; then `/latre` again and Enter twice; then `/usr/bin is a folder?` | It stays in the box and the chat asks "Did you mean /later?"; the link puts `/later now` in the box; the second Enter sends it as typed. The path goes without a question. The same as the first message of a new chat, where it takes about a second |
 
 ## 35. Release (Phase 5)
 

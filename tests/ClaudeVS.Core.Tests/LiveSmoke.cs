@@ -55,7 +55,7 @@ namespace ClaudeVS.Core.Tests
         }
 
         /// <summary>
-        /// `--live-all`: every live test with a summary and the total cost (about $0.24 on Haiku with 2.1.358). Each runs
+        /// `--live-all`: every live test with a summary and the total cost (about $0.28 on Haiku with 2.1.358). Each runs
         /// as its own process (as `--live-…` does) in its own temp folder, four at a time, the longest first (Phase 134);
         /// then the Haiku router's alone, as it checks how fast answers come. Plan mode is in it since Phase 67: Claude
         /// Code turns the alias "haiku" into Sonnet there, and the session switches to Haiku's full ID, so "answered by
@@ -73,6 +73,7 @@ namespace ClaudeVS.Core.Tests
                 ("requests", new[] { "--live-requests" }), // two agents ask for permission at once; Stop with a request open (Phase 139)
                 ("queued", new[] { "--live-queued" }), // prompts sent while Claude works: joined, run together, taken back (Phase 140)
                 ("aside", new[] { "--live-aside" }), // questions on the side and a name for a running session (Phase 143)
+                ("commands", new[] { "--live-commands" }), // Claude Code's list, a command added later and one it doesn't have (Phase 144)
                 ("background", new[] { "--live-background" }), // Stop with an agent in the background, a command moved there and its output (Phase 142)
                 ("says", new[] { "--live-says" }), // what Claude Code says on its own: hooks, the mode, /clear (Phase 141)
                 ("mcp-questions", new[] { "--live-mcp-questions" }), // an MCP server's form and link, and a tool that takes an object (Phase 139)

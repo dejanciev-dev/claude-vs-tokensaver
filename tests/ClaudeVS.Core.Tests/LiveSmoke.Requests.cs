@@ -365,7 +365,11 @@ namespace ClaudeVS.Core.Tests
                     check(meter.LastTurnAsides == 3 && meter.LastTurnAsideCostUsd > 0 && meter.LastTurnAsideCostUsd < meter.LastTurnCostUsd && meter.SessionSuggestionsUsd == 0,
                         $"three billed with it, apart: ${meter.LastTurnAsideCostUsd:0.00000} of ${meter.LastTurnCostUsd:0.00000}");
 
-                    check(Turn("How many messages have I sent you so far, this one included? Reply with the number only.") && answer.Contains("3"), "the conversation has none of them: " + answer.Trim());
+                    // Not "how many messages": Haiku miscounts now and then (4 for 3, once in Phase 144). The saved session is exact
+                    check(Turn("Which color did you name earlier? If you named none, reply only: NONE") && answer.Contains("NONE"), "the conversation has none of them: " + answer.Trim());
+                    string file = SessionHistory.SessionFile(null, dir, session.SessionId);
+                    int saved = SessionTranscript.Read(file).Items.Count(i => i.Kind == TranscriptItemKind.User);
+                    check(saved == 3 && !SessionFileText(file).Contains("Name one color"), "nor has the saved session: " + saved + " prompts");
                     check(meter.LastTurnAsides == 0, "nor this turn's bill");
 
                     session.RenameAsync("Mango chat").Wait();
@@ -379,6 +383,51 @@ namespace ClaudeVS.Core.Tests
                     string word = resumed.AskAsideAsync(new SideExchange().Request("Which word did I ask you to remember? That word only.")).Result?.Text;
                     check(word != null && word.Contains("MANGO"), "a resumed conversation, asked before its first message: " + word);
                     check(named.TryTake(out var name, 5000) && name == "Mango chat", "and it has the name");
+                }
+            });
+        }
+
+        // Claude Code may still have it open for writing
+        private static string SessionFileText(string file)
+        {
+            using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var reader = new StreamReader(stream)) return reader.ReadToEnd();
+        }
+
+        /// <summary>
+        /// Phase 144: the commands Claude Code lists before any message, one whose file is written while it runs, and one that
+        /// doesn't exist, which costs a turn (why the chat asks first).
+        /// </summary>
+        public static int RunCommands()
+        {
+            if (ClaudeCliLocator.Resolve("") == null) { Console.WriteLine("SKIP: claude CLI not found"); return 2; }
+            return WithFolder("commands", (dir, check) =>
+            {
+                string folder = Path.Combine(dir, ".claude", "commands");
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, "first.md"), "---\ndescription: The first one\nargument-hint: <word>\n---\nReply with this only: FIRST $ARGUMENTS\n");
+                using (var results = new BlockingCollection<ClaudeEvent>())
+                using (var session = NewSession(new ClaudeLaunchOptions { WorkingDirectory = dir, Model = ModelChoice.Haiku, Effort = EffortChoice.Low, PermissionMode = PermissionModeChoice.Default }))
+                {
+                    session.EventReceived += (s, e) => { if (e.Kind == ClaudeEventKind.TurnCompleted) results.Add(e); };
+                    ClaudeEvent Turn(string prompt) { session.SendPromptAsync(prompt).Wait(); return results.TryTake(out var r, 40000) ? r : null; }
+
+                    check(session.HasCommandAsync("first").Result == true, "a command of the folder, before any message");
+                    var first = session.Commands?.Find("first");
+                    check(first?.Description == "The first one" && first.Hint == "<word>", $"what it does and takes: {first?.Description} {first?.Hint}");
+                    check(session.Commands?.Find("compact") != null && session.Commands.Find("cost")?.Name == "usage", "the built-in ones, by an alias too");
+                    check(session.HasCommandAsync("later").Result == false, "one that doesn't exist");
+                    check(results.Count == 0, "no model call for any of it");
+
+                    var turn = Turn("/first PLUM");
+                    check(turn?.Text?.Contains("PLUM") == true, "it runs: " + turn?.Text);
+                    File.WriteAllText(Path.Combine(folder, "later.md"), "---\ndescription: Added later\n---\nReply with this only: LATER\n");
+                    check(session.HasCommandAsync("later").Result == true, "a file written meanwhile, read again");
+                    turn = Turn("/later");
+                    check(turn?.Text?.Contains("LATER") == true, "and it runs: " + turn?.Text);
+                    turn = Turn("/latre");
+                    check(turn != null && turn.Usage.Output > 0, "a mistyped one goes to the model: " + turn?.Text?.Split('\n')[0]);
+                    check(SlashCommands.Closest("latre", null, session.Commands) == "later", "the chat would have said which was meant");
                 }
             });
         }
