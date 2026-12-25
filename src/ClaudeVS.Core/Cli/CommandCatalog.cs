@@ -36,6 +36,12 @@ namespace ClaudeVS.Core.Cli
 
         public IReadOnlyList<CommandInfo> Commands { get; }
 
+        /// <summary>
+        /// When Claude Code read its commands, as far as is known. A running one repeats the same list in every turn's
+        /// <c>init</c>, also after a file was added (probed with 2.1.358), so those say nothing about newer files.
+        /// </summary>
+        public DateTime ReadUtc { get; internal set; } = DateTime.UtcNow;
+
         private CommandCatalog(List<CommandInfo> commands)
         {
             Commands = commands;

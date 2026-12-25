@@ -46,7 +46,7 @@ namespace ClaudeVS.ToolWindow
             string typed = SlashCommands.TypedName(_prompt.Text);
             if (typed == null || _prompt.Text == _commandDismissedFor) { _commandPopup.IsOpen = false; return; }
             _commandDismissedFor = null;
-            RefreshCommands();
+            RefreshCommands(force: typed.Length == 0); // a command file added since is there as soon as you type "/"
             _commandMatches = SlashCommands.Match(SlashCommands.ForPicker(_commands), _prompt.Text);
             _commandList.Items.Clear();
             if (_commandMatches.Count == 0)
@@ -153,6 +153,46 @@ namespace ClaudeVS.ToolWindow
         {
             int i = _commandList.SelectedIndex;
             return i >= 0 && i < _commandMatches.Count ? _commandMatches[i] : null;
+        }
+
+        /// <summary>Claude Code listed the command, by its name or another it answers to.</summary>
+        private bool IsListedCommand(string name)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            RefreshCommands();
+            return _cliCatalog?.Find(name) != null || _cliSlashCommands?.Contains(name, System.StringComparer.OrdinalIgnoreCase) == true;
+        }
+
+        private bool _commandAsked;    // Claude Code is asked about the command in the box
+        private string _commandChecked; // the message whose command was asked about: it goes now
+
+        /// <summary>
+        /// The message starts with a command Claude Code hasn't listed: it reads its commands again (Phase 144; no model
+        /// call), so one added while the chat is open runs. Then the message goes, unless the box has changed meanwhile.
+        /// </summary>
+        private void CheckCommand(string text, string name)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_commandAsked) return; // Enter pressed twice
+            _commandAsked = true;
+            EnsureSession(WorkFolder);
+            var session = _session;
+            _route.Text = "Looking for /" + name + "…";
+            Jtf.RunAsync(async () =>
+            {
+                try { await session.HasCommandAsync(name); }
+                catch (System.Exception ex) when (ex is System.InvalidOperationException || ex is System.IO.IOException || ex is System.ComponentModel.Win32Exception)
+                { Diagnostics.ClaudeOutputPane.WriteLine("Could not ask for /" + name + ": " + ex.Message); } // sending says what is wrong
+                finally
+                {
+                    await Jtf.SwitchToMainThreadAsync();
+                    _commandAsked = false;
+                }
+                UpdateRouteHint();
+                if (session != _session || Core.Context.PromptSanitizer.TrimForSending(_prompt.Text) != text) return;
+                _commandChecked = text;
+                SendFromBox();
+            }).FileAndForget("ClaudeVS/ChatControl/CheckCommand");
         }
 
         /// <summary>Puts "/name " in the input box, ready for arguments (or Enter to run it).</summary>

@@ -20,7 +20,7 @@ namespace ClaudeVS.Core.Tests
         /// <summary>
         /// Set for the started process; its words are the answers to the <c>set_model</c> requests in turn:
         /// "unreachable" (the API couldn't be asked), "refused" (not a model you can use), anything else, or none left: taken.
-        /// "plans": Claude enters plan mode at the first prompt. "strange": each prompt is answered only after the host answered a request of a kind it can't know.
+        /// "plans": Claude enters plan mode at the first prompt. "strange": each prompt is answered only after the host answered a request of a kind it can't know. "old": it lists no commands.
         /// </summary>
         public const string Variable = "CVS_FAKE_CLAUDE";
 
@@ -63,6 +63,8 @@ namespace ClaudeVS.Core.Tests
             return result;
         }
 
+        private static string Commands => Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.358-commands.jsonl");
+
         /// <summary>The process itself: a line in, its answer out, until stdin closes.</summary>
         public static int Run(string script)
         {
@@ -81,7 +83,13 @@ namespace ClaudeVS.Core.Tests
                     var response = new JObject { ["subtype"] = "success", ["request_id"] = j["request_id"], ["response"] = new JObject() };
                     string subtype = (string)j.SelectToken("request.subtype");
                     if (subtype == "initialize")
-                        response["response"] = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.357-initialize-models.json")));
+                    {
+                        var hello = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cli-2.1.357-initialize-models.json")));
+                        if (script != "old") hello["commands"] = JObject.Parse(File.ReadLines(Commands).First()).SelectToken("response.response.commands");
+                        response["response"] = hello;
+                    }
+                    else if (subtype == "reload_skills") // a command was added meanwhile
+                        output.WriteLine(File.ReadLines(Commands).Last());
                     else if (subtype == "set_model")
                     {
                         string asked = (string)j.SelectToken("request.model"), answer = answers.Count > 0 ? answers.Dequeue() : "ok";

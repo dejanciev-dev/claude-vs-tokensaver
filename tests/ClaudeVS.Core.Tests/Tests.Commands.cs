@@ -40,10 +40,34 @@ namespace ClaudeVS.Core.Tests
             Eq(1, CommandCatalog.Parse(JObject.Parse("{\"commands\":[{\"name\":{}},{\"name\":\"ok\",\"description\":5,\"aliases\":\"x\",\"argumentHint\":[]},7]}")).Commands.Count, "values of any type");
         }
 
+        private static void Test_SlashCommands_CommandName()
+        {
+            foreach (var (text, name) in new[] { ("/review the parser", "review"), ("  /git:pr\nnow", "git:pr"), ("/first", "first"), ("/v1.2-x", "v1.2-x"),
+                ("/usr/bin is full", null), ("/", null), ("// a comment", null), ("/* note */", null), ("/?", null), ("/mcp__github__issue 5", null), ("see /review", null), ("", null), (null, null) })
+                Eq(name, SlashCommands.CommandName(text), text);
+        }
+
+        private static void Test_Session_HasCommand()
+        {
+            (string, int) Ask(string script)
+            {
+                string said = "";
+                var r = FakeClaude.Talk(script, new ClaudeLaunchOptions { Model = ModelChoice.Haiku }, 1, (s, i) =>
+                {
+                    foreach (string name in new[] { "first", "cost", "second", "frist" })
+                        said += $"{name}:{s.HasCommandAsync(name).GetAwaiter().GetResult()?.ToString() ?? "?"} ";
+                    if (script != "old") Eq("Added later", s.Commands.Find("second").Description, "the list is the new one");
+                });
+                return (said.Trim(), r.Sent.Count(m => (string)m.SelectToken("request.subtype") == "reload_skills"));
+            }
+            Eq(("first:True cost:True second:True frist:False", 2), Ask("ok"), "read again only for what isn't listed");
+            Eq(("first:? cost:? second:? frist:?", 0), Ask("old"), "an older Claude Code: not known, nothing asked");
+        }
+
         private static void Test_SlashCommands_Told()
         {
             var catalog = CommandCatalog.Parse(JObject.Parse(CommandLines_2_1_358()[0]).SelectToken("response.response") as JObject);
-            var files = new List<SlashCommand>(SlashCommands.BuiltIn)
+            var files = new List<SlashCommand>(SlashCommands.BuiltIn) // "huge" was there before Claude Code read its commands
             {
                 new SlashCommand { Name = "first", Source = "project", Description = "From the file" },
                 new SlashCommand { Name = "huge", Source = "project", Description = "Not loaded" },
@@ -58,6 +82,9 @@ namespace ClaudeVS.Core.Tests
 
             var after = SlashCommands.WithSkills(files, new[] { "anthropic-skills:pdf", "doctor", "code-review" }, new[] { "first", "anthropic-skills:pdf", "doctor", "code-review" }, DateTime.UtcNow, catalog);
             Eq(all.Count, after.Count, "init's list adds nothing twice");
+            // A turn's init repeats the list Claude Code read when it started: a file written since stays offered
+            files.Add(new SlashCommand { Name = "added", Source = "project", WrittenUtc = catalog.ReadUtc.AddSeconds(1) });
+            True(SlashCommands.WithSkills(files, null, new[] { "first" }, catalog.ReadUtc.AddMinutes(5), catalog).Any(c => c.Name == "added"), "newer than the list, older than the last init");
             Eq("Only a hint", new SlashCommand { Hint = "Only a hint", Description = "" }.Summary);
         }
     }
