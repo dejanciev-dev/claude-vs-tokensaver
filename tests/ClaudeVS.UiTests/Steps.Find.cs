@@ -26,7 +26,8 @@ namespace ClaudeVS.UiTests
             if (chat == null) return;
             var fresh = chat.Named("New session (a fresh context is cheapest)");
             if (fresh != null) { Ui.Invoke(fresh); Thread.Sleep(500); }
-            string export = Path.Combine(Path.GetTempPath(), "claude-ui-smoke-export-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".html");
+            string solution = vs.Call(d => d.Solution.FullName);
+            string export = null;
 
             // A turn with a tool row whose output holds the word, and an answer long enough to scroll
             var before = chat.Transcript;
@@ -111,7 +112,7 @@ namespace ClaudeVS.UiTests
                     return windows.FirstOrDefault(w => w.Current.Name == "Export conversation" || w.Current.ClassName == "#32770");
                 }, 15);
                 report.Check(dialog != null, "the export's Save dialog opens",
-                    $"windows seen: {string.Join("; ", seen)}; {(File.Exists(export) ? "" : "no file at the test's path; ")}open documents: " +
+                    $"windows seen: {string.Join("; ", seen)}; open documents: " +
                     vs.Call(d => string.Join(", ", d.Documents.Cast<EnvDTE.Document>().Select(x => x.FullName)), 5));
                 if (dialog != null) report.Note($"the dialog: \"{dialog.Current.Name}\" ({dialog.Current.ClassName}) after {watch.ElapsedMilliseconds} ms");
                 if (dialog != null)
@@ -126,13 +127,12 @@ namespace ClaudeVS.UiTests
                         ((ExpandCollapsePattern)type.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Collapse();
                         var name = dialog.FindFirst(TreeScope.Descendants, new AndCondition(Ui.Id("1001"),
                             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit)));
-                        // The dialog gives the name the new type's extension a moment later, over a name set before that
+                        // The name the dialog proposes, in the solution's folder: it shows one set through UI Automation but
+                        // saves under its own. It gets the new type's extension a moment after the type is picked
                         var value = (ValuePattern)name.GetCurrentPattern(ValuePattern.Pattern);
-                        Ui.WaitUntil(() => value.Current.Value.EndsWith(".html", StringComparison.OrdinalIgnoreCase), 5);
-                        Thread.Sleep(300);
-                        value.SetValue(export);
-                        Thread.Sleep(300);
-                        report.Check(value.Current.Value == export, "the dialog takes the test's file name", value.Current.Value);
+                        report.Check(Ui.WaitUntil(() => value.Current.Value.EndsWith(".html", StringComparison.OrdinalIgnoreCase), 5),
+                            "the file name gets the web page's extension", value.Current.Value);
+                        export = Path.Combine(Path.GetDirectoryName(solution), value.Current.Value);
                         Ui.Invoke(dialog.FindFirst(TreeScope.Children, Ui.Id("1")));
                     }
                     catch (Exception ex)
@@ -140,7 +140,7 @@ namespace ClaudeVS.UiTests
                         report.Fail("filling in the Save dialog: " + ex.Message);
                         try { Ui.Invoke(dialog.FindFirst(TreeScope.Descendants, Ui.Id("2"))); } catch (Exception) { } // Cancel
                     }
-                    bool written = Ui.WaitUntil(() => File.Exists(export) && new FileInfo(export).Length > 0, 15);
+                    bool written = Ui.WaitUntil(() => export != null && File.Exists(export) && new FileInfo(export).Length > 0, 15);
                     report.Check(written, "the web page is written", export);
                     if (written)
                     {
@@ -178,7 +178,7 @@ namespace ClaudeVS.UiTests
                     }
                 }
             }
-            try { File.Delete(export); } catch (Exception) { }
+            try { if (export != null) File.Delete(export); } catch (Exception) { }
         }
 
         /// <summary>
