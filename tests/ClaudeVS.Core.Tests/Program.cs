@@ -59,6 +59,7 @@ namespace ClaudeVS.Core.Tests
             if (args.Length > 0 && args[0] == "--live-requests") return LiveSmoke.RunRequests();
             if (args.Length > 0 && args[0] == "--live-queued") return LiveSmoke.RunQueued();
             if (args.Length > 0 && args[0] == "--live-says") return LiveSmoke.RunSays();
+            if (args.Length > 0 && args[0] == "--live-aside") return LiveSmoke.RunAside();
             if (args.Length > 0 && args[0] == "--live-background") return LiveSmoke.RunBackground();
             if (args.Length > 0 && args[0] == "--live-mcp") return LiveSmoke.RunMcp(args.Length > 1 ? args[1] : null);
             if (args.Length > 0 && args[0] == "--live-haiku-router") return LiveSmoke.RunHaikuRouter();
