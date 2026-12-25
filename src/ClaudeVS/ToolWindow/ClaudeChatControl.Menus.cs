@@ -146,8 +146,9 @@ namespace ClaudeVS.ToolWindow
                 {
                     ThreadHelper.ThrowIfNotOnUIThread();
                     if (c.Source != "skill" && c.Hint == null && IsListedCommand(c.Name)) { SendText("/" + c.Name, routed: false); return; }
-                    // Skills usually take arguments, and a command with a hint does (Phase 144); Send asks about a new one first: put the command in the prompt box to finish and send; what you had
-                    // typed stays, as its argument (Phase 94)
+                    // Skills usually take arguments, and a command with a hint does (Phase 144): put the command in the
+                    // prompt box to finish and send; what you had typed stays, as its argument (Phase 94). One Claude Code
+                    // hasn't listed yet goes there too: sending from the box has it read again
                     _prompt.Text = SlashCommands.WithCommand(_prompt.Text, c.Name);
                     _prompt.CaretIndex = _prompt.Text.Length;
                     _prompt.Focus();
