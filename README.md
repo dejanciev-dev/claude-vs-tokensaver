@@ -114,7 +114,7 @@ This extension attacks all three, and shows the numbers so you can see the effec
 | **Claude Code dialogs** | `/` → *Claude Code*: **Status**, **Account & usage** (plan, every usage limit with its reset time, this session's cost), **Memory & instructions** (CLAUDE.md files and saved memories, with what each costs per request; click to open or create), **Output style** (switch for this project), **Permission rules** and **Hooks** (with the settings file each comes from). Read from Claude Code with no model call. |
 | **Screen readers** | Announcements through a UIA live region when Claude finishes (with the start of the answer), asks for permission, has a question or a plan, wants an edit reviewed, stops responding, or hits a usage limit. **Focus last message** (`Ctrl+Alt+K, M`) puts the keyboard at the start of Claude's last answer; `Esc` returns to the prompt box. |
 | **Several chat windows** | Each window has its own conversation, meter and model. |
-| **Prompt box helpers** | A suggested next prompt in grey once an answer ends with an offer (Tab takes it; no model call), and after a failed turn what to do next (try again, /compact, go on in parts, rewind); `Ctrl+Up/Down` prompt history; typing `/` opens a list of commands above the box (`/compact` and your own `.claude/commands`), each with what it does; Tab or Enter puts it in the box for its arguments. Your skills (project, user and plugin skills, as Claude Code reports them) are in the `/` button menu under Skills; `@` picks a file (each with its size in tokens, `~3.2k tok`). |
+| **Prompt box helpers** | A suggested next prompt in grey once an answer ends with an offer (Tab takes it; no model call), and after a failed turn what to do next (try again, /compact, go on in parts, rewind); `Ctrl+Up/Down` prompt history; typing `/` opens a list of commands above the box (`/compact` and your own `.claude/commands`, also one added while the chat is open), each with what it takes and does; Tab or Enter puts it in the box for its arguments. Your skills (project, user and plugin skills, as Claude Code reports them) are in the `/` button menu under Skills, and in the list when no command matches; a command Claude Code doesn't have asks before it costs a turn; `@` picks a file (each with its size in tokens, `~3.2k tok`). |
 | **Diagnostics** | An **Output → Claude Code** pane with route decisions, errors and plain-language hints (not logged in, sign-in expired, answer cut off at the output limit, rate limited, context too long, the disk full…), plus optional raw CLI traffic. If Claude Code is older than 2.1.318, the chat says so once. |
 
 ## How it works
@@ -381,14 +381,14 @@ Requirements: Visual Studio 2022 17.14+ or 2026 with the **Visual Studio extensi
 the .NET 8 SDK.
 
 ```
-dotnet test tests/ClaudeVS.Core.Tests                                   # 403 offline tests
+dotnet test tests/ClaudeVS.Core.Tests                                   # 408 offline tests
 msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → src/ClaudeVS/bin/Release/ClaudeVS.vsix
 ```
 
 - **Debug in VS:** set **ClaudeVS** as the startup project and press **F5** to open the experimental instance.
 - **Live check against your CLI** (opt-in, costs a few cents, never runs in CI):
   `dotnet run --project tests/ClaudeVS.Core.Tests -- --live`. `--live-edit-review` checks a partly applied edit (about $0.005). `--live-dialogs` reads every dialog (no cost). `--live-setup` checks the installed hook and deny rules (about $0.005), `--live-session` the meter, model switching and /compact (about $0.05). `--live-haiku-router` routes four prompts with the Haiku router (about $0.001). `--live-mcp` checks that the CLI connects to the
-  Error List server, with no prompt and no cost. `--live-all` runs every live test, four at a time (24, about $0.24); see CONTRIBUTING.
+  Error List server, with no prompt and no cost. `--live-all` runs every live test, four at a time (31, about $0.28); see CONTRIBUTING.
 - **In Visual Studio** (opt-in, takes the screen for about 13 minutes, a few cents with Haiku):
   `pwsh tests/ui-smoke/ui-smoke.ps1 -Ui` installs the VSIX into VS 2026 and drives the chat; `-Steps window,conversation`
   for a quick run. See CONTRIBUTING.
