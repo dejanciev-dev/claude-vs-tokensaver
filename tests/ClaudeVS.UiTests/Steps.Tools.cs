@@ -22,6 +22,7 @@ namespace ClaudeVS.UiTests
             var root = Path.GetDirectoryName(vs.Call(d => d.Solution.FullName));
             var tests = Path.Combine(root, "SampleTests");
             var calculator = Path.Combine(root, "Sample", "Calculator.cs");
+            OriginalFiles(vs, root);
             string head = Git(root, "rev-parse HEAD").Trim();
             try
             {
@@ -90,7 +91,7 @@ namespace ClaudeVS.UiTests
                 if (showAll != null)
                 {
                     Ui.Invoke(showAll);
-                    report.Check(Ui.WaitUntil(() => Ui.Shown(chat.Conversation).Contains("zorb line 150") || Ui.Text(chat.Conversation).Contains("zorb line 150"), 5),
+                    report.Check(Ui.WaitUntil(() => Ui.Documents(chat.Conversation).Contains("zorb line 150"), 5),
                         "Show all shows the lines between (line 150)");
                 }
                 ((TogglePattern)row.GetCurrentPattern(TogglePattern.Pattern)).Toggle();

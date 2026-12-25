@@ -284,6 +284,18 @@ namespace ClaudeVS.UiTests
             return string.Join(Environment.NewLine, lines);
         }
 
+        /// <summary>The text of every document under <paramref name="e"/>: a tool row's output is a rich text box, which <see cref="Shown"/> gives no text for.</summary>
+        public static string Documents(AutomationElement e)
+        {
+            var texts = new List<string>();
+            foreach (AutomationElement x in e.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.IsTextPatternAvailableProperty, true)))
+            {
+                try { texts.Add(((TextPattern)x.GetCurrentPattern(TextPattern.Pattern)).DocumentRange.GetText(-1)); }
+                catch (Exception ex) when (ex is ElementNotAvailableException || ex is InvalidOperationException) { }
+            }
+            return string.Join(Environment.NewLine, texts);
+        }
+
         /// <summary>Names of elements under <paramref name="e"/> (two levels deep by default): for a failure's report.</summary>
         public static string Dump(AutomationElement e, int depth = 2)
         {
