@@ -12,10 +12,10 @@ namespace ClaudeVS.UiTests
     {
         /// <summary>
         /// Phase 3 / MANUAL-CHECKS §4: a chat with an edit and its diff, a subagent (the agents panel) and a permission
-        /// bar waiting, then every theme in Tools → Theme picked in turn while it stays open, as you would (VS 2026 has
+        /// bar waiting, and a command's output in the terminal's colors, then every theme in Tools → Theme picked in turn while it stays open, as you would (VS 2026 has
         /// Light, Dark and tinted ones, no Blue), Dark last. In each a screenshot of the chat goes to the output folder,
         /// and the text of every control in it and of every run of the conversation is measured against its
-        /// background: 4.5:1 or more (3:1 for buttons, which are often icons). Three Haiku turns.
+        /// background: 4.5:1 or more (3:1 for buttons, which are often icons), at the conversation's end and at its top. Four Haiku turns.
         /// </summary>
         public static void Themes(VsInstance vs, Report report, string output)
         {
@@ -38,6 +38,15 @@ namespace ClaudeVS.UiTests
             report.Check(chat.WaitForTurn(before, 180), "the subagent's turn ended");
             report.Check(Ui.Names(chat.Root).Contains("general-purpose") || Ui.Names(chat.Root).Contains("Agent"),
                 "the agents panel or an agent row is in the chat", Attachment(chat));
+            // Output in the colors that read worst before Phase 147, its row opened: it follows the theme too.
+            before = chat.Transcript;
+            chat.Send("Run exactly this shell command and nothing else, then reply with just the word done: " +
+                      @"printf '\033[33myellow words\033[0m\n\033[36mcyan words\033[0m\n\033[31mred words\033[0m\n\033[34mblue words\033[0m\n\033[90mgray words\033[0m\n'");
+            AllowUntilDone(chat, 120);
+            var colored = Toggles(chat.Conversation).LastOrDefault(t => t.Current.Name.Contains("printf"));
+            if (colored == null) report.Fail("the row of the command with colors (a toggle naming printf)");
+            else ((TogglePattern)colored.GetCurrentPattern(TogglePattern.Pattern)).Toggle();
+
             before = chat.Transcript;
             chat.Send("Run exactly this shell command and nothing else: git tag ui-smoke-theme");
             var allow = chat.ById("ClaudeChat.Allow", 90);
@@ -47,14 +56,13 @@ namespace ClaudeVS.UiTests
             {
                 foreach (var name in themes)
                 {
-                    var theme = vs.OpenMenu("Tools", "Theme");
-                    var item = Ui.TryWaitFor(() => theme.FindFirst(TreeScope.Descendants, Ui.MenuItem(name)), 5);
-                    if (item == null) { vs.CloseMenus(); report.Fail($"Tools → Theme → {name} not found"); continue; }
-                    Ui.Invoke(item);
-                    vs.CloseMenus();
-                    Thread.Sleep(3000); // the theme's resources reach every window
+                    if (!PickTheme(vs, report, name)) continue;
                     chat.Find(10);
                     CheckContrast(vs, chat, report, name, output);
+                    // What the end leaves out of view: the first turns, with the diff
+                    if (!ScrollTo(chat, 0)) { report.Fail($"{name}: the conversation didn't scroll to its top"); continue; }
+                    CheckContrast(vs, chat, report, name + " top", output);
+                    ScrollTo(chat, 100);
                 }
             }
             finally
@@ -62,6 +70,28 @@ namespace ClaudeVS.UiTests
                 var deny = chat.ById("ClaudeChat.Deny", 2);
                 if (deny != null) { Ui.Invoke(deny); chat.WaitForTurn(before, 60); }
             }
+        }
+
+        /// <summary>Picks a theme in Tools → Theme; false (and a failure) when it isn't there.</summary>
+        private static bool PickTheme(VsInstance vs, Report report, string name)
+        {
+            var menu = vs.OpenMenu("Tools", "Theme");
+            var item = Ui.TryWaitFor(() => menu.FindFirst(TreeScope.Descendants, Ui.MenuItem(name)), 5);
+            if (item != null) Ui.Invoke(item);
+            vs.CloseMenus();
+            if (item == null) { report.Fail($"Tools → Theme → {name} not found"); return false; }
+            Thread.Sleep(3000); // the theme's resources reach every window
+            return true;
+        }
+
+        /// <summary>Scrolls the conversation to a percentage of its height; false when it can't.</summary>
+        private static bool ScrollTo(Chat chat, double percent)
+        {
+            var scroll = ScrollOf(chat.Conversation);
+            if (scroll == null || !scroll.Current.VerticallyScrollable) return false;
+            scroll.SetScrollPercent(ScrollPattern.NoScroll, percent);
+            Thread.Sleep(500);
+            return true;
         }
 
         /// <summary>Screenshot of the chat in this theme, and the contrast of its text.</summary>
@@ -115,10 +145,14 @@ namespace ClaudeVS.UiTests
                     catch (ElementNotAvailableException) { }
                 }
 
-                // Each run of one format in the conversation that is on screen.
+                // Each run of one format that is on screen, in the conversation and in the boxes in it (code, a command's output),
+                // whose text the conversation's own pattern leaves out.
+                var documents = chat.Conversation.FindAll(TreeScope.Subtree, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+                foreach (AutomationElement document in documents)
                 try
                 {
-                    var doc = (TextPattern)chat.Conversation.GetCurrentPattern(TextPattern.Pattern);
+                    if (document.Current.IsOffscreen || !document.TryGetCurrentPattern(TextPattern.Pattern, out var pattern)) continue;
+                    var doc = (TextPattern)pattern;
                     var range = doc.DocumentRange.Clone();
                     range.MoveEndpointByRange(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.Start);
                     for (int i = 0; i < 3000; i++)

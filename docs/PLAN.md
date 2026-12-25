@@ -4668,6 +4668,9 @@ themes: warnings (`DarkOrange`) read 2.2:1 in the light ones, errors 3:1, termin
 - [x] **A folded group of rows keeps the new theme's colors when it is opened.** It went back to those of the theme it was
       drawn in, also when one of its tools finished. The groups ask for the theme's accents each time they draw. 410 offline
       tests pass, Release build clean. Not yet run in VS
+- [ ] **The `themes` step sees it.** A command's output in five terminal colors joins its scene, and each theme is measured at the
+      conversation's top too, as one more turn pushes the diff out of view. It read only the conversation's own text, not the
+      boxes in it (output, code blocks); those are measured now. Written, compiles; not yet run in VS
 
 ## Working in Visual Studio — daily loop
 
