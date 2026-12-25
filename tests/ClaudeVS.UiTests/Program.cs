@@ -15,6 +15,8 @@ namespace ClaudeVS.UiTests
     internal static class Program
     {
         private static readonly string[] AllSteps = { "window", "conversation", "selection", "references", "setup", "themes", "answers", "code", "tools", "find" };
+        /// <summary>Only when asked for: pictures for the docs, no checks of the chat.</summary>
+        private const string ShotsStep = "shots";
 
         private static int Main(string[] args)
         {
@@ -31,8 +33,8 @@ namespace ClaudeVS.UiTests
                 }
             }
             if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window,conversation,selection,references,setup,themes,answers,code,tools,find]"); return 2; }
-            var unknown = steps.Except(AllSteps).ToList();
-            if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}"); return 2; }
+            var unknown = steps.Except(AllSteps).Where(s => s != ShotsStep).ToList();
+            if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}, {ShotsStep}"); return 2; }
             Directory.CreateDirectory(output);
 
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -61,6 +63,7 @@ namespace ClaudeVS.UiTests
                         case "code": Steps.Code(vs, report); break;
                         case "tools": Steps.Tools(vs, report); break;
                         case "find": Steps.Find(vs, report); break;
+                        case ShotsStep: Steps.Shots(vs, report, output); break;
                     }
                 }
                 catch (Exception ex)

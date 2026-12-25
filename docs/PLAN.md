@@ -3545,7 +3545,11 @@ have waited for since Phase 5 can come from the same run.
 - [ ] **Screenshots.** The UI test saves, in the Dark and Light themes, the meter with the routing hint, a turn with
       a diff and its tool rows, the permission bar, the agents panel and the setup dialog, at the size the Marketplace
       asks for. They go in `docs/images/`, README shows them, and the overview links them. Phase 5's screenshot box
-      ticked
+      ticked.
+      Step `shots` written (2026-12-25), to be run on its own (`-Steps shots`), as its chat opens on Auto: `setup`, `chat` and
+      `permission` (with the agents panel), each in Light and Dark, the chat as wide as it opens (579 px on this PC; the
+      Marketplace scales pictures to its column). Claude Code starts without the user's own MCP servers there, which the
+      `themes` pictures name, and a picture whose text has the Windows account's name isn't saved. Compiles; not yet run
 - [x] **README and CONTRIBUTING.** README's status row for the extension says what runs in VS by the test and what is
       still checked by hand; *Install and first run* is checked against what the test did. CONTRIBUTING describes
       `ui-smoke.ps1`: what it needs (VS 2026, a signed-in `claude`), its cost and how long it takes.
