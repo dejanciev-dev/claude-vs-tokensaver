@@ -3434,9 +3434,14 @@ check what is on screen, not only what was parsed.
       `find`: (1) the test expected matches with the row closed, but Find doesn't read prompts or a row's own line (0
       closed, 2 open is right); (2) the export again saved under its default name with no dialog seen, as on 2026-12-02.
       The `/` menu ran an entry inside UI Automation's Invoke call, so a dialog opened inside it; it is queued now, as WPF's
-      buttons do. Whether that is the cause shows in the next run of `find`, which isn't done yet. Open: Visual Studio said
-      it "stopped responding for 7 seconds" and named this extension, while it was still loading its packages, just before
-      the first prompt; the first run's log has no such entry, and no trace names the call
+      buttons do.
+      **Rerun of `find` (2026-12-25): 8 of 9 checks, 44 s.** The Save dialog opens now, and the web page has the cost line and
+      the folded output, but under the default name: the dialog seems to rewrite the name after its type changes, over the
+      one the test had set. The test now waits for that and checks the name; not yet run again.
+      **Open: Visual Studio "stopped responding for 7 seconds" (6 in the second rerun) and names this extension**, both times
+      just before the first prompt of a run that starts with a new chat; the log of the run of all ten steps has no such
+      entry. Nothing in New chat or the send path reads as slow, and no trace names the call. The UI test now watches for
+      stalls of 2 s or more (`Stalls`) and says what it was doing when one began and ended
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 

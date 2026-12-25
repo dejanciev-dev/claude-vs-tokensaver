@@ -126,7 +126,13 @@ namespace ClaudeVS.UiTests
                         ((ExpandCollapsePattern)type.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Collapse();
                         var name = dialog.FindFirst(TreeScope.Descendants, new AndCondition(Ui.Id("1001"),
                             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit)));
-                        ((ValuePattern)name.GetCurrentPattern(ValuePattern.Pattern)).SetValue(export);
+                        // The dialog gives the name the new type's extension a moment later, over a name set before that
+                        var value = (ValuePattern)name.GetCurrentPattern(ValuePattern.Pattern);
+                        Ui.WaitUntil(() => value.Current.Value.EndsWith(".html", StringComparison.OrdinalIgnoreCase), 5);
+                        Thread.Sleep(300);
+                        value.SetValue(export);
+                        Thread.Sleep(300);
+                        report.Check(value.Current.Value == export, "the dialog takes the test's file name", value.Current.Value);
                         Ui.Invoke(dialog.FindFirst(TreeScope.Children, Ui.Id("1")));
                     }
                     catch (Exception ex)

@@ -16,6 +16,7 @@ namespace ClaudeVS.UiTests
         /// <summary>The chat, once it is open (or null within the timeout).</summary>
         public AutomationElement Find(double seconds = 30)
         {
+            Ui.Doing = "look for the chat";
             Root = Ui.TryWaitFor(() => _vs.Main.FindFirst(TreeScope.Descendants, Ui.Id("ClaudeChat")), seconds);
             return Root;
         }
@@ -48,7 +49,9 @@ namespace ClaudeVS.UiTests
         public void Send(string prompt)
         {
             var box = Prompt;
+            Ui.Doing = "put the prompt in the box";
             ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).SetValue(prompt);
+            Ui.Doing = "the prompt is in the box";
             Thread.Sleep(200);
             Ui.Invoke(SendButton);
         }
@@ -68,8 +71,11 @@ namespace ClaudeVS.UiTests
             Regex.Matches(transcript, @"✓ \d+[.,]\d+s · [^\r\n]*? tok · [^\r\n]*", RegexOptions.Multiline);
 
         /// <summary>An element of the chat with this name (a button, or a link in the conversation).</summary>
-        public AutomationElement Named(string name, double seconds = 5) =>
-            Ui.TryWaitFor(() => Root.FindFirst(TreeScope.Descendants, Ui.Name(name)), seconds);
+        public AutomationElement Named(string name, double seconds = 5)
+        {
+            Ui.Doing = "look for " + name;
+            return Ui.TryWaitFor(() => Root.FindFirst(TreeScope.Descendants, Ui.Name(name)), seconds);
+        }
 
         public AutomationElement ById(string id, double seconds = 5) =>
             Ui.TryWaitFor(() => Root.FindFirst(TreeScope.Descendants, Ui.Id(id)), seconds);

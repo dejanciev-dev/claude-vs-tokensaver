@@ -89,6 +89,7 @@ namespace ClaudeVS.UiTests
         public T Call<T>(Func<EnvDTE.DTE, T> call, int seconds = 60)
         {
             var deadline = DateTime.UtcNow.AddSeconds(seconds);
+            Ui.Doing = "DTE call";
             while (true)
             {
                 try { return call(Dte); }
@@ -221,6 +222,7 @@ namespace ClaudeVS.UiTests
         /// <summary>Polls until <paramref name="find"/> returns an element; throws with <paramref name="what"/> after the timeout.</summary>
         public static AutomationElement WaitFor(Func<AutomationElement> find, double seconds, string what)
         {
+            Doing = "look for " + what;
             var found = TryWaitFor(find, seconds);
             return found ?? throw new TimeoutException($"{what} not found within {seconds:0} s");
         }
@@ -249,7 +251,15 @@ namespace ClaudeVS.UiTests
             }
         }
 
-        public static void Invoke(AutomationElement e) => ((InvokePattern)e.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        /// <summary>What the test does now, for <see cref="Stalls"/>.</summary>
+        public static volatile string Doing = "start";
+
+        public static void Invoke(AutomationElement e)
+        {
+            Doing = "press " + e.Current.Name;
+            ((InvokePattern)e.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            Doing = "after press " + e.Current.Name;
+        }
 
         /// <summary>The text of a document (RichTextBox) or an edit box.</summary>
         public static string Text(AutomationElement e)

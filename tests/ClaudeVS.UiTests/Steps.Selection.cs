@@ -152,6 +152,13 @@ namespace ClaudeVS.UiTests
             return at < 0 ? "(no chip)" : names.Substring(at, Math.Min(200, names.Length - at));
         }
 
+        /// <summary>The first lines of Output → Claude Code, which carry the time: when the extension got to what.</summary>
+        internal static void StartOfOutput(VsInstance vs)
+        {
+            try { foreach (var line in OutputPane(vs).Split('\n').Take(15)) Console.WriteLine("    | " + (line.Length > 160 ? line.Substring(0, 160) : line).TrimEnd()); }
+            catch (Exception ex) { Console.WriteLine("    Output → Claude Code not read: " + ex.Message); }
+        }
+
         /// <summary>The text of Output → Claude Code.</summary>
         private static string OutputPane(VsInstance vs) => vs.Call(d =>
         {
