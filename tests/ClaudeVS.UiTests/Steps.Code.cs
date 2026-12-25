@@ -97,7 +97,11 @@ namespace ClaudeVS.UiTests
             Ui.Invoke(csharpInsert);
             bool inserted = Ui.WaitUntil(() => csharpInsert.Current.Name == "Inserted", 10);
             report.Check(inserted, "Insert says Inserted", csharpInsert.Current.Name);
-            string after = vs.Call(d => DocText(d.ActiveDocument));
+            // DTE can give the text of a moment ago: wait for the change, and say so when it took long
+            var read = System.Diagnostics.Stopwatch.StartNew();
+            string after = ready;
+            Ui.WaitUntil(() => (after = vs.Call(d => DocText(d.ActiveDocument))) != ready, 5);
+            if (read.ElapsedMilliseconds > 500) report.Note($"the inserted text was read {read.ElapsedMilliseconds} ms after \"Inserted\"");
             var lines = after.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
             var expected = new[] { "        if (a > b)", "        {", "            Console.WriteLine(a);", "            return;", "        }" };
             report.Check(lines.Count > 11 && lines.Skip(6).Take(5).SequenceEqual(expected),
@@ -105,7 +109,10 @@ namespace ClaudeVS.UiTests
                 string.Join(" ⏎ ", lines.Skip(5).Take(8)));
             report.Check(!Regex.IsMatch(after, "(?<!\r)\n"), "the file's line endings stay CRLF");
             vs.Call(d => { d.ActiveDocument.Undo(); return true; });
-            string undone = vs.Call(d => DocText(d.ActiveDocument));
+            read.Restart();
+            string undone = after;
+            Ui.WaitUntil(() => (undone = vs.Call(d => DocText(d.ActiveDocument))) != after, 5);
+            if (read.ElapsedMilliseconds > 500) report.Note($"the text without it was read {read.ElapsedMilliseconds} ms after Undo");
             report.Check(undone == ready, "one Undo takes the whole insert out",
                 undone == after ? "Undo changed nothing" : "after Undo: " + string.Join(" ⏎ ", undone.Split('\n').Skip(5).Take(8).Select(l => l.TrimEnd('\r'))));
 
@@ -128,7 +135,7 @@ namespace ClaudeVS.UiTests
         private static void Links(VsInstance vs, Chat chat, Report report, string program, string calculator)
         {
             var before = chat.Transcript;
-            chat.Send("Reply with exactly the Markdown between the BEGIN and END lines (not those lines), unchanged, and nothing else.\nBEGIN\n" + LinkLine + "END");
+            chat.Send("Reply with exactly the Markdown between the BEGIN and END lines (not those lines), unchanged, not inside a code block, and nothing else.\nBEGIN\n" + LinkLine + "END");
             report.Check(chat.WaitForTurn(before, 120), "the links' turn ended");
             Thread.Sleep(500);
             var conversation = chat.Conversation;
