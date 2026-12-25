@@ -61,7 +61,8 @@ namespace ClaudeVS.UiTests
                     Ui.Invoke(next);
                     report.Check(Ui.WaitUntil(() => (Status() ?? "").StartsWith("2 of ", StringComparison.Ordinal), 5), "Next match: \"2 of N\"", Status());
                 }
-                // qx7tool is in the prompt, the row's command and its output: the output counts only when the row is open
+                // Find reads answers, code blocks and open tool output, not prompts or a row's own line: the output's two count
+                // only when the row is open (none before, unless the answer names the word too)
                 ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).SetValue("qx7tool");
                 Thread.Sleep(500);
                 int Count()
@@ -90,7 +91,7 @@ namespace ClaudeVS.UiTests
                     ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).SetValue("qx7tool");
                     Thread.Sleep(500);
                     int open = Count();
-                    report.Check(closed > 0 && open >= closed + 2, "a tool row's output is searched once the row is open",
+                    report.Check(open >= closed + 2, "a tool row's output is searched once the row is open",
                         $"{closed} matches with the row closed, {open} open (its output has the word twice)");
                     ((TogglePattern)row.GetCurrentPattern(TogglePattern.Pattern)).Toggle();
                 }
@@ -192,6 +193,7 @@ namespace ClaudeVS.UiTests
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem))), 10);
             if (entry == null) { report.Fail($"/ lists {label}"); return false; }
             var invoke = (InvokePattern)entry.GetCurrentPattern(InvokePattern.Pattern);
+            // The menu queues the entry, so this returns before a dialog opens; on another thread all the same, should it not
             if (invokeAsync) Task.Run(() => { try { invoke.Invoke(); } catch (Exception) { } });
             else invoke.Invoke();
             return true;

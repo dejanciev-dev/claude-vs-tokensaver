@@ -384,7 +384,13 @@ namespace ClaudeVS.ToolWindow
                 public void Invoke()
                 {
                     if (Item is UIElement element && !element.IsEnabled) throw new System.Windows.Automation.ElementNotEnabledException();
-                    ((EntryList)ItemsControlAutomationPeer.Owner).Invoked?.Invoke(Item);
+                    // Queued, as WPF's own buttons do: an entry can open a dialog, and one opened inside UI Automation's call
+                    // keeps the caller waiting until it closes
+                    var list = (EntryList)ItemsControlAutomationPeer.Owner;
+                    var item = Item;
+#pragma warning disable VSTHRD001, VSTHRD110 // the same queueing as ButtonAutomationPeer's; nothing waits for it
+                    list.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => list.Invoked?.Invoke(item)));
+#pragma warning restore VSTHRD001, VSTHRD110
                 }
             }
         }
