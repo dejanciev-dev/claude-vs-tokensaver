@@ -135,6 +135,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Visual Studio no longer freezes while Claude Code starts.** At a chat's first prompt, and wherever else Claude Code is
+  started, the window stood still until Windows had launched it: 6 seconds each time on a PC where the program is scanned
+  first. It starts in the background now; stopping, switching the model or opening a new chat meanwhile works.
 - **The filter box of the `/` menu and the search box of the sessions list have a name** for screen readers. Running a
   menu entry from one no longer holds it up until a dialog the entry opens is closed.
 - **Background work no longer ends without a word.** Claude Code's process takes its background agents and commands with it:

@@ -20,8 +20,10 @@ namespace ClaudeVS.Core.Cli
     public sealed class ClaudeSession : IDisposable
     {
         private readonly object _gate = new object();
-        private Process _process;
-        private StreamWriter _stdin;
+        // Set once the process is ready for a prompt (initialize sent), so it can be read without _gate: starting one can take
+        // seconds (Phase 145), and the UI thread asks IsRunning meanwhile.
+        private volatile Process _process;
+        private volatile StreamWriter _stdin;
         private ClaudeStreamParser _parser;
         private bool _disposed;
 
@@ -32,9 +34,11 @@ namespace ClaudeVS.Core.Cli
 
         public ClaudeLaunchOptions Options { get; }
         public string SessionId => _parser?.SessionId ?? Options.ResumeSessionId;
-        public bool IsRunning { get { lock (_gate) return _process != null && !_process.HasExited; } }
+        /// <summary>Whether the process runs; answers at once, also while it is being started (false until then).</summary>
+        public bool IsRunning => Runs(_process);
+        private static bool Runs(Process p) { try { return p != null && !p.HasExited; } catch (InvalidOperationException) { return false; } }
         /// <summary>The claude process id while it runs (to tell our own sessions apart in the CLI's registry).</summary>
-        public int? ProcessId { get { lock (_gate) { try { return _process != null && !_process.HasExited ? _process.Id : (int?)null; } catch (InvalidOperationException) { return null; } } } }
+        public int? ProcessId { get { var p = _process; try { return Runs(p) ? p.Id : (int?)null; } catch (InvalidOperationException) { return null; } } }
         // Written by the stdout reader and process-exit threads, read from the UI thread.
         private volatile bool _isBusy;
         public bool IsBusy { get => _isBusy; private set => _isBusy = value; }
@@ -52,6 +56,7 @@ namespace ClaudeVS.Core.Cli
         /// <summary>Every raw protocol line, for diagnostics. Raised on background threads.</summary>
         public event EventHandler<RawLineEventArgs> RawLine;
 
+        /// <summary>Starts the process unless it runs. Blocks until it has started, which can take seconds: call it off the UI thread.</summary>
         public void Start()
         {
             lock (_gate)
@@ -92,12 +97,12 @@ namespace ClaudeVS.Core.Cli
                 _parser = new ClaudeStreamParser();
                 var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
                 p.Exited += (s, e) => { IsBusy = false; FailPending(); Exited?.Invoke(this, SafeExitCode(p)); };
+                BeforeLaunch?.Invoke();
                 p.Start();
                 // stdin must be UTF-8 without BOM. .NET Framework would otherwise use the console code page
                 // (netstandard2.0 has no StandardInputEncoding), so wrap the raw stream ourselves.
-                _stdin = new StreamWriter(p.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
-                _process = p;
-                // The initialize request goes first (we hold _gate), as the Agent SDK does: it registers our hooks (with
+                var stdin = new StreamWriter(p.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+                // The initialize request goes first (nobody else writes before _process is set), as the Agent SDK does: it registers our hooks (with
                 // EditNotesHook), and its answer carries the output styles and the models' full IDs (Haiku in plan mode).
                 {
                     var initRequest = BuildInitialize(Options.EditNotesHook, Options.PersonAnswers);
@@ -109,19 +114,21 @@ namespace ClaudeVS.Core.Cli
                         TaskContinuationOptions.ExecuteSynchronously);
                     string init = initRequest.ToString(Formatting.None);
                     RaiseRaw(RawLineDirection.Stdin, init);
-                    _stdin.WriteLine(init);
+                    stdin.WriteLine(init);
                 }
                 // MCP servers turned off in this conversation stay off in a new process (a restart in place, a crash)
                 foreach (string server in McpServersOff)
                 {
                     string toggle = new JObject { ["type"] = "control_request", ["request_id"] = Guid.NewGuid().ToString("N"), ["request"] = McpToggle(server, false) }.ToString(Formatting.None);
                     RaiseRaw(RawLineDirection.Stdin, toggle);
-                    _stdin.WriteLine(toggle);
+                    stdin.WriteLine(toggle);
                 }
                 CurrentModel = Options.Model;
                 CurrentEffort = Options.Effort;
                 AppliedEffort = null; // a new process: read again
                 _modelIdPinned = false; // a new process: switch Haiku to its full ID before the first prompt
+                _stdin = stdin;
+                _process = p;
 
                 var stdout = p.StandardOutput;
                 var stderr = p.StandardError;
@@ -143,12 +150,20 @@ namespace ClaudeVS.Core.Cli
         /// <summary>Sends a prompt with images (base64 content blocks before the text, as the API recommends).</summary>
         public async Task SendPromptAsync(string text, string messageId, IReadOnlyList<Context.PromptImage> images, CancellationToken ct = default)
         {
-            bool started = EnsureRunning();
-            if (started && !ThinkingEnabled) await SendThinkingAsync().ConfigureAwait(false); // there is no launch flag for it
-            await PinModelIdAsync().ConfigureAwait(false); // before the first prompt: plan mode keeps Haiku
-            IsBusy = true;
-            await WriteLineAsync(BuildUserMessage(text, messageId, images, TakeStrandedNotes())).ConfigureAwait(false);
+            var sent = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _sending = sent.Task;
+            try
+            {
+                bool started = await EnsureRunningAsync().ConfigureAwait(false);
+                if (started && !ThinkingEnabled) await SendThinkingAsync().ConfigureAwait(false); // there is no launch flag for it
+                await PinModelIdAsync().ConfigureAwait(false); // before the first prompt: plan mode keeps Haiku
+                IsBusy = true;
+                await WriteLineAsync(BuildUserMessage(text, messageId, images, TakeStrandedNotes())).ConfigureAwait(false);
+            }
+            finally { sent.TrySetResult(true); }
         }
+
+        private volatile Task _sending; // the last prompt, until it is written
 
         /// <param name="preface">Text for Claude ahead of the prompt, in its own block (a note about a stopped edit); null for none.</param>
         public static string BuildUserMessage(string text, string messageId, IReadOnlyList<Context.PromptImage> images = null, string preface = null)
@@ -181,7 +196,7 @@ namespace ClaudeVS.Core.Cli
         {
             try
             {
-                EnsureRunning(); // e.g. a resumed conversation before its first prompt; starting makes no model call
+                await EnsureRunningAsync().ConfigureAwait(false); // e.g. a resumed conversation before its first prompt; starting makes no model call
                 var r = await RequestAsync(new JObject { ["subtype"] = "rewind_files", ["user_message_id"] = messageId, ["dry_run"] = dryRun }, TimeSpan.FromSeconds(30)).ConfigureAwait(false);
                 return r == null ? new RewindResult { Error = "Claude did not answer the rewind request." } : RewindResult.Parse(r);
             }
@@ -204,7 +219,16 @@ namespace ClaudeVS.Core.Cli
             catch (InvalidOperationException) { return false; }
         }
 
-        public Task InterruptAsync() => SendControlAsync(new JObject { ["subtype"] = "interrupt" });
+        /// <summary>
+        /// Stops the turn. While a prompt is still on its way (the process is being started for it), the interrupt follows it:
+        /// ahead of it, it would stop nothing.
+        /// </summary>
+        public async Task InterruptAsync()
+        {
+            var sending = _sending;
+            if (sending != null) await sending.ConfigureAwait(false);
+            await SendControlAsync(new JObject { ["subtype"] = "interrupt" }).ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Ends the process but not the conversation: the next prompt starts it again with <c>--resume</c>, so Claude
@@ -215,11 +239,13 @@ namespace ClaudeVS.Core.Cli
         {
             lock (_gate)
             {
-                if (_disposed || _process == null || _process.HasExited) return;
+                var p = _process;
+                if (_disposed || !Runs(p)) return;
+                _process = null; // from here on the next prompt starts a new one (it waits for _gate)
                 try
                 {
                     _stdin?.Close();
-                    if (!_process.WaitForExit(2000)) _process.Kill();
+                    if (!p.WaitForExit(2000)) p.Kill();
                 }
                 catch (InvalidOperationException) { }
                 catch (System.ComponentModel.Win32Exception) { }
@@ -250,7 +276,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public async Task<SideAnswer> AskAsideAsync(JObject request)
         {
-            EnsureRunning();
+            await EnsureRunningAsync().ConfigureAwait(false);
             return SideAnswer.Parse(await RequestAsync(request, TimeSpan.FromMinutes(3)).ConfigureAwait(false));
         }
 
@@ -306,6 +332,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public async Task<ControlRefusedException> SetModelAsync(ModelChoice model)
         {
+            await StartedAsync().ConfigureAwait(false);
             if (model == ModelChoice.Auto || model == CurrentModel) return null;
             if (!IsRunning) { Options.Model = model; CurrentModel = model; return null; }
             string arg = await ModelArgAsync(model).ConfigureAwait(false);
@@ -393,6 +420,7 @@ namespace ClaudeVS.Core.Cli
 
         public async Task SetEffortAsync(EffortChoice effort)
         {
+            await StartedAsync().ConfigureAwait(false);
             if (effort == EffortChoice.Auto || effort == CurrentEffort) return;
             if (!IsRunning) { Options.Effort = effort; CurrentEffort = effort; return; }
             await SendControlAsync(new JObject { ["subtype"] = "apply_flag_settings", ["settings"] = new JObject { [EffortSettingKey] = effort.ToCli() } }).ConfigureAwait(false);
@@ -407,6 +435,7 @@ namespace ClaudeVS.Core.Cli
         public async Task SetPermissionModeAsync(PermissionModeChoice mode)
         {
             Options.PermissionMode = mode;
+            await StartedAsync().ConfigureAwait(false); // one being started may have the old mode
             if (!IsRunning) return;
             string id = Guid.NewGuid().ToString("N");
             _modeSwitches[id] = true;
@@ -424,6 +453,7 @@ namespace ClaudeVS.Core.Cli
         public async Task SetThinkingAsync(bool enabled)
         {
             ThinkingEnabled = enabled;
+            await StartedAsync().ConfigureAwait(false);
             if (!IsRunning) return; // applied right after the process starts
             await SendThinkingAsync().ConfigureAwait(false);
         }
@@ -484,11 +514,12 @@ namespace ClaudeVS.Core.Cli
             ["response"] = new JObject { ["subtype"] = "success", ["request_id"] = requestId, ["response"] = answer },
         }.ToString(Formatting.None));
 
-        private Task SendControlAsync(JObject request, string id = null)
+        private async Task SendControlAsync(JObject request, string id = null)
         {
-            if (!IsRunning) return Task.CompletedTask;
+            await StartedAsync().ConfigureAwait(false);
+            if (!IsRunning) return;
             var payload = new JObject { ["type"] = "control_request", ["request_id"] = id ?? Guid.NewGuid().ToString("N"), ["request"] = request };
-            return WriteLineAsync(payload.ToString(Formatting.None));
+            await WriteLineAsync(payload.ToString(Formatting.None)).ConfigureAwait(false);
         }
 
         // Control requests waiting for their control_response, by request id.
@@ -501,6 +532,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public async Task<JObject> RequestAsync(JObject request, TimeSpan timeout)
         {
+            await StartedAsync().ConfigureAwait(false);
             if (!IsRunning) return null;
             string id = Guid.NewGuid().ToString("N");
             var tcs = new TaskCompletionSource<JObject>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -527,7 +559,7 @@ namespace ClaudeVS.Core.Cli
         /// <summary>Claude Code's merged settings, the few the chat follows (<c>get_settings</c>, no model call). Null when the process is not running or doesn't answer.</summary>
         public async Task<ClaudeSettings> GetSettingsAsync(bool start = false)
         {
-            if (start) EnsureRunning(); // starting makes no model call
+            if (start) await EnsureRunningAsync().ConfigureAwait(false); // starting makes no model call
             var r = await RequestAsync(new JObject { ["subtype"] = "get_settings" }, TimeSpan.FromSeconds(start ? 20 : 10)).ConfigureAwait(false);
             if (r == null) return null;
             var s = ClaudeSettings.Parse(r);
@@ -538,7 +570,7 @@ namespace ClaudeVS.Core.Cli
         /// <summary>The /skills rows (no model call; starts the process if needed). Null when the CLI does not answer.</summary>
         public async Task<List<SkillRow>> GetSkillsAsync()
         {
-            EnsureRunning();
+            await EnsureRunningAsync().ConfigureAwait(false);
             var r = await RequestAsync(new JObject { ["subtype"] = "get_skills_dialog" }, TimeSpan.FromSeconds(20)).ConfigureAwait(false);
             return r == null ? null : SkillRow.ParseDialog(r);
         }
@@ -550,7 +582,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public async Task<bool?> HasCommandAsync(string name)
         {
-            EnsureRunning();
+            await EnsureRunningAsync().ConfigureAwait(false);
             var init = _initialize;
             if (init == null || await Task.WhenAny(init, Task.Delay(TimeSpan.FromSeconds(20))).ConfigureAwait(false) != init) return null;
             try
@@ -576,7 +608,7 @@ namespace ClaudeVS.Core.Cli
         /// <summary>MCP servers and their status (no model call; starts the process if needed).</summary>
         public async Task<List<McpServerRow>> GetMcpServersAsync()
         {
-            EnsureRunning();
+            await EnsureRunningAsync().ConfigureAwait(false);
             var r = await RequestAsync(new JObject { ["subtype"] = "mcp_status" }, TimeSpan.FromSeconds(20)).ConfigureAwait(false);
             return r == null ? null : McpServerRow.ParseStatus(r);
         }
@@ -588,7 +620,7 @@ namespace ClaudeVS.Core.Cli
 
         private async Task<JObject> DialogAsync(string subtype)
         {
-            EnsureRunning();
+            await EnsureRunningAsync().ConfigureAwait(false);
             return await RequestAsync(new JObject { ["subtype"] = subtype }, TimeSpan.FromSeconds(20)).ConfigureAwait(false);
         }
 
@@ -609,7 +641,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public async Task<OutputStyles> GetOutputStylesAsync()
         {
-            EnsureRunning();
+            await EnsureRunningAsync().ConfigureAwait(false);
             var init = _initialize;
             if (init == null) return null;
             var done = await Task.WhenAny(init, Task.Delay(TimeSpan.FromSeconds(20))).ConfigureAwait(false);
@@ -626,7 +658,7 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public async Task<bool> SetOutputStyleAsync(string style)
         {
-            EnsureRunning();
+            await EnsureRunningAsync().ConfigureAwait(false);
             var r = await RequestAsync(new JObject
             {
                 ["subtype"] = "update_settings",
@@ -673,7 +705,39 @@ namespace ClaudeVS.Core.Cli
                 if (_pending.TryRemove(id, out var tcs)) tcs.TrySetResult(null);
         }
 
-        /// <summary>Starts the process if needed; true when it was (re)started just now.</summary>
+        // The start under way, or the last one
+        private Task _starting;
+        private readonly object _startLock = new object();
+        /// <summary>For tests: runs just before the process is launched.</summary>
+        internal Action BeforeLaunch;
+
+        /// <summary>
+        /// Starts the process if needed, on another thread: launching claude.exe (over 300 MB) took 6 s each time on a PC where
+        /// it is scanned first, and Visual Studio stood still for it (Phase 145). True for the caller whose call (re)started it.
+        /// </summary>
+        private async Task<bool> EnsureRunningAsync()
+        {
+            if (IsRunning) return false;
+            Task starting;
+            bool mine = false;
+            lock (_startLock)
+            {
+                if (_starting == null || _starting.IsCompleted) { _starting = Task.Run(() => EnsureRunning()); mine = true; }
+                starting = _starting;
+            }
+            await starting.ConfigureAwait(false);
+            return mine;
+        }
+
+        /// <summary>Waits for a start under way, however it ends: what is asked meanwhile is for the process it gives.</summary>
+        private async Task StartedAsync()
+        {
+            Task starting;
+            lock (_startLock) starting = _starting;
+            if (starting != null && !starting.IsCompleted) await Task.WhenAny(starting).ConfigureAwait(false);
+        }
+
+        /// <summary>Starts the process if needed; true when it was (re)started just now. Blocks: see <see cref="EnsureRunningAsync"/>.</summary>
         private bool EnsureRunning()
         {
             if (IsRunning) return false;
@@ -691,8 +755,7 @@ namespace ClaudeVS.Core.Cli
 
         private async Task WriteLineAsync(string line)
         {
-            StreamWriter stdin;
-            lock (_gate) stdin = _process != null && !_process.HasExited ? _stdin : null;
+            var stdin = IsRunning ? _stdin : null;
             if (stdin == null) throw new InvalidOperationException("Claude process is not running.");
             RaiseRaw(RawLineDirection.Stdin, line);
             // Prompts, permission answers and MCP replies come from different threads; StreamWriter allows one write at a time.
@@ -915,17 +978,18 @@ namespace ClaudeVS.Core.Cli
             {
                 if (_disposed) return;
                 _disposed = true;
+                var p = _process;
+                _process = null;
                 try
                 {
-                    if (_process != null && !_process.HasExited)
+                    if (Runs(p))
                     {
                         _stdin?.Close(); // CLI exits cleanly on EOF
-                        if (!_process.WaitForExit(2000)) _process.Kill();
+                        if (!p.WaitForExit(2000)) p.Kill();
                     }
                 }
                 catch { }
-                _process?.Dispose();
-                _process = null;
+                p?.Dispose();
             }
         }
     }

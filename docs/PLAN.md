@@ -3437,11 +3437,10 @@ check what is on screen, not only what was parsed.
       buttons do.
       **Rerun of `find` (2026-12-25): 8 of 9 checks, 44 s.** The Save dialog opens now, and the web page has the cost line and
       the folded output, but under the default name: the dialog seems to rewrite the name after its type changes, over the
-      one the test had set. The test now waits for that and checks the name; not yet run again.
-      **Open: Visual Studio "stopped responding for 7 seconds" (6 in the second rerun) and names this extension**, both times
-      just before the first prompt of a run that starts with a new chat; the log of the run of all ten steps has no such
-      entry. Nothing in New chat or the send path reads as slow, and no trace names the call. The UI test now watches for
-      stalls of 2 s or more (`Stalls`) and says what it was doing when one began and ended
+      one the test had set. A third run, which waited for that, had the same result: the dialog shows a name set through UI
+      Automation but saves under its own. The test now takes the name the dialog proposes; not yet run again.
+      **Visual Studio "stopped responding for 7 seconds" and named this extension**, in each of these reruns at the first
+      prompt. The UI test now watches for stalls of 2 s or more (`Stalls`), which led to the cause: Phase 145
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
@@ -4595,6 +4594,26 @@ makes it work.
 
 ---
 
+## Phase 145 — Starting Claude Code doesn't stop Visual Studio
+
+Not planned: found on 2026-12-25 by the UI test (Phase 117), on Phase 144's branch. Visual Studio "stopped responding for 7
+seconds" at the first prompt and named this extension. The test's stall watcher put it at 6.5 s between the route and the
+session's start; outside Visual Studio, launching `claude.exe` (328 MB) takes 5.6–6.5 s each time on this PC, and Claude Code
+itself 0.1 s after that. Most likely a virus scanner reads the file at each start (Defender is off here); not confirmed.
+The extension launched it on the UI thread.
+
+- [x] **The process starts in the background.** Every call that starts it goes through `EnsureRunningAsync`. `IsRunning` and
+      the process id answer without the lock the start holds, or the window would stand still at the next look. One start
+      serves all who ask meanwhile. `initialize` still goes first: the process is only shown to others once it has been sent
+- [x] **What you do during the start counts.** A model, effort, mode or thinking switch waits for the process instead of
+      changing only the launch options it already has; Stop follows the prompt it is for. New chat, another session or folder:
+      the message for the old chat doesn't come back into the new one's box. Restarting in place: a prompt sent while the
+      old process ends starts a new one
+- [x] **The two other launches.** The Haiku router's process (a route that can't wait for it uses the local rules, and the
+      start goes on for the next), and a skill's state (`claude edit-skill-overrides`)
+
+`Test_SlowStart` launches a stand-in with a delay of 1.2 s; 409 offline tests pass. Live: restart, mcp-restart, queued,
+edit-review-interrupt, haiku-router, session, dialogs and commands pass ($0.08). Not yet run in Visual Studio since.
 ## Working in Visual Studio — daily loop
 
 1. Core logic change → edit in `ClaudeVS.Core` → run tests (`ClaudeVS.Core.Tests` → Set as Startup → Ctrl+F5, or `dotnet run` in its folder).

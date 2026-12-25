@@ -1118,12 +1118,19 @@ namespace ClaudeVS.ToolWindow
             ForgetFinishedTasks();
 
             TurnPrompt turn = null;
+            ClaudeSession session = null;
             Fire(async () =>
             {
                 try { await SendTurnAsync(); }
-                catch (Exception)
+                catch (Exception ex)
                 {
                     await Jtf.SwitchToMainThreadAsync();
+                    if (session != null && session != _session)
+                    {
+                        // New, another session or folder while Claude Code was starting: that chat is gone, this one has no part in it
+                        ClaudeOutputPane.WriteLine("Not sent, the chat it was for was left: " + ex.Message);
+                        return;
+                    }
                     if (turn != null) { _prompts.Remove(turn); RefreshQueuedPanel(); } // no turn comes of it
                     PutBack(unsent); // then Fire says what went wrong
                     throw;
@@ -1134,6 +1141,7 @@ namespace ClaudeVS.ToolWindow
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 EnsureSession(dir);
+                session = _session;
 
                 FollowDefaultModel();
                 ModelChoice model = _modelChoice;
@@ -1220,21 +1228,21 @@ namespace ClaudeVS.ToolWindow
                 if (queued && _prompts.Count > 1) RefreshQueuedPanel();
                 else turn.Draw();
 
-                var refusal = await _session.SetModelAsync(model);
+                var refusal = await session.SetModelAsync(model);
                 if (refusal != null)
                 {
                     // Said here, once per model and reason; the "asked for …, but … answered" warning would only repeat it
-                    string refused = SessionNotices.SwitchRefused(model, _session.CurrentModel, refusal);
+                    string refused = SessionNotices.SwitchRefused(model, session.CurrentModel, refusal);
                     ClaudeOutputPane.WriteLine(refused);
                     if (_refusedSwitches.Add(model + "|" + refusal.Code)) { Append("\n  ⚠ " + refused + "\n"); Announce(refused); }
                 }
                 turn.RequestedFamily = refusal != null || model == ModelChoice.Auto ? null : model.ToCli();
-                await _session.SetEffortAsync(effort);
+                await session.SetEffortAsync(effort);
                 ConfirmEffort(record); // the effort Claude Code says it applies, when the process already runs
                 // Its real token count teaches the size estimate: text-only prompts that start a turn now (a queued one
                 // would be measured against another request)
                 if (!queued && routed && images.Count == 0) _meterModel?.Learner.PromptSent(built.Text.Length);
-                await _session.SendPromptAsync(built.Text, messageId, images.Select(i => i.Image).ToList());
+                await session.SendPromptAsync(built.Text, messageId, images.Select(i => i.Image).ToList());
             }
         }
 
@@ -1526,8 +1534,7 @@ namespace ClaudeVS.ToolWindow
             _draftTimer?.Stop();
             _stallTimer.Stop();
             _agentsTimer?.Stop();
-            _haikuRouter?.Dispose();
-            _haikuRouter = null;
+            CloseHaikuRouter();
             DisposeSession();
         }
     }
