@@ -47,11 +47,19 @@ namespace ClaudeVS.ToolWindow
         private static readonly TimeSpan HaikuRouteTimeout = TimeSpan.FromSeconds(4);
 
         /// <summary>The Haiku router while the option is on (started and warmed ahead of time: ~14 s to start, then a slow first request); null when off.</summary>
+        /// <summary>Off the UI thread: closing waits for a process that is being started (Phase 145).</summary>
+        private void CloseHaikuRouter()
+        {
+            var old = _haikuRouter;
+            _haikuRouter = null;
+            if (old != null) _ = System.Threading.Tasks.Task.Run(() => old.Dispose());
+        }
+
         private HaikuRouter HaikuRouterIfOn()
         {
             if (Options?.HaikuRouting != true)
             {
-                if (_haikuRouter != null) { _haikuRouter.Dispose(); _haikuRouter = null; }
+                if (_haikuRouter != null) { CloseHaikuRouter(); }
                 return null;
             }
             if (_haikuRouter == null)

@@ -125,7 +125,7 @@ namespace ClaudeVS.Core.Cli
             }
             else { psi.FileName = exe; psi.Arguments = args; }
 
-            using (var p = Process.Start(psi))
+            using (var p = await Task.Run(() => Process.Start(psi)).ConfigureAwait(false)) // it can take seconds (Phase 145)
             {
                 var stdin = new System.IO.StreamWriter(p.StandardInput.BaseStream, new UTF8Encoding(false));
                 await stdin.WriteAsync(SkillRow.OverrideEdit(name, state)).ConfigureAwait(false);

@@ -139,11 +139,19 @@ namespace ClaudeVS.Core.Tokens
             if (_disposed) return null;
             var started = DateTime.UtcNow;
             if (!await _gate.WaitAsync(timeout).ConfigureAwait(false)) return null; // the previous route is still running
-            bool releaseLater = false;
+            bool releaseLater = false, starting = false;
             try
             {
                 ClaudeSession session;
-                try { session = EnsureSession(); }
+                // Starting the process can take longer than a route may (Phase 145): it goes on for the next one
+                var ensure = Task.Run(() => EnsureSession());
+                if (await Task.WhenAny(ensure, Task.Delay(timeout)).ConfigureAwait(false) != ensure)
+                {
+                    releaseLater = starting = true;
+                    _ = ensure.ContinueWith(t => { _ = t.Exception; _gate.Release(); }, TaskScheduler.Default);
+                    return null;
+                }
+                try { session = await ensure.ConfigureAwait(false); }
                 catch (Exception ex) when (ex is FileNotFoundException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception) { return null; }
 
                 var tcs = new TaskCompletionSource<ClaudeEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -168,8 +176,8 @@ namespace ClaudeVS.Core.Tokens
             {
                 if (!releaseLater) _gate.Release();
                 // The process is restarted after this many routes: start and warm the next one now, while idle.
-                bool restartDue;
-                lock (_lock) restartDue = !_disposed && _routesThisProcess >= RestartAfter;
+                bool restartDue = false;
+                if (!starting) lock (_lock) restartDue = !_disposed && _routesThisProcess >= RestartAfter;
                 if (restartDue) _ = Task.Run(() => WarmUp());
             }
         }
