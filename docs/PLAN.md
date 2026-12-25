@@ -4648,6 +4648,22 @@ Not planned: found on 2026-12-25 by the UI test's `themes` step (Phase 117), the
 `Test_CodeColors` checks every color on every surface against the backgrounds of VS 2026's themes; 410 offline tests pass.
 Seen in Visual Studio in all 13 themes: the + reads 4.7:1 or more, a
 comment 4.8:1 or more, and the diff followed each change between dark and light. Colored terminal output already drawn still keeps its colors when the theme changes.
+
+---
+
+## Phase 147 — The rest of the chat's fixed colors
+
+Planned on 2026-12-25, after PR #107, on one branch with what is left of Phase 119 (screenshots, release 0.19.0). Claude Code
+is still at 2.1.358, the version tested. Phase 146 left terminal output with its old colors, and looking for others
+found colors that the `themes` step never sees, as nothing in it brings them up. Measured on the tool windows of VS 2026's
+themes: warnings (`DarkOrange`) read 2.2:1 in the light ones, errors 3:1, terminal yellow and cyan 2 to 3.2:1, gray 3.7:1.
+
+- [ ] **Terminal output reads 4.5:1 or more, and follows a theme change.** The 16 colors go through `CodeColors` as code does
+- [ ] **Warnings, errors and grays from the theme's accents.** The usage limit and sign-in banners, the /compact advice, "not
+      responding", errors in the chat, the agents panel's tags, the review card's "more lines"
+- [ ] **A folded group of rows keeps the new theme's colors when it is opened.** It went back to those of the theme it was
+      drawn in
+
 ## Working in Visual Studio — daily loop
 
 1. Core logic change → edit in `ClaudeVS.Core` → run tests (`ClaudeVS.Core.Tests` → Set as Startup → Ctrl+F5, or `dotnet run` in its folder).
