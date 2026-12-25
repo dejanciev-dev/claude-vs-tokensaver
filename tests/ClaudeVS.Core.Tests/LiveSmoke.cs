@@ -72,6 +72,7 @@ namespace ClaudeVS.Core.Tests
                 ("live (Accept Edits)", new[] { "--live" }),
                 ("requests", new[] { "--live-requests" }), // two agents ask for permission at once; Stop with a request open (Phase 139)
                 ("queued", new[] { "--live-queued" }), // prompts sent while Claude works: joined, run together, taken back (Phase 140)
+                ("aside", new[] { "--live-aside" }), // questions on the side and a name for a running session (Phase 143)
                 ("background", new[] { "--live-background" }), // Stop with an agent in the background, a command moved there and its output (Phase 142)
                 ("says", new[] { "--live-says" }), // what Claude Code says on its own: hooks, the mode, /clear (Phase 141)
                 ("mcp-questions", new[] { "--live-mcp-questions" }), // an MCP server's form and link, and a tool that takes an object (Phase 139)

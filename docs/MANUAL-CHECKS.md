@@ -509,7 +509,7 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Click the copy button under an answer with a heading, a list, a table and a C# block; paste into Word or Outlook, then into Notepad | Word/Outlook get a heading, a bulleted list, a table and colored code in a gray block; Notepad gets the Markdown |
 | **UI test `find`, partly** · `/` → *Export conversation…*, pick *Web page (*.html)* and save; open the file in a browser | A readable page: the title, You and Claude sections, tool lines small and gray, code blocks colored, tables with borders; nothing loaded from the web. *By hand:* how the page looks in a browser: the test reads the file for the cost line and the folded output |
 
-## 34. Claude Code 2.1.357–2.1.358 (Phases 132–142)
+## 34. Claude Code 2.1.357–2.1.358 (Phases 132–143)
 
 | Do | Expect |
 |---|---|
@@ -540,6 +540,10 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | Ask *Start an agent in the background that runs `sleep 60`, then run `sleep 40` yourself*; press **Stop** while the second one runs | The chat says "Still running in the background: the agent …" and the agent's row goes on; **Stop** on its row ends it. With two in the background the header has **Stop all** |
 | Ask *Run `for i in 1 2 3 4 5 6 7 8 9 10; do echo line $i; sleep 3; done`*; after a few seconds press **Background** on its row, then **Output** | Claude carries on; the box under the row gets a line every few seconds and follows the end, but stays where you scroll to. At the end it has "[exited with code 0]" and the list stays open until its header is clicked. In the Light theme too |
 | While a background command runs: **New chat**, *Restart Claude Code* and another working folder, each time **Cancel**; then open another session from the list | Each asks first and changes nothing on Cancel; the session opens in a chat window of its own and the command goes on |
+| Ask *Run `sleep 20`, then say done*; meanwhile send `/btw what are you doing?`, then `/btw and which command?` | Both answers show in a panel above the box while Claude works, the second knows the first; the conversation shows neither. Links in them open, text can be copied |
+| When Claude is done press **Esc** with the panel open, then hover the meter; send `/btw` alone | The panel closes; the tooltip counts "2 questions on the side"; `/btw` alone stays in the box and the chat says what it is for |
+| Close and reopen Visual Studio, resume a conversation and send `/btw` with a question before anything else; then **New chat** | It is answered from that conversation; New chat closes the panel |
+| Send `/rename Login work`, then `/rename` alone; rename by the title too; look at `claude --resume` in a terminal in the same folder | The title changes at once, also while Claude works; `/rename` alone opens the title for editing; the terminal lists the new name |
 
 ## 35. Release (Phase 5)
 

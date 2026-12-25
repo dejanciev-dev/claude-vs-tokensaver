@@ -4534,7 +4534,11 @@ types; probed with 2.1.358 on Haiku: `{question, history?}` → `{response, synt
       The chat follows `session_title_changed`, sent for `--name`, `/rename`, a rename and a named session resumed. /clear's new
       session keeps the name in Claude Code, so it does here too (Phase 141 had dropped it). Without a name /rename opens the
       title for editing. `Test_Session_Name`; 403 offline
-- [ ] **Verified with the real CLI.** A live test of a side question during a turn, a follow-up and a name; docs.
+- [x] **Verified with the real CLI.** A live test of a side question during a turn, a follow-up and a name; docs.
+      `--live-aside` ($0.005): asked after a turn, twice during one and in a resumed conversation; the conversation counts none of
+      them; three billed apart ($0.0011 of $0.0018); the name is there after a resume. All 30 live tests pass with 2.1.358
+      ($0.27), in two parts: the computer ran short of memory before the router's, which then ran alone. MANUAL-CHECKS §34 has
+      four new rows, none of them run yet
 
 ---
 

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using ClaudeVS.Core.Chat;
 using ClaudeVS.Core.Cli;
+using ClaudeVS.Core.Tokens;
 using Newtonsoft.Json.Linq;
 
 namespace ClaudeVS.Core.Tests
@@ -306,6 +307,78 @@ namespace ClaudeVS.Core.Tests
                     check(Until(ev => !command.IsRunning, 20) && command.Status == AgentTaskStatus.Completed, "it finishes");
                     string after = session.GetTaskOutputAsync(command.TaskId).Result?.Display();
                     check(after != null && after.Contains("moved") && after.Contains("exited with code 0"), "all of its output: " + after?.Replace("\n", " | "));
+                }
+            });
+        }
+
+        /// <summary>
+        /// Phase 143: a question on the side after a turn, during one and as a follow-up, what it costs, and that the conversation
+        /// doesn't have it; then a name given to the running session, which a resumed one still has. About $0.005.
+        /// </summary>
+        public static int RunAside()
+        {
+            if (ClaudeCliLocator.Resolve("") == null) { Console.WriteLine("SKIP: claude CLI not found"); return 2; }
+            return WithFolder("aside", (dir, check) =>
+            {
+                ClaudeLaunchOptions Launch(string resume = null) => new ClaudeLaunchOptions { WorkingDirectory = dir, Model = ModelChoice.Haiku, Effort = EffortChoice.Low, PermissionMode = PermissionModeChoice.Default, ResumeSessionId = resume };
+                string id;
+                using (var events = new BlockingCollection<ClaudeEvent>())
+                using (var session = NewSession(Launch()))
+                {
+                    session.EventReceived += (s, e) => events.Add(e);
+                    var meter = new TokenMeter();
+                    meter.FreshSession();
+                    string answer = "";
+                    bool Until(Func<ClaudeEvent, bool> done, int seconds = 40)
+                    {
+                        var deadline = DateTime.UtcNow.AddSeconds(seconds);
+                        while (deadline - DateTime.UtcNow is var left && left > TimeSpan.Zero && events.TryTake(out var ev, left))
+                        {
+                            if (ev.Kind == ClaudeEventKind.PermissionRequest) session.RespondToPermissionAsync(ev.RequestId, ev.ToolInput, true).Wait();
+                            if (ev.Kind == ClaudeEventKind.TextDelta && !ev.IsSubagent) answer += ev.Text;
+                            meter.Observe(ev);
+                            if (done(ev)) return true;
+                        }
+                        return false;
+                    }
+                    bool Turn(string prompt) { answer = ""; session.SendPromptAsync(prompt).Wait(); return Until(ev => ev.Kind == ClaudeEventKind.TurnCompleted); }
+                    var asides = new SideExchange();
+                    string Ask(string question)
+                    {
+                        var a = session.AskAsideAsync(asides.Request(question)).Result;
+                        asides.Add(question, a);
+                        if (a != null) meter.AsideAnswered(SuggestionCost.EstimateAsideUsd(meter.ContextTokens, meter.LastModel, null, question.Length, a.Text.Length), meter.LastModel);
+                        return a?.Text ?? "(no answer)";
+                    }
+
+                    check(Turn("Remember the word MANGO. Reply only: ok"), "a first turn");
+                    string word = Ask("Which word did I ask you to remember? That word only.");
+                    check(word.Contains("MANGO"), "on the side, from the conversation: " + word);
+
+                    session.SendPromptAsync("Run this exact Bash command once: sleep 8; echo done . Then reply only: finished").Wait();
+                    check(Until(ev => ev.Kind == ClaudeEventKind.ToolUse && ev.ToolName == "Bash"), "Claude works");
+                    string color = Ask("Name one color. One word.");
+                    string same = Ask("Which color did you just name? One word.");
+                    check(color.Length > 0 && same.Trim('.', ' ').Equals(color.Trim('.', ' '), StringComparison.OrdinalIgnoreCase), $"a follow-up knows the one before: {color}, {same}");
+                    check(!events.Any(ev => ev.Kind == ClaudeEventKind.TurnCompleted), "both answered during the turn");
+                    check(Until(ev => ev.Kind == ClaudeEventKind.TurnCompleted), "the turn goes on");
+                    check(meter.LastTurnAsides == 3 && meter.LastTurnAsideCostUsd > 0 && meter.LastTurnAsideCostUsd < meter.LastTurnCostUsd && meter.SessionSuggestionsUsd == 0,
+                        $"three billed with it, apart: ${meter.LastTurnAsideCostUsd:0.00000} of ${meter.LastTurnCostUsd:0.00000}");
+
+                    check(Turn("How many messages have I sent you so far, this one included? Reply with the number only.") && answer.Contains("3"), "the conversation has none of them: " + answer.Trim());
+                    check(meter.LastTurnAsides == 0, "nor this turn's bill");
+
+                    session.RenameAsync("Mango chat").Wait();
+                    check(Until(ev => ev.Kind == ClaudeEventKind.Named && ev.Text == "Mango chat", 10), "a name at once");
+                    id = session.SessionId;
+                }
+                using (var named = new BlockingCollection<string>())
+                using (var resumed = NewSession(Launch(id)))
+                {
+                    resumed.EventReceived += (s, e) => { if (e.Kind == ClaudeEventKind.Named) named.Add(e.Text); };
+                    string word = resumed.AskAsideAsync(new SideExchange().Request("Which word did I ask you to remember? That word only.")).Result?.Text;
+                    check(word != null && word.Contains("MANGO"), "a resumed conversation, asked before its first message: " + word);
+                    check(named.TryTake(out var name, 5000) && name == "Mango chat", "and it has the name");
                 }
             });
         }
