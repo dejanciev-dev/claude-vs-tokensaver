@@ -47,6 +47,17 @@ namespace ClaudeVS.Core.Tests
                 Eq(name, SlashCommands.CommandName(text), text);
         }
 
+        private static void Test_SlashCommands_Closest()
+        {
+            var catalog = CommandCatalog.Parse(JObject.Parse(CommandLines_2_1_358()[0]).SelectToken("response.response") as JObject);
+            foreach (var (typed, meant) in new[] { ("frist", "first"), ("FIRTS", "first"), ("compct", "compact"), ("comp", "compact"), ("bwt", "btw"), ("pfd", "pdf"),
+                ("code-reveiw", "code-review"), ("deploy", null), ("xyz", null), ("c", null), ("", null), (null, null) })
+                Eq(meant, SlashCommands.Closest(typed, SlashCommands.BuiltIn, catalog), typed);
+            Eq("anthropic-skills:docx", SlashCommands.Closest("dcox", new[] { new SlashCommand { Name = "anthropic-skills:docx" } }), "the part after the plugin");
+            True(SlashCommands.UnknownNote("frist", "first").Contains("Did you mean /first?"), "names it");
+            True(!SlashCommands.UnknownNote("deploy", null).Contains("Did you mean"), "nothing close");
+        }
+
         private static void Test_Session_HasCommand()
         {
             (string, int) Ask(string script)

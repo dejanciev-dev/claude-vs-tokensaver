@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **A mistyped command asks before it costs a turn.** `/frist` went to Claude as an ordinary message, the whole conversation
+  with it, to hear that there is no such command. Now it stays in the box: "Did you mean /first?", with **Use /first** and
+  **Send anyway**. Checking makes no model call.
 - **A command added while the chat is open works.** A new file in `.claude/commands` is in the list as soon as you type `/`,
   and Claude Code reads its commands again before it goes. Before, Claude got `/name` as text, and the turn went on saying
   that there is no such command.

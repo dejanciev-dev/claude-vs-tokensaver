@@ -168,7 +168,8 @@ namespace ClaudeVS.ToolWindow
 
         /// <summary>
         /// The message starts with a command Claude Code hasn't listed: it reads its commands again (Phase 144; no model
-        /// call), so one added while the chat is open runs. Then the message goes, unless the box has changed meanwhile.
+        /// call), so one added while the chat is open runs. Then the message goes, unless the box has changed meanwhile; one
+        /// it doesn't have stays in the box, as it would cost a turn to hear so. Enter once more sends it.
         /// </summary>
         private void CheckCommand(string text, string name)
         {
@@ -180,7 +181,8 @@ namespace ClaudeVS.ToolWindow
             _route.Text = "Looking for /" + name + "…";
             Jtf.RunAsync(async () =>
             {
-                try { await session.HasCommandAsync(name); }
+                bool? has = null;
+                try { has = await session.HasCommandAsync(name); }
                 catch (System.Exception ex) when (ex is System.InvalidOperationException || ex is System.IO.IOException || ex is System.ComponentModel.Win32Exception)
                 { Diagnostics.ClaudeOutputPane.WriteLine("Could not ask for /" + name + ": " + ex.Message); } // sending says what is wrong
                 finally
@@ -191,8 +193,37 @@ namespace ClaudeVS.ToolWindow
                 UpdateRouteHint();
                 if (session != _session || Core.Context.PromptSanitizer.TrimForSending(_prompt.Text) != text) return;
                 _commandChecked = text;
+                if (has == false) { SayUnknownCommand(text, name); return; }
                 SendFromBox();
             }).FileAndForget("ClaudeVS/ChatControl/CheckCommand");
+        }
+
+        private void SayUnknownCommand(string text, string name)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string closest = SlashCommands.Closest(name, _commands, _cliCatalog), note = SlashCommands.UnknownNote(name, closest);
+            Append("\n" + note + "\n");
+            Announce(note);
+            // Both only while the message is still the one asked about
+            bool Still() => Core.Context.PromptSanitizer.TrimForSending(_prompt.Text) == text;
+            var links = new List<(string, string, System.Action)>();
+            if (closest != null)
+                links.Add(("Use /" + closest, "Puts /" + closest + " in the box, with what you typed after it", () =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    if (!Still()) return;
+                    _prompt.Text = SlashCommands.WithCommand(text, closest);
+                    _prompt.CaretIndex = _prompt.Text.Length;
+                    _prompt.Focus();
+                }));
+            links.Add(("Send anyway", "Sends the message as you typed it", () =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (!Still()) return;
+                _commandChecked = text;
+                SendFromBox();
+            }));
+            _view.AppendActions(links);
         }
 
         /// <summary>Puts "/name " in the input box, ready for arguments (or Enter to run it).</summary>
