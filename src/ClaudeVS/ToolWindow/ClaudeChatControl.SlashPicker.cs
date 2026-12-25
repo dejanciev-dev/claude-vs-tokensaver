@@ -72,6 +72,12 @@ namespace ClaudeVS.ToolWindow
             if (c.Prefix.Length > 0) slash.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, EnvironmentColors.SystemGrayTextBrushKey);
             name.Inlines.Add(slash);
             name.Inlines.Add(new System.Windows.Documents.Run(c.ShortName) { FontWeight = FontWeights.SemiBold });
+            if (c.Hint != null)
+            {
+                var hint = new System.Windows.Documents.Run(" " + c.Hint);
+                hint.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, EnvironmentColors.SystemGrayTextBrushKey);
+                name.Inlines.Add(hint);
+            }
 
             var source = new TextBlock { Text = c.SourceLabel, FontSize = 11, Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Top };
             ChatTheme.Muted(source);
@@ -88,7 +94,7 @@ namespace ClaudeVS.ToolWindow
                 ChatTheme.Muted(desc);
                 stack.Children.Add(desc);
             }
-            stack.ToolTip = "/" + c.Name + (string.IsNullOrWhiteSpace(c.Description) ? "" : "\n" + c.Description);
+            stack.ToolTip = "/" + c.Name + (c.Hint == null ? "" : " " + c.Hint) + (string.IsNullOrWhiteSpace(c.Description) ? "" : "\n" + c.Description);
             return stack;
         }
 

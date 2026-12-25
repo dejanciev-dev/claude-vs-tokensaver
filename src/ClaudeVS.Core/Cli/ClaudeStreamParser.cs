@@ -124,6 +124,8 @@ namespace ClaudeVS.Core.Cli
                 case "session_title_changed":
                     return string.IsNullOrWhiteSpace(json.Str("title")) ? None
                         : new[] { new ClaudeEvent { Kind = ClaudeEventKind.Named, SessionId = json.Str("session_id"), Text = json.Str("title") } };
+                case "commands_changed":
+                    return new[] { new ClaudeEvent { Kind = ClaudeEventKind.CommandsChanged, Payload = json } };
                 case "session_writes_lost": // 2.1.332
                     return new[] { new ClaudeEvent { Kind = ClaudeEventKind.WritesLost, Payload = json } };
                 default:

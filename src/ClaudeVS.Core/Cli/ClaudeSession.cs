@@ -335,6 +335,12 @@ namespace ClaudeVS.Core.Cli
         /// </summary>
         public ModelCatalog Models { get; private set; }
 
+        /// <summary>
+        /// The commands Claude Code has (Phase 144), from the last <c>initialize</c> answer or <c>commands_changed</c>; null
+        /// until one has come, or from a Claude Code without the list. Kept across restarts.
+        /// </summary>
+        public CommandCatalog Commands { get; private set; }
+
         /// <summary>What <c>set_model</c> gets for <paramref name="model"/>: Haiku's full ID when the initialize answer gave it, else the alias.</summary>
         private async Task<string> ModelArgAsync(ModelChoice model)
         {
@@ -696,8 +702,11 @@ namespace ClaudeVS.Core.Cli
                         if (ev.Kind == ClaudeEventKind.ControlResponse)
                         {
                             if (ev.RequestId != null) _modeSwitches.TryRemove(ev.RequestId, out _);
+                            // Here, not where the answer is awaited: a list that comes right after must not be overtaken
+                            if (ev.RequestId?.StartsWith(InitializeId, StringComparison.Ordinal) == true) Commands = CommandCatalog.Parse(ev.Payload) ?? Commands;
                             CompletePending(ev);
                         }
+                        if (ev.Kind == ClaudeEventKind.CommandsChanged) Commands = CommandCatalog.Parse(ev.Payload) ?? Commands;
                         if (ev.Kind == ClaudeEventKind.ModeChanged)
                         {
                             if (!_modeSwitches.IsEmpty) continue;
@@ -711,6 +720,7 @@ namespace ClaudeVS.Core.Cli
         }
 
         public const string EditNotesCallbackId = "edit_notes";
+        private const string InitializeId = "init-";
 
         /// <summary>
         /// The initialize control request with a PostToolUse hook on Edit and Write; the CLI then sends a
@@ -730,7 +740,7 @@ namespace ClaudeVS.Core.Cli
             // Each background task has its own Stop in the chat: Stop ends the turn and leaves them running (Phase 142; without
             // this 2.1.358 kills background agents with it, though never background commands)
             if (personAnswers) request["perTaskStopAffordance"] = true;
-            return new JObject { ["type"] = "control_request", ["request_id"] = "init-" + Guid.NewGuid().ToString("N"), ["request"] = request };
+            return new JObject { ["type"] = "control_request", ["request_id"] = InitializeId + Guid.NewGuid().ToString("N"), ["request"] = request };
         }
 
         private sealed class ToolNote

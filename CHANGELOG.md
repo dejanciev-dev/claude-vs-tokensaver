@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **What each command does and takes.** Skills in the `/` menu say what they do, not only which plugin they are from, and
+  commands show their arguments (`/review <file> [note]`), in the list while typing and under the box too. A command that
+  takes something goes into the box from the menu to be finished; before, it was sent as it was.
 - **A name reaches Claude Code at once.** Renaming the conversation, by its title or with `/rename`, names it for the
   terminal's `/resume` right away, not only once Claude Code starts again. A name given elsewhere shows in the chat.
 - **What `/btw` costs, apart.** The meter's tooltip, the usage log (CSV: `asides`, `aside_cost_usd`) and the savings report

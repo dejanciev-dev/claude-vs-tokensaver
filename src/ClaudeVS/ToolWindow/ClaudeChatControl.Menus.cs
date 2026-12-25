@@ -140,13 +140,13 @@ namespace ClaudeVS.ToolWindow
             {
                 Group = c.Source == "skill" ? "Skills" : "Commands",
                 Label = "/" + c.Name,
-                Description = c.Description,
+                Description = c.Summary,
                 Detail = c.Source,
                 Run = () =>
                 {
                     ThreadHelper.ThrowIfNotOnUIThread();
-                    if (c.Source != "skill") { SendText("/" + c.Name, routed: false); return; }
-                    // Skills usually take arguments: put the command in the prompt box to finish and send; what you had
+                    if (c.Source != "skill" && c.Hint == null) { SendText("/" + c.Name, routed: false); return; }
+                    // Skills usually take arguments, and a command with a hint does (Phase 144): put the command in the prompt box to finish and send; what you had
                     // typed stays, as its argument (Phase 94)
                     _prompt.Text = SlashCommands.WithCommand(_prompt.Text, c.Name);
                     _prompt.CaretIndex = _prompt.Text.Length;

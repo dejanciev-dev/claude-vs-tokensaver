@@ -4549,8 +4549,11 @@ cost a turn ($0.0027 in a new conversation) to hear that it doesn't exist. So do
 open, which the chat offers since Phase 131: "`/second` isn't installed in this session". `reload_skills` (no model call)
 makes it work.
 
-- [ ] **What each command does and takes.** Skills and commands in the `/` menu, the list while typing and the line under the
+- [x] **What each command does and takes.** Skills and commands in the `/` menu, the list while typing and the line under the
       box get Claude Code's descriptions and argument hints, from the start of a chat, and follow `commands_changed`.
+      `CommandCatalog`, kept by the session and over a new chat in the same folder. Your files' own descriptions stay. A
+      command that takes something goes into the box from the `/` menu, where it was sent without it.
+      `Test_CommandCatalog_2_1_358`, `Test_SlashCommands_Told`; 405 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **A command added while the chat is open works.** Claude Code reads its commands again before one it hasn't listed goes.
 - [ ] **A mistyped command asks first.** "/frist isn't a command here. Did you mean /first?" before it costs a turn; a path
       such as `/usr/bin` at the start of a message isn't taken for one.
