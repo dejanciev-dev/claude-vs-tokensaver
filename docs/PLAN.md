@@ -3454,8 +3454,11 @@ check what is on screen, not only what was parsed.
       So with Phase 145 nine steps have passed whole, and `themes` for 12 of its 13 themes (all 13 before it).
       **`themes` again (2026-12-25): stopped after the first theme**, as the Windows 365 app's window took the focus; that is
       most likely also why the menu entry of the second wasn't found. Light itself failed one of 87 places: the + of an added
-      line at 4.2:1. Runs before had drawn the diff in Dark, and its colors stayed when the theme changed. Fixed in Phase 146;
-      not yet run again: `-Steps themes`, with that app closed
+      line at 4.2:1. Runs before had drawn the diff in Dark, and its colors stayed when the theme changed. Fixed in Phase 146.
+      **`themes` with Phase 146 and that app closed (2026-12-25): all 13 themes measured, 88 of 89 places pass in each.** The
+      one left is the test's mistake: the first message's time stamp, scrolled out at the top, was measured where only its
+      bubble's border shows (the screenshots' top edge has the same colors in all 13; the stamps in view read 5.5:1 or more).
+      The test leaves out such strips now; that change hasn't run yet
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
@@ -4643,7 +4646,8 @@ Not planned: found on 2026-12-25 by the UI test's `themes` step (Phase 117), the
 - [x] **Code and diffs already in the chat follow a theme change** between dark and light, as the accents did since Phase 116
 
 `Test_CodeColors` checks every color on every surface against the backgrounds of VS 2026's themes; 410 offline tests pass.
-Not yet seen in Visual Studio. Colored terminal output already drawn still keeps its colors when the theme changes.
+Seen in Visual Studio in all 13 themes: the + reads 4.7:1 or more, a
+comment 4.8:1 or more, and the diff followed each change between dark and light. Colored terminal output already drawn still keeps its colors when the theme changes.
 ## Working in Visual Studio — daily loop
 
 1. Core logic change → edit in `ClaudeVS.Core` → run tests (`ClaudeVS.Core.Tests` → Set as Startup → Ctrl+F5, or `dotnet run` in its folder).
