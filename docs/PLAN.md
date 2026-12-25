@@ -4540,6 +4540,24 @@ types; probed with 2.1.358 on Haiku: `{question, history?}` → `{response, synt
       ($0.27), in two parts: the computer ran short of memory before the router's, which then ran alone. MANUAL-CHECKS §34 has
       four new rows, none of them run yet
 
+## Phase 144 — The commands Claude Code has
+
+Planned on 2026-12-25, after Phase 143, on its branch. Probed with 2.1.358 on Haiku: the `initialize` answer lists every
+command with its description, argument hint, aliases and source before any message, and `commands_changed` sends the whole
+list again when it changes; the chat reads neither. A command Claude Code doesn't know goes to the model as text: `/frist`
+cost a turn ($0.0027 in a new conversation) to hear that it doesn't exist. So does a command file written while the chat is
+open, which the chat offers since Phase 131: "`/second` isn't installed in this session". `reload_skills` (no model call)
+makes it work.
+
+- [ ] **What each command does and takes.** Skills and commands in the `/` menu, the list while typing and the line under the
+      box get Claude Code's descriptions and argument hints, from the start of a chat, and follow `commands_changed`.
+- [ ] **A command added while the chat is open works.** Claude Code reads its commands again before one it hasn't listed goes.
+- [ ] **A mistyped command asks first.** "/frist isn't a command here. Did you mean /first?" before it costs a turn; a path
+      such as `/usr/bin` at the start of a message isn't taken for one.
+- [ ] **Skills found while typing.** The list while typing leaves skills out, and says "No matching command" for `/pdf`,
+      which works. When nothing else matches, it shows the skills that do.
+- [ ] **Verified with the real CLI.** A live test of the list, a command added later and an unknown one; docs.
+
 ---
 
 ## Working in Visual Studio — daily loop
