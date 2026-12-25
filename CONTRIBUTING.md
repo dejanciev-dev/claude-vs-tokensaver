@@ -118,10 +118,10 @@ Error List* after building a file with two errors and a warning into the sample,
 folder selected in Solution Explorer; each chip is checked, nothing is sent, and the sample is put back. Step `setup`
 (MANUAL-CHECKS §3, three Haiku turns and a /compact): *Install Token-Saving Settings and Hooks* on the sample, `/` →
 *Check token-saving setup*, a Read in `obj/` refused, and the **/compact** advice button (the threshold set to 1% for
-the step) leaving a smaller context than the compact row's "tokens before". Step `themes` (MANUAL-CHECKS §4, three
-Haiku turns, about 5 minutes): with a diff, an agent row and a waiting permission bar in the chat, it picks each theme
+the step) leaving a smaller context than the compact row's "tokens before". Step `themes` (MANUAL-CHECKS §4, four
+Haiku turns, about 6 minutes): with a diff, an agent row, colored command output and a waiting permission bar in the chat, it picks each theme
 in Tools → Theme in turn (13 in VS 2026), saves `theme-<name>.png` of the chat to the output folder, and measures the
-contrast of the chat's text from its pixels: 4.5:1 or more (buttons 3:1). It ends on Dark. Step `answers`
+contrast of the chat's text from its pixels, at the conversation's end and top: 4.5:1 or more (buttons 3:1). It ends on Dark. Step `answers`
 (MANUAL-CHECKS §32–33, two Haiku turns): Claude is given Markdown to send back unchanged (a table, a struck word,
 bold and code mid-sentence, a task list, a C# block, `2 ** 10` and a lone `|`), so what is checked is the chat's
 drawing, not the model's wording: no Markdown marks in the text UI Automation reads, the struck word struck, the bold
