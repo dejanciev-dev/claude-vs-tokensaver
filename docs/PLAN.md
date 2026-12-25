@@ -3448,7 +3448,10 @@ check what is on screen, not only what was parsed.
       the links in a code block (the prompt rules that out now), and DTE gave the text of one edit ago after Insert and after
       Undo, though both had worked (the test waits for the change now; why it lags isn't known). `answers`: one of 20 scrolls
       while an answer streamed took 2.0 s (median 18 ms; the runs before passed at 200 ms), cause unknown: the test now says
-      which one, and stalls are noted from 1 s. Not yet run again: `-Steps themes,answers,code`
+      which one, and stalls are noted from 1 s.
+      **Rerun of `themes`, `answers` and `code` (2026-12-25): `answers` and `code` pass whole**, the scrolls in 69 ms at most
+      (the 2 s one didn't come back; its cause stays unknown). `themes` didn't start: a Remote Desktop window had the focus.
+      So with Phase 145 nine steps have passed whole, and `themes` for 12 of its 13 themes (all 13 before it)
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
