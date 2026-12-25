@@ -135,7 +135,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
-- **The filter box of the `/` menu and the search box of the sessions list have a name** for screen readers.
+- **The filter box of the `/` menu and the search box of the sessions list have a name** for screen readers. Running a
+  menu entry from one no longer holds it up until a dialog the entry opens is closed.
 - **Background work no longer ends without a word.** Claude Code's process takes its background agents and commands with it:
   a new chat, a fork, another folder and a restart now ask first when some still run, and another session opens in a chat
   window of its own.

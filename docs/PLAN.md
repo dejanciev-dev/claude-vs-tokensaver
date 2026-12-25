@@ -3389,12 +3389,12 @@ check what is on screen, not only what was parsed.
       reads it has no Markdown markers left, the table is a table, and the block has **Copy** and **Insert**. While a
       2,000-word answer streams, the chat still scrolls: a scroll command is answered within 200 ms. Step `answers`
       written (2026-12-02, 3151d49). Not yet run in VS
-- [ ] **Code into the editor, and file links.** **Insert** of a code block into an open file: one undo step, indented
+- [x] **Code into the editor, and file links.** **Insert** of a code block into an open file: one undo step, indented
       to fit, and a diff inserts only its new side. A `path:line` link and a Markdown link to a file in the answer: clicking
       them opens the file at that line; a link to a folder, to a missing file and to `Foo(bar)` behaves as §31 says.
       Step `code` written (2026-12-02, f26c3f9): the folder link is checked to be a link but not clicked (it opens File
       Explorer, outside VS). Not yet run in VS
-- [ ] **Tool rows.** A turn that runs `dotnet test` with one failing test, `git status`, `git commit` and a long `dir`:
+- [x] **Tool rows.** A turn that runs `dotnet test` with one failing test, `git status`, `git commit` and a long `dir`:
       each row's summary line reads as Phases 104–111 give it ("✗ 1 failed · … passed" with the test named, "1 modified",
       "Committed …"). The output folds and opens, and its **Copy** copies the output without the "Shell cwd was reset"
       line. Step `tools` written (2026-12-02): a test project of one passing and one failing xunit test is made in the
@@ -3429,8 +3429,14 @@ check what is on screen, not only what was parsed.
       `code`, `tools` and `find` were the test's: they had never run after the other steps, which leave a line at the top of
       Program.cs and Calculator.cs (line numbers off by one, "2 modified"); output in a rich text box wasn't read; Haiku ran
       the echo twice, so its rows were folded; and *Export conversation…* is far enough down the `/` menu that UI Automation
-      doesn't see it until it is filtered for. That filter box had no name for screen readers; it has now. Not yet run again:
-      `-Steps code,tools,find`
+      doesn't see it until it is filtered for. That filter box had no name for screen readers; it has now.
+      **Rerun of `code`, `tools` and `find` (2026-12-25): 33 of 35 checks, 95 s of steps.** `code` and `tools` pass whole.
+      `find`: (1) the test expected matches with the row closed, but Find doesn't read prompts or a row's own line (0
+      closed, 2 open is right); (2) the export again saved under its default name with no dialog seen, as on 2026-12-02.
+      The `/` menu ran an entry inside UI Automation's Invoke call, so a dialog opened inside it; it is queued now, as WPF's
+      buttons do. Whether that is the cause shows in the next run of `find`, which isn't done yet. Open: Visual Studio said
+      it "stopped responding for 7 seconds" and named this extension, while it was still loading its packages, just before
+      the first prompt; the first run's log has no such entry, and no trace names the call
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
