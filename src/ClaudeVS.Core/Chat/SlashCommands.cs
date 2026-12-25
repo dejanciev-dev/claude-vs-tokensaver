@@ -126,6 +126,16 @@ namespace ClaudeVS.Core.Chat
             (commands ?? Enumerable.Empty<SlashCommand>()).Where(c => c != null && c.Source != "skill").ToList();
 
         /// <summary>
+        /// The rows for what is typed: <see cref="ForPicker"/>'s, and when none of those match, the skills that do (Phase 144):
+        /// "/pdf" runs, so "no matching command" would be wrong.
+        /// </summary>
+        public static List<SlashCommand> MatchTyped(IEnumerable<SlashCommand> commands, string typed)
+        {
+            var own = Match(ForPicker(commands), typed);
+            return own.Count > 0 ? own : Match(commands, typed);
+        }
+
+        /// <summary>
         /// The command name being typed: <paramref name="text"/> starts with '/' (after spaces) and has no space or line
         /// break after the name yet; else null (no picker).
         /// </summary>

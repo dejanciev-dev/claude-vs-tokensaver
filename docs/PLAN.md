@@ -4565,8 +4565,10 @@ makes it work.
       The message stays in the box, with *Use /first* and *Send anyway* in the chat; Enter once more sends it too. Up to two
       letters off, or the only command that starts so (`SlashCommands.Closest`). A Claude Code without the list isn't asked.
       `Test_SlashCommands_Closest`; 408 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **Skills found while typing.** The list while typing leaves skills out, and says "No matching command" for `/pdf`,
+- [x] **Skills found while typing.** The list while typing leaves skills out, and says "No matching command" for `/pdf`,
       which works. When nothing else matches, it shows the skills that do.
+      `SlashCommands.MatchTyped`; the whole list for `/` still has no skills. In `Test_SlashCommands_Told`; 408 offline tests
+      pass, Release build clean. Not yet run in VS
 - [ ] **Verified with the real CLI.** A live test of the list, a command added later and an unknown one; docs.
 
 ---
