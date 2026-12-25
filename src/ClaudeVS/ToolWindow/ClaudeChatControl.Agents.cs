@@ -250,8 +250,9 @@ namespace ClaudeVS.ToolWindow
                 VerticalAlignment = VerticalAlignment.Top,
                 Foreground = t.Status == AgentTaskStatus.Running ? accents.Running
                     : t.Status == AgentTaskStatus.Completed ? accents.Success
-                    : t.Status == AgentTaskStatus.Failed ? accents.Failure : Brushes.Gray,
+                    : accents.Failure,
             };
+            if (t.Status != AgentTaskStatus.Running && t.Status != AgentTaskStatus.Completed && t.Status != AgentTaskStatus.Failed) ChatTheme.Muted(dot);
             DockPanel.SetDock(dot, Dock.Left);
             row.Children.Add(dot);
 
@@ -272,7 +273,12 @@ namespace ClaudeVS.ToolWindow
             string kind = t.IsAgent ? Core.Cli.ToolCallView.AgentKind(t.SubagentType) : "command";
             // "Explore · Haiku 5.5": the model decides most of what an agent costs
             string tag = t.IsAgent ? kind + (t.ModelName(_session?.Models) is string model ? " · " + model : "") + (t.IsBackgrounded ? " · background" : "") : t.IsBackgrounded ? "background" : null;
-            if (tag != null) name.Inlines.Add(new System.Windows.Documents.Run("  " + tag) { Foreground = Brushes.Gray });
+            if (tag != null)
+            {
+                var kindRun = new System.Windows.Documents.Run("  " + tag);
+                kindRun.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, Microsoft.VisualStudio.PlatformUI.EnvironmentColors.SystemGrayTextBrushKey);
+                name.Inlines.Add(kindRun);
+            }
             ChatTheme.Text(name);
             row.Children.Add(name);
 
