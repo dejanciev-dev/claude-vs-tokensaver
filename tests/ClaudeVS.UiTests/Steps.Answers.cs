@@ -132,6 +132,13 @@ namespace ClaudeVS.UiTests
             bool streaming = Ui.WaitUntil(() => Ui.Text(conversation).Length > docBefore + 400, 90);
             report.Check(streaming, "the long answer streams in");
             var times = new List<double>();
+            string slowest = "";
+            void Took(double ms, string where)
+            {
+                if (times.Count == 0 || ms > times.Max()) slowest = $"scroll {times.Count + 1}, {where}, at {DateTime.Now:HH:mm:ss.f} with {Ui.Text(conversation).Length} characters";
+                times.Add(ms);
+            }
+            Ui.Doing = "scroll while the answer streams";
             int grew = 0;
             while (streaming && chat.Busy && times.Count < 20)
             {
@@ -139,10 +146,10 @@ namespace ClaudeVS.UiTests
                 var watch = Stopwatch.StartNew();
                 // Up a third, then back to the end, as a reader would: each one a call the UI thread must answer.
                 scroll.SetScrollPercent(ScrollPattern.NoScroll, 33);
-                times.Add(watch.Elapsed.TotalMilliseconds);
+                Took(watch.Elapsed.TotalMilliseconds, "up");
                 watch.Restart();
                 scroll.SetScrollPercent(ScrollPattern.NoScroll, 100);
-                times.Add(watch.Elapsed.TotalMilliseconds);
+                Took(watch.Elapsed.TotalMilliseconds, "to the end");
                 Thread.Sleep(300);
                 if (Ui.Text(conversation).Length > length) grew++;
             }
@@ -156,7 +163,7 @@ namespace ClaudeVS.UiTests
             times.Sort();
             double worst = times[times.Count - 1], median = times[times.Count / 2];
             report.Check(grew >= 2, $"the answer kept growing while the chat was scrolled ({grew} of {times.Count / 2} rounds)");
-            report.Check(worst <= 200, $"each scroll answered within 200 ms while streaming ({times.Count} scrolls, median {median:0} ms, worst {worst:0} ms)");
+            report.Check(worst <= 200, $"each scroll answered within 200 ms while streaming ({times.Count} scrolls, median {median:0} ms, worst {worst:0} ms)", slowest);
             try { scroll.SetScrollPercent(ScrollPattern.NoScroll, 100); } catch (Exception) { }
         }
 

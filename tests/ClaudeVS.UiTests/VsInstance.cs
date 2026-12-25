@@ -69,7 +69,18 @@ namespace ClaudeVS.UiTests
             SetForegroundWindow(Process.MainWindowHandle);
             Thread.Sleep(300);
             if (!InFront)
-                throw new InvalidOperationException("Visual Studio isn't in front (another window has the focus), so its menus wouldn't open: is the PC in use?");
+                throw new InvalidOperationException($"Visual Studio isn't in front (a window of {FrontProcess()} has the focus), so its menus wouldn't open: is the PC in use?");
+        }
+
+        /// <summary>The program whose window is in front, by its process name only.</summary>
+        private static string FrontProcess()
+        {
+            try
+            {
+                GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
+                using (var p = Process.GetProcessById((int)pid)) return p.ProcessName;
+            }
+            catch (Exception) { return "another program"; }
         }
 
         /// <summary>The window in front is one of this Visual Studio's (its main window, a dialog or a menu).</summary>

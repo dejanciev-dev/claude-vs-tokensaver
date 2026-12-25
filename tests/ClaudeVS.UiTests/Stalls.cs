@@ -13,7 +13,7 @@ namespace ClaudeVS.UiTests
     /// </summary>
     internal sealed class Stalls : IDisposable
     {
-        public static readonly TimeSpan Least = TimeSpan.FromSeconds(2);
+        public static readonly TimeSpan Least = TimeSpan.FromSeconds(1);
 
         private readonly IntPtr _window;
         private readonly Thread _thread;

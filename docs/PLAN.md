@@ -3442,7 +3442,13 @@ check what is on screen, not only what was parsed.
       39 s), so each of the ten steps has passed, though not yet all in one run.
       **Visual Studio "stopped responding for 7 seconds" and named this extension**, in each of these reruns at the first
       prompt. The UI test now watches for stalls of 2 s or more (`Stalls`), which led to the cause: Phase 145. With that
-      fixed, the last run saw none
+      fixed, the last run saw none.
+      **Second run of all ten steps (2026-12-25, with Phase 145): 120 of 125 checks, 578 s, no stall of 2 s or more.** Seven
+      steps pass whole. `themes` stopped after 12 of 13 themes, all fine, as another window took the focus. `code`: Haiku put
+      the links in a code block (the prompt rules that out now), and DTE gave the text of one edit ago after Insert and after
+      Undo, though both had worked (the test waits for the change now; why it lags isn't known). `answers`: one of 20 scrolls
+      while an answer streamed took 2.0 s (median 18 ms; the runs before passed at 200 ms), cause unknown: the test now says
+      which one, and stalls are noted from 1 s. Not yet run again: `-Steps themes,answers,code`
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
