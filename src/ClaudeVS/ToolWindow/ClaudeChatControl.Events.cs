@@ -516,7 +516,7 @@ namespace ClaudeVS.ToolWindow
 
             var advice = m.GetAdvice().OrderByDescending(a => a.Level).FirstOrDefault();
             _advice.Text = advice == null ? "" : (advice.Level == AdviceLevel.Critical ? "⚠ " : "💡 ") + advice.Message;
-            if (advice?.Level == AdviceLevel.Critical) _advice.Foreground = Brushes.OrangeRed;
+            if (advice?.Level == AdviceLevel.Critical) _advice.Foreground = NoticeColor(serious: true);
             else _advice.ClearValue(TextBlock.ForegroundProperty);
             _adviceCommand = advice?.SuggestedCommand;
             _adviceAction.Content = _adviceCommand;

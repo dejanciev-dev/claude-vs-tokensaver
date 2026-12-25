@@ -98,7 +98,6 @@ namespace ClaudeVS.ToolWindow
         public static readonly Brush Subtle = Freeze(Color.FromArgb(0x1E, 0x80, 0x80, 0x80));
         public static readonly Brush Hover = Freeze(Color.FromArgb(0x33, 0x80, 0x80, 0x80));
         public static readonly Brush Pressed = Freeze(Color.FromArgb(0x4D, 0x80, 0x80, 0x80));
-        public static readonly Brush Error = Freeze(Color.FromRgb(0xE0, 0x6C, 0x5C));
 
         /// <summary>
         /// Accent colors in the spirit of the Claude Code panel in VS Code and the terminal: status dots on tool

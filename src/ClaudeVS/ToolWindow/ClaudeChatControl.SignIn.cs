@@ -55,7 +55,7 @@ namespace ClaudeVS.ToolWindow
             _signInBanner.Inlines.Clear();
             _signInBanner.Inlines.Add(new Run((reached ? "⛔ " : "⚠ ") + text + " "));
             _signInBanner.Inlines.Add(PermLink("Sign in", "Opens a console running `" + SignInExpiry.LoginCommand + "` (your browser opens to sign in)", RunSignIn));
-            _signInBanner.Foreground = reached ? ChatTheme.Error : Brushes.DarkOrange;
+            _signInBanner.Foreground = NoticeColor(reached);
             _signInBanner.ToolTip = _signInExpiresUtc != null
                 ? $"Claude Code's stored claude.ai sign-in ends {_signInExpiresUtc.Value.ToLocalTime():f}.\nSign in again to renew it; on a build server, `claude setup-token` makes a long-lived token."
                 : "Sign in again with `" + SignInExpiry.LoginCommand + "`.";

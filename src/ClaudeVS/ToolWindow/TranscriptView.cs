@@ -270,7 +270,7 @@ namespace ClaudeVS.ToolWindow
             {
                 if (i > 0) _plain.Inlines.Add(new LineBreak());
                 var run = new Run(parts[i].Trim());
-                if (error) run.Foreground = ChatTheme.Error;
+                if (error) run.Foreground = ChatTheme.Accents(Box).Failure;
                 _plain.Inlines.Add(run);
             }
             ScrollToEndIfNear();
@@ -1596,7 +1596,9 @@ namespace ClaudeVS.ToolWindow
                     if (src.Count > MaxReviewLines)
                     {
                         lines.Inlines.Add(new LineBreak());
-                        lines.Inlines.Add(new Run($"  … {src.Count - MaxReviewLines} more lines") { Foreground = Brushes.Gray });
+                        var more = new Run($"  … {src.Count - MaxReviewLines} more lines");
+                        more.SetResourceReference(TextElement.ForegroundProperty, EnvironmentColors.SystemGrayTextBrushKey);
+                        lines.Inlines.Add(more);
                     }
                 }
                 Add(h.OldLines, "−", accents.Failure);

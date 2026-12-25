@@ -4662,8 +4662,9 @@ themes: warnings (`DarkOrange`) read 2.2:1 in the light ones, errors 3:1, termin
       Only those that read less are moved: yellow, cyan, green and gray in the light themes, red, blue and gray in the
       dark ones. `Test_CodeColors` checks them against the themes' backgrounds; 410 offline tests pass, Release build clean.
       Not yet run in VS
-- [ ] **Warnings, errors and grays from the theme's accents.** The usage limit and sign-in banners, the /compact advice, "not
-      responding", errors in the chat, the agents panel's tags, the review card's "more lines"
+- [x] **Warnings, errors and grays from the theme's accents.** The usage limit and sign-in banners, the /compact advice, "not
+      responding", errors in the chat, the agents panel's tags, the review card's "more lines". Being accents, they follow a
+      theme change too. Release build clean. Not yet run in VS: the banners need a usage limit or a sign-in about to end
 - [ ] **A folded group of rows keeps the new theme's colors when it is opened.** It went back to those of the theme it was
       drawn in
 

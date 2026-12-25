@@ -135,6 +135,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- **Warnings and errors are readable in the light themes.** The usage limit and sign-in notices were orange on white (2.2:1),
+  errors in the chat and "Not responding" a pale red (3:1). They use the theme's own amber and red now.
 - **Code, diffs and command output are easier to read, and follow the theme.** Comments and the + of an added line were too
   faint on a diff's green line, and so were yellow and cyan output in the light themes. All these colors now have a contrast
   of 4.5:1 or more, and what is already in the chat changes with **Tools → Theme** when you go from dark to light or back.
