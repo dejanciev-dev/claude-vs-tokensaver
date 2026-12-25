@@ -4554,7 +4554,12 @@ makes it work.
       `CommandCatalog`, kept by the session and over a new chat in the same folder. Your files' own descriptions stay. A
       command that takes something goes into the box from the `/` menu, where it was sent without it.
       `Test_CommandCatalog_2_1_358`, `Test_SlashCommands_Told`; 405 offline tests pass, Release build clean. Not yet run in VS
-- [ ] **A command added while the chat is open works.** Claude Code reads its commands again before one it hasn't listed goes.
+- [x] **A command added while the chat is open works.** Claude Code reads its commands again before one it hasn't listed goes.
+      The chat didn't offer one either until a new chat: the folders are read again when you type `/` or open the menu. And
+      each turn's `init` repeats the list Claude Code read when it started, so Phase 131's rule (missing from a later list:
+      left out) hid a new command after the next turn; `CommandCatalog.ReadUtc` is when it was really read.
+      `ClaudeSession.HasCommandAsync`. `Test_Session_HasCommand` (with the stand-in for `claude`),
+      `Test_SlashCommands_CommandName`; 407 offline tests pass, Release build clean. Not yet run in VS
 - [ ] **A mistyped command asks first.** "/frist isn't a command here. Did you mean /first?" before it costs a turn; a path
       such as `/usr/bin` at the start of a message isn't taken for one.
 - [ ] **Skills found while typing.** The list while typing leaves skills out, and says "No matching command" for `/pdf`,

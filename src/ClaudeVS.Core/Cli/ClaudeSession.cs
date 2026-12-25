@@ -543,8 +543,35 @@ namespace ClaudeVS.Core.Cli
             return r == null ? null : SkillRow.ParseDialog(r);
         }
 
+        /// <summary>
+        /// Whether Claude Code has the command <paramref name="name"/> (without the '/'), after it has read its commands again
+        /// if it didn't list it: one added while it runs works from then on (Phase 144, verified with 2.1.358). Starts the
+        /// process if needed; no model call. Null when it can't be said (an older Claude Code, or no answer).
+        /// </summary>
+        public async Task<bool?> HasCommandAsync(string name)
+        {
+            EnsureRunning();
+            var init = _initialize;
+            if (init == null || await Task.WhenAny(init, Task.Delay(TimeSpan.FromSeconds(20))).ConfigureAwait(false) != init) return null;
+            try
+            {
+                await init.ConfigureAwait(false);
+                if (Commands == null) return null;
+                if (Commands.Find(name) != null) return true;
+                if (await ReloadSkillsAsync().ConfigureAwait(false) == null) return null;
+            }
+            catch (InvalidOperationException) { return null; } // refused, or the process has ended
+            return Commands.Find(name) != null; // the new list comes ahead of the answer
+        }
+
         /// <summary>Re-reads skills after their settings changed, so this session uses the new states.</summary>
-        public Task<JObject> ReloadSkillsAsync() => RequestAsync(new JObject { ["subtype"] = "reload_skills" }, TimeSpan.FromSeconds(20));
+        public async Task<JObject> ReloadSkillsAsync()
+        {
+            var asked = DateTime.UtcNow;
+            var r = await RequestAsync(new JObject { ["subtype"] = "reload_skills" }, TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+            if (r != null && Commands is CommandCatalog c) c.ReadUtc = asked; // no new list comes when nothing changed
+            return r;
+        }
 
         /// <summary>MCP servers and their status (no model call; starts the process if needed).</summary>
         public async Task<List<McpServerRow>> GetMcpServersAsync()

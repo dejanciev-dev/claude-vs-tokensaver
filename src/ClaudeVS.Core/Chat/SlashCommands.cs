@@ -72,6 +72,7 @@ namespace ClaudeVS.Core.Chat
             var runnable = new HashSet<string>(slashCommands ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
             if (catalog != null)
             {
+                listedUtc = catalog.ReadUtc;
                 foreach (var c in catalog.Commands) { runnable.Add(c.Name); runnable.UnionWith(c.Aliases); }
                 skills = (skills ?? Enumerable.Empty<string>()).Concat(catalog.Commands.Where(c => c.IsSkill).Select(c => c.FullName));
             }
@@ -134,6 +135,19 @@ namespace ClaudeVS.Core.Chat
             if (!t.StartsWith("/")) return null;
             string rest = t.Substring(1);
             return rest.IndexOfAny(new[] { ' ', '\t', '\r', '\n' }) >= 0 ? null : rest;
+        }
+
+        /// <summary>
+        /// The command a message would run, to be checked before it goes: "review" for "/review the parser". Null for a path
+        /// ("/usr/bin is full"), a lone '/' and an MCP server's prompt (those join when the server has connected).
+        /// </summary>
+        public static string CommandName(string text)
+        {
+            string t = Normalize(text);
+            if (!t.StartsWith("/")) return null;
+            string name = t.Substring(1).Split(new[] { ' ', '\t', '\r', '\n' }, 2)[0];
+            return name.Length > 0 && name.All(c => char.IsLetterOrDigit(c) || "_-:.".IndexOf(c) >= 0) && char.IsLetterOrDigit(name[0])
+                && !name.StartsWith("mcp__", StringComparison.OrdinalIgnoreCase) ? name : null;
         }
 
         /// <summary>What follows "/name" in the prompt, "" with nothing after it; null when it isn't that command.</summary>
