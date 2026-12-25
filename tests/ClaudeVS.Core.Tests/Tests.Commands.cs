@@ -93,6 +93,12 @@ namespace ClaudeVS.Core.Tests
 
             var after = SlashCommands.WithSkills(files, new[] { "anthropic-skills:pdf", "doctor", "code-review" }, new[] { "first", "anthropic-skills:pdf", "doctor", "code-review" }, DateTime.UtcNow, catalog);
             Eq(all.Count, after.Count, "init's list adds nothing twice");
+            string Typed(string text) => string.Join(",", SlashCommands.MatchTyped(all, text).Select(c => c.Name));
+            Eq("btw,compact,first,rename", Typed("/"), "skills stay out of the whole list");
+            Eq("compact", Typed("/co"), "and while a command matches");
+            Eq("anthropic-skills:pdf", Typed("/pd"), "nothing else: the skill");
+            Eq("", Typed("/zz"));
+
             // A turn's init repeats the list Claude Code read when it started: a file written since stays offered
             files.Add(new SlashCommand { Name = "added", Source = "project", WrittenUtc = catalog.ReadUtc.AddSeconds(1) });
             True(SlashCommands.WithSkills(files, null, new[] { "first" }, catalog.ReadUtc.AddMinutes(5), catalog).Any(c => c.Name == "added"), "newer than the list, older than the last init");

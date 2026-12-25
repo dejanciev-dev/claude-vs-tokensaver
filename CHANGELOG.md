@@ -14,6 +14,8 @@ All notable changes to this project are listed here. The format follows
 - **A command added while the chat is open works.** A new file in `.claude/commands` is in the list as soon as you type `/`,
   and Claude Code reads its commands again before it goes. Before, Claude got `/name` as text, and the turn went on saying
   that there is no such command.
+- **Skills in the list while typing**, when no command matches: `/pd` finds `/anthropic-skills:pdf`. It said "No matching
+  command", though the skill runs.
 - **What each command does and takes.** Skills in the `/` menu say what they do, not only which plugin they are from, and
   commands show their arguments (`/review <file> [note]`), in the list while typing and under the box too. A command that
   takes something goes into the box from the menu to be finished; before, it was sent as it was.
