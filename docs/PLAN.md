@@ -3403,7 +3403,7 @@ check what is on screen, not only what was parsed.
       to its commit. Writing it found that *Output* and its **Copy** kept the "Shell cwd was reset to …" line (only the
       ⎿ line dropped it): `ToolCallView.OutputText` drops it there too (`Test_ToolData_NoOutput_RealCli_2_1_319`). Not
       yet run in VS
-- [ ] **Find, export and your prompts.** `Ctrl+F` in the chat finds a word in an answer and in a tool row and says
+- [x] **Find, export and your prompts.** `Ctrl+F` in the chat finds a word in an answer and in a tool row and says
       "1 of N". `/` → *Export conversation…* as a web page writes a file holding the cost line and the folded output.
       `Ctrl+Up` with text typed brings back only the prompts with it, and *Go to prompt* scrolls to the one picked. The
       keyboard question card (↑ ↓, Enter) and `Esc` stopping a turn are checked the same way. Failures fixed in this item
@@ -3438,9 +3438,11 @@ check what is on screen, not only what was parsed.
       **Rerun of `find` (2026-12-25): 8 of 9 checks, 44 s.** The Save dialog opens now, and the web page has the cost line and
       the folded output, but under the default name: the dialog seems to rewrite the name after its type changes, over the
       one the test had set. A third run, which waited for that, had the same result: the dialog shows a name set through UI
-      Automation but saves under its own. The test now takes the name the dialog proposes; not yet run again.
+      Automation but saves under its own. The test now takes the name the dialog proposes, and `find` passes whole (13 of 13,
+      39 s), so each of the ten steps has passed, though not yet all in one run.
       **Visual Studio "stopped responding for 7 seconds" and named this extension**, in each of these reruns at the first
-      prompt. The UI test now watches for stalls of 2 s or more (`Stalls`), which led to the cause: Phase 145
+      prompt. The UI test now watches for stalls of 2 s or more (`Stalls`), which led to the cause: Phase 145. With that
+      fixed, the last run saw none
 
 ## Phase 118 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.333–2.1.334)
 
@@ -4613,7 +4615,8 @@ The extension launched it on the UI thread.
       start goes on for the next), and a skill's state (`claude edit-skill-overrides`)
 
 `Test_SlowStart` launches a stand-in with a delay of 1.2 s; 409 offline tests pass. Live: restart, mcp-restart, queued,
-edit-review-interrupt, haiku-router, session, dialogs and commands pass ($0.08). Not yet run in Visual Studio since.
+edit-review-interrupt, haiku-router, session, dialogs and commands pass ($0.08). In Visual Studio (`-Steps find`): no stall of 2 s or more and no
+UI delay in its log, where each run before had one of 6–7 s.
 ## Working in Visual Studio — daily loop
 
 1. Core logic change → edit in `ClaudeVS.Core` → run tests (`ClaudeVS.Core.Tests` → Set as Startup → Ctrl+F5, or `dotnet run` in its folder).
