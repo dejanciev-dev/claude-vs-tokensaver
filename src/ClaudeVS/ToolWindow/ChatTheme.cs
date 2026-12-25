@@ -111,8 +111,8 @@ namespace ClaudeVS.ToolWindow
 
         public static readonly AccentSet DarkAccents = new AccentSet
         {
-            Success = Hex("#4EC27A"),
-            Failure = Hex("#F1707B"),
+            Success = Hex(Core.Markdown.CodeColors.DarkSuccess),
+            Failure = Hex(Core.Markdown.CodeColors.DarkFailure),
             Running = Hex("#E2B93D"),
             Code = Hex("#B1B9F9"),     // the terminal's periwinkle for code
             CodeBack = Freeze(Color.FromArgb(0x2A, 0xB1, 0xB9, 0xF9)),
@@ -125,8 +125,8 @@ namespace ClaudeVS.ToolWindow
         // #2E8B57 read 3.5:1 on the working line, #B07D00 and #C15F3C were under 4.5 on white, #5363D6 code 4.2:1 on its tint).
         public static readonly AccentSet LightAccents = new AccentSet
         {
-            Success = Hex("#19703F"),
-            Failure = Hex("#C72E3A"),
+            Success = Hex(Core.Markdown.CodeColors.LightSuccess),
+            Failure = Hex(Core.Markdown.CodeColors.LightFailure),
             Running = Hex("#845D00"),
             Code = Hex("#4453C4"),
             CodeBack = Freeze(Color.FromArgb(0x1E, 0x57, 0x69, 0xF7)),
@@ -143,7 +143,7 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>Each brush of <paramref name="from"/> to the same accent in <paramref name="to"/> (by reference: the brushes are shared and frozen).</summary>
-        public static IReadOnlyDictionary<Brush, Brush> AccentSwap(AccentSet from, AccentSet to)
+        public static Dictionary<Brush, Brush> AccentSwap(AccentSet from, AccentSet to)
         {
             var map = new Dictionary<Brush, Brush>();
             foreach (var f in typeof(AccentSet).GetFields())

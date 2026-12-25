@@ -47,6 +47,7 @@ namespace ClaudeVS.ToolWindow
             var now = ChatTheme.Accents(this);
             if (ReferenceEquals(now, _accentsDrawn)) return;
             var swap = ChatTheme.AccentSwap(_accentsDrawn, now);
+            foreach (var code in TranscriptView.CodeSwap(toDark: ReferenceEquals(now, ChatTheme.DarkAccents))) swap[code.Key] = code.Value; // Phase 146
             _accentsDrawn = now;
             var seen = new HashSet<DependencyObject>();
             Retint(this, swap, seen);
