@@ -1003,15 +1003,11 @@ namespace ClaudeVS.ToolWindow
             ShowOutput(row, raw);
         }
 
-        // The 16 terminal colors (Phase 104), readable on dark and light backgrounds (as VS Code's terminal); black and
-        // white are the theme's own gray and text, so they never vanish into the background.
-        private static readonly Brush[] DarkTerminal = TerminalPalette("#808080", "#F14C4C", "#23D18B", "#E5E510", "#3B8EEA", "#D670D6", "#29B8DB", null,
-                                                                       "#808080", "#F14C4C", "#23D18B", "#F5F543", "#3B8EEA", "#D670D6", "#29B8DB", null);
-        private static readonly Brush[] LightTerminal = TerminalPalette("#808080", "#CD3131", "#00841C", "#949800", "#0451A5", "#BC05BC", "#0598BC", null,
-                                                                        "#808080", "#CD3131", "#14A30F", "#B5BA00", "#0451A5", "#BC05BC", "#0598BC", null);
+        // The 16 terminal colors (Phase 104), from CodeColors; null is the theme's own text color. Shared, so a theme change can swap them.
+        private static readonly Brush[] DarkTerminal = TerminalPalette(true), LightTerminal = TerminalPalette(false);
 
-        private static Brush[] TerminalPalette(params string[] hex) =>
-            hex.Select(h => h == null ? null : Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString(h)))).ToArray();
+        private static Brush[] TerminalPalette(bool dark) => Enumerable.Range(0, 16).Select(i => CodeColors.Terminal(i, dark))
+            .Select(h => h == null ? null : Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString(h)))).ToArray();
 
         /// <summary>
         /// The links in a tool's output (Phase 105): file references (compiler errors, stack traces, path:line) open
@@ -2543,7 +2539,7 @@ namespace ClaudeVS.ToolWindow
         private static Dictionary<CodeSurface, CodeBrushes> AllSurfaces(bool dark) =>
             ((CodeSurface[])Enum.GetValues(typeof(CodeSurface))).ToDictionary(s => s, s => new CodeBrushes(dark, s));
 
-        /// <summary>Each code brush of the dark themes to its light one, or back: for code and diffs already drawn when the theme changes.</summary>
+        /// <summary>Each code and terminal brush of the dark themes to its light one, or back: for what is already drawn when the theme changes.</summary>
         internal static IEnumerable<KeyValuePair<Brush, Brush>> CodeSwap(bool toDark)
         {
             foreach (var surface in DarkCode.Keys)
@@ -2554,6 +2550,9 @@ namespace ClaudeVS.ToolWindow
                 yield return new KeyValuePair<Brush, Brush>(from.Sign, to.Sign);
                 yield return new KeyValuePair<Brush, Brush>(from.Back, to.Back);
             }
+            Brush[] was = toDark ? LightTerminal : DarkTerminal, now = toDark ? DarkTerminal : LightTerminal;
+            for (int i = 0; i < was.Length; i++)
+                if (was[i] != null && now[i] != null) yield return new KeyValuePair<Brush, Brush>(was[i], now[i]);
         }
 
         /// <summary>Dark or light colors, from the brightness of the tool window background.</summary>

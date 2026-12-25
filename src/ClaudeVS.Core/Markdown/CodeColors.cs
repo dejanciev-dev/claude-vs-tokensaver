@@ -38,6 +38,20 @@ namespace ClaudeVS.Core.Markdown
         /// <summary>The color of <paramref name="kind"/> on <paramref name="surface"/>.</summary>
         public static string Of(SyntaxKind kind, bool dark, CodeSurface surface) => Readable((dark ? Dark : Light)[kind], dark, surface);
 
+        // The 16 terminal colors as VS Code's terminal has them; null (white) is the theme's own text color, which never
+        // vanishes into the background. Black is gray for the same reason.
+        private static readonly string[] LightTerminal = { "#808080", "#CD3131", "#00841C", "#949800", "#0451A5", "#BC05BC", "#0598BC", null,
+                                                           "#808080", "#CD3131", "#14A30F", "#B5BA00", "#0451A5", "#BC05BC", "#0598BC", null };
+        private static readonly string[] DarkTerminal = { "#808080", "#F14C4C", "#23D18B", "#E5E510", "#3B8EEA", "#D670D6", "#29B8DB", null,
+                                                          "#808080", "#F14C4C", "#23D18B", "#F5F543", "#3B8EEA", "#D670D6", "#29B8DB", null };
+
+        /// <summary>One of the 16 colors of a command's output (<see cref="Cli.TerminalSpan.Color"/>) in the chat; null for the text color.</summary>
+        public static string Terminal(int color, bool dark)
+        {
+            string c = (dark ? DarkTerminal : LightTerminal)[color];
+            return c == null ? null : Readable(c, dark, CodeSurface.Plain);
+        }
+
         /// <summary>The color of a changed line's + or -.</summary>
         public static string Sign(bool dark, CodeSurface surface) => Readable(Accent(dark, surface), dark, surface);
 
