@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ClaudeVS.Core.Cli;
 
 namespace ClaudeVS.Core.Chat
 {
@@ -9,6 +10,10 @@ namespace ClaudeVS.Core.Chat
     {
         public string Name { get; set; }        // without the leading '/'
         public string Description { get; set; }
+        /// <summary>What it takes, as Claude Code says it (Phase 144): "&lt;file&gt; [note]"; null when nothing, or not known.</summary>
+        public string Hint { get; set; }
+        /// <summary>"&lt;file&gt; [note] — Reviews a file", for one line under the name; "" with neither.</summary>
+        public string Summary => string.Join(" — ", new[] { Hint, Description }.Where(s => !string.IsNullOrWhiteSpace(s)));
         /// <summary>"built-in", "project" or "user".</summary>
         public string Source { get; set; }
         /// <summary>
@@ -42,8 +47,8 @@ namespace ClaudeVS.Core.Chat
         {
             new SlashCommand { Name = "compact", Description = "Summarize the conversation to shrink context", Source = "built-in" },
             // The chat's own: Claude Code answers "/btw isn't available in this environment" here (2.1.358)
-            new SlashCommand { Name = SideQuestion, Description = "Ask on the side, also while Claude works: it stays out of the conversation", Source = "built-in" },
-            new SlashCommand { Name = Rename, Description = "Name this conversation", Source = "built-in" },
+            new SlashCommand { Name = SideQuestion, Description = "Ask on the side, also while Claude works: it stays out of the conversation", Hint = "<question>", Source = "built-in" },
+            new SlashCommand { Name = Rename, Description = "Name this conversation", Hint = "[name]", Source = "built-in" },
         };
 
         public static List<SlashCommand> Discover(string solutionDir, string userHome)
@@ -59,11 +64,17 @@ namespace ClaudeVS.Core.Chat
         /// Adds the skills Claude Code reports in <c>init</c> (2.1.319) that you can run yourself: names in both
         /// <c>skills</c> and <c>slash_commands</c>, so Claude-only skills and the built-in commands (many need the
         /// terminal) stay out. Commands already listed (built-in, project, user) win; source "skill".
+        /// <paramref name="catalog"/> (Phase 144) says what each does and takes, and has the skills before the first <c>init</c>.
         /// </summary>
-        public static List<SlashCommand> WithSkills(IEnumerable<SlashCommand> commands, IEnumerable<string> skills, IEnumerable<string> slashCommands, DateTime? listedUtc = null)
+        public static List<SlashCommand> WithSkills(IEnumerable<SlashCommand> commands, IEnumerable<string> skills, IEnumerable<string> slashCommands, DateTime? listedUtc = null, CommandCatalog catalog = null)
         {
             var list = new List<SlashCommand>(commands ?? Enumerable.Empty<SlashCommand>());
             var runnable = new HashSet<string>(slashCommands ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            if (catalog != null)
+            {
+                foreach (var c in catalog.Commands) { runnable.Add(c.Name); runnable.UnionWith(c.Aliases); }
+                skills = (skills ?? Enumerable.Empty<string>()).Concat(catalog.Commands.Where(c => c.IsSkill).Select(c => c.FullName));
+            }
             // A project or user command Claude Code didn't load (Phase 128; 2.1.340 skips one whose frontmatter is over
             // 64 KB, probed with 2.1.341) would go to Claude as text: left out once Claude Code's list is known. Not one
             // written after that list came (Phase 131, as VS Code 2.1.349): it is new, and the next session lists it
@@ -77,8 +88,18 @@ namespace ClaudeVS.Core.Chat
                 int colon = s.IndexOf(':');
                 list.Add(new SlashCommand { Name = s, Source = "skill", Description = colon > 0 ? "from plugin " + s.Substring(0, colon) : "" });
             }
-            return list;
+            return catalog == null ? list : list.Select(c => Told(c, catalog.Find(c.Name))).ToList();
         }
+
+        // Your files' and the chat's own descriptions stay; a copy, as the built-in ones are shared
+        private static SlashCommand Told(SlashCommand c, CommandInfo info) => info == null ? c : new SlashCommand
+        {
+            Name = c.Name,
+            Source = c.Source,
+            WrittenUtc = c.WrittenUtc,
+            Hint = c.Hint ?? info.Hint,
+            Description = c.Source == "skill" && info.Description.Length > 0 || string.IsNullOrEmpty(c.Description) ? info.Description : c.Description,
+        };
 
         /// <summary>
         /// Commands for what follows the '/' in <paramref name="typed"/>: names that start with it first, then names

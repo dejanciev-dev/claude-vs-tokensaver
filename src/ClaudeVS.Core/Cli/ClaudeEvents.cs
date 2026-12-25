@@ -257,6 +257,11 @@ namespace ClaudeVS.Core.Cli
         /// session after /clear, which keeps the name.
         /// </summary>
         Named,
+        /// <summary>
+        /// Claude Code has other commands now (Phase 144, <c>commands_changed</c>, verified with 2.1.358): the whole list, in
+        /// Payload (see <see cref="CommandCatalog"/>). After <c>reload_skills</c>, and when Claude comes upon a folder with skills.
+        /// </summary>
+        CommandsChanged,
     }
 
     /// <summary>The phase of the main agent's current response (<see cref="ClaudeEventKind.Activity"/>).</summary>

@@ -85,15 +85,24 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             string dir = VsContext.GetSolutionDirectory() == null ? null : WorkFolder; // the folder Claude Code runs in
-            if (!force && _commandsDir != null && string.Equals(dir, _commandsDir, StringComparison.OrdinalIgnoreCase)) return;
+            bool sameFolder = _commandsDir != null && string.Equals(dir ?? "", _commandsDir, StringComparison.OrdinalIgnoreCase);
+            var told = _session?.Commands;
+            bool newList = told != null && told != _cliCatalog;
+            if (sameFolder && !newList && !force) return;
+            if (newList) _cliCatalog = told;
+            else if (!sameFolder && told == null) _cliCatalog = null; // another folder's list
+            if (!sameFolder || force || newList) _fileCommands = SlashCommands.Discover(dir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
             _commandsDir = dir ?? "";
-            _fileCommands = SlashCommands.Discover(dir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands, _cliCommandsUtc);
+            ListCommands();
         }
+
+        private void ListCommands() => _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands, _cliCommandsUtc, _cliCatalog);
 
         // Your .claude/commands, and the skills Claude Code reported in its last init (2.1.319).
         private List<SlashCommand> _fileCommands = new List<SlashCommand>(SlashCommands.BuiltIn);
         private IReadOnlyList<string> _cliSkills, _cliSlashCommands;
+        // What each does and takes, from Claude Code's start on (Phase 144); a new chat keeps it until its own comes
+        private CommandCatalog _cliCatalog;
         // When that list came: a command file written since may be new, so it stays offered (Phase 131)
         private DateTime? _cliCommandsUtc;
 
@@ -103,14 +112,10 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             if (ev.Skills == null || ev.SlashCommands == null) return;
             _cliCommandsUtc = DateTime.UtcNow; // the same list again still says a file written before it wasn't loaded
-            if (_cliSkills != null && _cliSkills.SequenceEqual(ev.Skills) && _cliSlashCommands.SequenceEqual(ev.SlashCommands))
-            {
-                _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands, _cliCommandsUtc);
-                return;
-            }
             _cliSkills = ev.Skills;
             _cliSlashCommands = ev.SlashCommands;
-            _commands = SlashCommands.WithSkills(_fileCommands, _cliSkills, _cliSlashCommands, _cliCommandsUtc);
+            _cliCatalog = _session?.Commands ?? _cliCatalog;
+            ListCommands();
         }
 
         /// <summary>Session picker like VS Code's: search box, titles, compact ages ("5m", "2d").</summary>

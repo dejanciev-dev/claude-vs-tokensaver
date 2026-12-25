@@ -89,7 +89,7 @@ namespace ClaudeVS.ToolWindow
                 RefreshCommands();
                 var chosen = SlashCommands.TypedName(_prompt.Text) == null ? SlashCommands.Match(_commands, _prompt.Text).FirstOrDefault() : null;
                 _route.Text = chosen != null
-                    ? "/" + chosen.Name + (string.IsNullOrWhiteSpace(chosen.Description) ? "" : " — " + chosen.Description)
+                    ? "/" + chosen.Name + (chosen.Summary.Length == 0 ? "" : (chosen.Hint == null ? " — " : " ") + chosen.Summary)
                     : _commandPopup.IsOpen && _commandMatches.Count > 0 ? "↑ ↓ to choose · Tab or Enter to insert · Esc to close" : "";
                 return;
             }
