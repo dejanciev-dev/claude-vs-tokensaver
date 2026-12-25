@@ -4658,7 +4658,10 @@ is still at 2.1.358, the version tested. Phase 146 left terminal output with its
 found colors that the `themes` step never sees, as nothing in it brings them up. Measured on the tool windows of VS 2026's
 themes: warnings (`DarkOrange`) read 2.2:1 in the light ones, errors 3:1, terminal yellow and cyan 2 to 3.2:1, gray 3.7:1.
 
-- [ ] **Terminal output reads 4.5:1 or more, and follows a theme change.** The 16 colors go through `CodeColors` as code does
+- [x] **Terminal output reads 4.5:1 or more, and follows a theme change.** The 16 colors go through `CodeColors` as code does.
+      Only those that read less are moved: yellow, cyan, green and gray in the light themes, red, blue and gray in the
+      dark ones. `Test_CodeColors` checks them against the themes' backgrounds; 410 offline tests pass, Release build clean.
+      Not yet run in VS
 - [ ] **Warnings, errors and grays from the theme's accents.** The usage limit and sign-in banners, the /compact advice, "not
       responding", errors in the chat, the agents panel's tags, the review card's "more lines"
 - [ ] **A folded group of rows keeps the new theme's colors when it is opened.** It went back to those of the theme it was

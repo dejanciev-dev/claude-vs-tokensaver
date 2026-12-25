@@ -28,6 +28,18 @@ namespace ClaudeVS.Core.Tests
                         True(CodeColors.Ratio(sign, on) >= CodeColors.Least, $"the sign {sign} on {surface} {on} ({back}) reads {CodeColors.Ratio(sign, on):0.00}:1");
                     }
 
+            // A command's output (Phase 147): the 16 terminal colors on the chat itself; white is the text color
+            foreach (bool isDark in new[] { false, true })
+                for (int i = 0; i < 16; i++)
+                {
+                    string c = CodeColors.Terminal(i, isDark);
+                    if (i % 8 == 7) { True(c == null, "white is the theme's text color"); continue; }
+                    foreach (string back in isDark ? dark : light)
+                        True(CodeColors.Ratio(c, back) >= CodeColors.Least, $"terminal color {i} {c} on {back} reads {CodeColors.Ratio(c, back):0.00}:1");
+                }
+            Eq("#0451A5", CodeColors.Terminal(4, false), "blue reads well in the light themes as it is");
+            Eq("#23D18B", CodeColors.Terminal(2, true), "green in the dark ones too");
+
             // What the UI test saw (Light, a line added): the tint, and the + that read 4.2:1
             Eq("#C8DBD0", CodeColors.Surface("#F9F9F9", false, CodeSurface.Added), "the added line in Light");
             True(CodeColors.Ratio("#19703F", "#C7DBD0") < 4.3, "as measured");
