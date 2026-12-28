@@ -22,7 +22,8 @@
     (a few cents). Their screenshots of failures go to the sample's temp folder.
 .PARAMETER Steps
     With -Ui: which steps, comma-separated (window, conversation, selection, references, setup, themes, answers, code, tools, find). All by default.
-    `shots`, on its own, makes the pictures for README and the Marketplace.
+    `shots`, only when named, makes the pictures for README and the Marketplace, with the sample under C:\Users\Public,
+    as they are published and show its path.
 .EXAMPLE
     pwsh tests/ui-smoke/ui-smoke.ps1
 .EXAMPLE
@@ -103,7 +104,11 @@ $p = Start-Process (Join-Path $ide 'devenv.exe') -Wait -PassThru -ArgumentList "
 if ($p.ExitCode -ne 0) { Stop-Smoke "devenv /updateconfiguration exit $($p.ExitCode)" }
 
 # --- the sample solution, under git
-$work = Join-Path $env:TEMP "claude-ui-smoke\$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$work = Join-Path $env:TEMP "claude-ui-smoke\$stamp"
+# The pictures are published, and commands show the sample's full path (an agent puts `cd "<folder>" &&` before its own):
+# a folder without the Windows account's name in it. The chat shows its last part, so that is "Sample".
+if (($Steps -split ',').Trim() -contains 'shots') { $work = Join-Path $env:PUBLIC "claude-ui-smoke\$stamp\Sample" }
 New-Item -ItemType Directory $work -Force | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'sample\*') $work -Recurse
 Remove-Item (Join-Path $work 'Sample\bin'), (Join-Path $work 'Sample\obj') -Recurse -Force -ErrorAction SilentlyContinue

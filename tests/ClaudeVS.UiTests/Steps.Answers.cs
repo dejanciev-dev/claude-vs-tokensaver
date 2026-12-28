@@ -119,10 +119,10 @@ namespace ClaudeVS.UiTests
             report.Check(chat.Named("C# · 3 lines") != null, "its header reads \"C# · 3 lines\"");
 
             // 2. A long answer streams, and the chat still scrolls: each scroll is answered within 200 ms.
-            Scrolls(chat, report);
+            Scrolls(vs, chat, report);
         }
 
-        private static void Scrolls(Chat chat, Report report)
+        private static void Scrolls(VsInstance vs, Chat chat, Report report)
         {
             var conversation = chat.Conversation;
             var scroll = ScrollOf(conversation);
@@ -133,9 +133,11 @@ namespace ClaudeVS.UiTests
             report.Check(streaming, "the long answer streams in");
             var times = new List<double>();
             string slowest = "";
-            void Took(double ms, string where)
+            var window = vs.Process.MainWindowHandle;
+            void Scroll(double percent, string where)
             {
-                if (times.Count == 0 || ms > times.Max()) slowest = $"scroll {times.Count + 1}, {where}, at {DateTime.Now:HH:mm:ss.f} with {Ui.Text(conversation).Length} characters";
+                var (ms, answer) = Stalls.Timed(window, () => scroll.SetScrollPercent(ScrollPattern.NoScroll, percent));
+                if (times.Count == 0 || ms > times.Max()) slowest = $"scroll {times.Count + 1}, {where}, at {DateTime.Now:HH:mm:ss.f} with {Ui.Text(conversation).Length} characters; the window answered within {answer:0} ms meanwhile";
                 times.Add(ms);
             }
             Ui.Doing = "scroll while the answer streams";
@@ -143,13 +145,9 @@ namespace ClaudeVS.UiTests
             while (streaming && chat.Busy && times.Count < 20)
             {
                 int length = Ui.Text(conversation).Length;
-                var watch = Stopwatch.StartNew();
                 // Up a third, then back to the end, as a reader would: each one a call the UI thread must answer.
-                scroll.SetScrollPercent(ScrollPattern.NoScroll, 33);
-                Took(watch.Elapsed.TotalMilliseconds, "up");
-                watch.Restart();
-                scroll.SetScrollPercent(ScrollPattern.NoScroll, 100);
-                Took(watch.Elapsed.TotalMilliseconds, "to the end");
+                Scroll(33, "up");
+                Scroll(100, "to the end");
                 Thread.Sleep(300);
                 if (Ui.Text(conversation).Length > length) grew++;
             }

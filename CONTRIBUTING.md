@@ -140,9 +140,10 @@ counted and an open one's counted; `/` → *Export conversation…* as a web pag
 file checked for the cost line, the folded output and no "Shell cwd" note; `/` → *Go to prompt…* scrolls up to the
 first prompt. Prompts go in through the box's value and the Send button, not through keys, so `Ctrl+Up`, the question
 card's arrows and `Esc` are left to MANUAL-CHECKS, where each row the test does names its step.
-Step `shots` isn't one of the ten and runs on its own (`-Steps shots`): it saves the pictures for README and the Marketplace,
+Step `shots` isn't one of the ten and runs only when asked for (`-Steps shots`): it saves the pictures for README and the Marketplace,
 `setup`, `chat` and `permission` in Light and Dark, to the output folder. Its prompts go through Auto, so a turn may use
-Sonnet. Look at the pictures before they go to `docs/images`: they are published.
+Sonnet. Its sample goes under `C:\Users\Public\claude-ui-smoke`, as commands show the folder's path, which in the temp
+folder has your Windows account's name. Look at the pictures before they go to `docs/images`: they are published.
 `-Steps` picks steps. Each check prints ✓ or ✗; a failure saves a screenshot of Visual Studio next to the sample, and
 a missing Options entry prints what the window holds. The runner closes menus by collapsing them, never with keys,
 so a key never lands in another window; still, Visual Studio comes to the front, so run it when the PC is free. When
