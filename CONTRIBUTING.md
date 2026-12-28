@@ -126,7 +126,8 @@ contrast of the chat's text from its pixels, at the conversation's end and top: 
 bold and code mid-sentence, a task list, a C# block, `2 ** 10` and a lone `|`), so what is checked is the chat's
 drawing, not the model's wording: no Markdown marks in the text UI Automation reads, the struck word struck, the bold
 bold, the code in a monospace font, the table a 3 × 2 grid, the block with *Copy*, *Insert* and "C# · 3 lines"; then
-the chat is scrolled while a 2,000-word answer streams, each scroll answered within 200 ms. Step `code` (MANUAL-CHECKS
+the chat is scrolled while a 2,000-word answer streams, the window answering within 200 ms at each scroll (one call may
+take longer when the window itself wasn't busy: UI Automation's own wait). Step `code` (MANUAL-CHECKS
 §31 and §33, two Haiku turns): *Insert* of a C# block into `Calculator.cs` (indented to fit, CRLF kept, one *Undo*),
 a diff's *Insert* (only its new side) into an empty file, then file links: a Markdown link with line and column,
 `path:line`, a link with no line (the caret stays where it was), a folder (a link, not clicked: it opens File
