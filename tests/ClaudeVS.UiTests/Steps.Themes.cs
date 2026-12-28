@@ -97,7 +97,7 @@ namespace ClaudeVS.UiTests
         /// <summary>Screenshot of the chat in this theme, and the contrast of its text.</summary>
         private static void CheckContrast(VsInstance vs, Chat chat, Report report, string theme, string output)
         {
-            if (!vs.InFront) { report.Fail($"{theme}: Visual Studio isn't in front, so its pixels can't be read"); return; }
+            if (!Ui.WaitUntil(() => vs.InFront, 10)) { report.Fail($"{theme}: Visual Studio isn't in front, so its pixels can't be read"); return; }
             var b = chat.Root.Current.BoundingRectangle;
             var area = new System.Drawing.Rectangle((int)b.X, (int)b.Y, (int)b.Width, (int)b.Height);
             using (var shot = new Contrast(area))

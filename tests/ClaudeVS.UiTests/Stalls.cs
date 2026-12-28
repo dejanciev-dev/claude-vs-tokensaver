@@ -45,6 +45,32 @@ namespace ClaudeVS.UiTests
 
         public void Dispose() { _stop = true; _thread.Join(1000); }
 
+        /// <summary>
+        /// Runs <paramref name="act"/> while asking the window for an answer every 20 ms. Gives how long the act took and
+        /// the longest the window took to answer meanwhile: an act much slower than that waited for something else than the
+        /// window's thread.
+        /// </summary>
+        public static (double Took, double Answer) Timed(IntPtr window, Action act)
+        {
+            double longest = 0;
+            bool done = false;
+            var asking = new Thread(() =>
+            {
+                while (!Volatile.Read(ref done))
+                {
+                    var w = Stopwatch.StartNew();
+                    SendMessageTimeout(window, 0, IntPtr.Zero, IntPtr.Zero, 0, 10000, out _);
+                    longest = Math.Max(longest, w.Elapsed.TotalMilliseconds);
+                    Thread.Sleep(20);
+                }
+            }) { IsBackground = true };
+            asking.Start();
+            var watch = Stopwatch.StartNew();
+            try { act(); }
+            finally { watch.Stop(); Volatile.Write(ref done, true); asking.Join(11000); }
+            return (watch.Elapsed.TotalMilliseconds, longest);
+        }
+
         [DllImport("user32.dll", SetLastError = true)]
         private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr w, IntPtr l, uint flags, uint milliseconds, out IntPtr result);
     }

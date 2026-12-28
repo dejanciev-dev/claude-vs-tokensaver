@@ -14,13 +14,12 @@ namespace ClaudeVS.UiTests
         /// The pictures for README and the Marketplace (Phase 119), each in Light and in Dark, to the output folder:
         /// <c>setup</c> (what Install Token-Saving Settings and Hooks says), <c>chat</c> (a turn with its tool rows, diff and
         /// footer, the meter, and the routing hint for a prompt typed but not sent) and <c>permission</c> (two agents at
-        /// work, one asking). Runs on its own, as the chat must open on Auto. Look at them before they go to docs/images:
+        /// work, one asking). Its prompts go through Auto, so a turn may use Sonnet. Look at them before they go to docs/images:
         /// they are published. Claude Code starts without your own MCP servers, whose names it would show, and a picture
         /// of a chat that names your Windows account isn't saved.
         /// </summary>
         public static void Shots(VsInstance vs, Report report, string output)
         {
-            if (new Chat(vs).Find(2) != null) { report.Fail("the chat is open already, on Haiku: run this step on its own (-Steps shots)"); return; }
             var root = Path.GetDirectoryName(vs.Call(d => d.Solution.FullName));
             UseModel(vs, report, 0, "Auto");
             string arguments = null;
@@ -45,6 +44,11 @@ namespace ClaudeVS.UiTests
 
                 var chat = OpenChat(vs, report);
                 if (chat == null) return;
+                // The window may be open from the last run: a new session takes the options set above
+                var fresh = chat.Named("New session (a fresh context is cheapest)");
+                if (fresh == null) { report.Fail("the New session button not found"); return; }
+                Ui.Invoke(fresh);
+                Thread.Sleep(500);
 
                 chat.Send("Add a Multiply method to the Calculator class in Sample/Calculator.cs, then run `dotnet build Sample` to check it.");
                 AllowUntilDone(chat, 240);
@@ -66,6 +70,7 @@ namespace ClaudeVS.UiTests
             }
             finally
             {
+                UseHaiku(vs, report);
                 if (arguments != null && !SetOption(vs, "ExtraArguments", arguments)) report.Fail("Extra arguments not put back: the ClaudeSmoke hive still has --strict-mcp-config");
             }
         }
@@ -82,7 +87,7 @@ namespace ClaudeVS.UiTests
         /// <summary>Saves what is on screen of <paramref name="what"/> as name-theme.png, unless its text names your Windows account.</summary>
         private static void Shoot(VsInstance vs, Report report, AutomationElement what, string text, string output, string name, string theme)
         {
-            if (!vs.InFront) { report.Fail($"{name}, {theme}: Visual Studio isn't in front, so the picture would show another window"); return; }
+            if (!Ui.WaitUntil(() => vs.InFront, 10)) { report.Fail($"{name}, {theme}: Visual Studio isn't in front, so the picture would show another window"); return; }
             if (text.IndexOf(Environment.UserName, StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 report.Fail($"{name}, {theme}: not saved, as it names your Windows account");
