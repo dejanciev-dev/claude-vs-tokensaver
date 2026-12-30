@@ -9,14 +9,16 @@ namespace ClaudeVS.UiTests
     /// <summary>
     /// Drives a running Visual Studio with the extension in it, as docs/MANUAL-CHECKS.md does by hand.
     /// Started by tests/ui-smoke/ui-smoke.ps1 -Ui, which opens the instance and reads ActivityLog afterwards:
-    ///   ClaudeVS.UiTests.exe --pid 1234 [--out folder] [--steps window,conversation,selection,references,setup,themes,answers,code,tools,find]
+    ///   ClaudeVS.UiTests.exe --pid 1234 [--out folder] [--steps window,conversation,selection,references,setup,themes,answers,code,tools,find,responsive]
     /// Exit code 0 when every check passed. Each step prints its checks; a failure saves a screenshot to --out.
     /// </summary>
     internal static class Program
     {
-        private static readonly string[] AllSteps = { "window", "conversation", "selection", "references", "setup", "themes", "answers", "code", "tools", "find" };
+        private static readonly string[] AllSteps = { "window", "conversation", "selection", "references", "setup", "themes", "answers", "code", "tools", "find", "responsive" };
         /// <summary>Only when asked for: pictures for the docs, no checks of the chat.</summary>
         private const string ShotsStep = "shots";
+        /// <summary>Only when asked for, and then first: it needs a Visual Studio that has just started, and spend from an earlier run today.</summary>
+        private const string LimitStep = "limit";
 
         private static int Main(string[] args)
         {
@@ -32,9 +34,9 @@ namespace ClaudeVS.UiTests
                     case "--steps": steps = args[++i].Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList(); break;
                 }
             }
-            if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window,conversation,selection,references,setup,themes,answers,code,tools,find]"); return 2; }
-            var unknown = steps.Except(AllSteps).Where(s => s != ShotsStep).ToList();
-            if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}, {ShotsStep}"); return 2; }
+            if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window,conversation,selection,references,setup,themes,answers,code,tools,find,responsive]"); return 2; }
+            var unknown = steps.Except(AllSteps).Where(s => s != ShotsStep && s != LimitStep).ToList();
+            if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}, {ShotsStep}, {LimitStep}"); return 2; }
             Directory.CreateDirectory(output);
 
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -63,6 +65,8 @@ namespace ClaudeVS.UiTests
                         case "code": Steps.Code(vs, report); break;
                         case "tools": Steps.Tools(vs, report); break;
                         case "find": Steps.Find(vs, report); break;
+                        case "responsive": Steps.Responsive(vs, report, output); break;
+                        case LimitStep: Steps.Limit(vs, report); break;
                         case ShotsStep: Steps.Shots(vs, report, output); break;
                     }
                 }

@@ -143,8 +143,14 @@ raised as its command, a word typed through UI Automation, "1 of N" and *Next*, 
 counted and an open one's counted; `/` → *Export conversation…* as a web page (run off-thread, as its Save dialog is modal), the
 file checked for the cost line, the folded output and no "Shell cwd" note; `/` → *Go to prompt…* scrolls up to the
 first prompt. Prompts go in through the box's value and the Send button, not through keys, so `Ctrl+Up`, the question
-card's arrows and `Esc` are left to MANUAL-CHECKS, where each row the test does names its step.
-Step `shots` isn't one of the ten and runs only when asked for (`-Steps shots`): it saves the pictures for README and the Marketplace,
+card's arrows and `Esc` are left to MANUAL-CHECKS, where each row the test does names its step. Step `responsive` (MANUAL-CHECKS "The chat
+stays responsive", five Haiku turns, about 2 minutes): it writes 80 session files for the sample into `~/.claude/projects` (removed at the
+end), then opens the sessions list, reopens conversations of 300 items while it types, opens a tool row, and lets a 200-line code block
+arrive with a selection in it, asking Visual Studio's window every 20 ms whether it answers (within 500 ms). `@../` is typed as characters
+posted to Visual Studio's own window.
+Step `limit` runs only when asked for, and first (`-Steps limit,responsive`): the daily limit's question right after the start, from
+what an earlier run cost that day.
+Step `shots` isn't one of the eleven either and runs only when asked for (`-Steps shots`): it saves the pictures for README and the Marketplace,
 `setup`, `chat` and `permission` in Light and Dark, to the output folder. Its prompts go through Auto, so a turn may use
 Sonnet. Its sample goes under `C:\Users\Public\claude-ui-smoke`, as commands show the folder's path, which in the temp
 folder has your Windows account's name. Look at the pictures before they go to `docs/images`: they are published.

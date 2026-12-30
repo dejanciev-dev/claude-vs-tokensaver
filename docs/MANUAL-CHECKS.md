@@ -561,6 +561,9 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 
 ### The chat stays responsive (Phase 149)
 
+`ui-smoke.ps1 -Ui -Steps limit,responsive` does these, except hovering a session's row, a slow network folder and `@~/`; Ctrl+F in an open
+row is in its step `find`.
+
 | Do | Expect |
 |---|---|
 | Open the sessions list in a solution with many sessions, type in its filter, scroll, hover a row | The list opens at once ("Loading sessions…" the first time), then fills; the row's buttons appear under the mouse; costs come in without the list jumping |

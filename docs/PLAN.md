@@ -4751,7 +4751,10 @@ wait: files were read on the UI thread, and what was already drawn was drawn or 
       between; it stops when another one is opened, and the rest is drawn at once when you send a prompt meanwhile. The chat scrolls once per
       part, not for every item. 300 items with 180 commands of 120 lines: 12.4 s in one go → 3.3 s in parts of at most about 100 ms; 121 →
       10 MB; 420 → 60 text boxes. An opened row looks as before (pictures compared), and Find finds its text.
-- [ ] The checks in Visual Studio: `docs/MANUAL-CHECKS.md`, "The chat stays responsive (Phase 149)".
+- [x] The checks in Visual Studio (2026-12-30): new steps `limit` and `responsive` of the UI test, 34 checks, and `answers`, `code`, `tools` and
+      `find`, 58 checks. Visual Studio's window answered within 62 ms while a list of 80 sessions opened, 358 ms while 300 items were drawn
+      and 274 ms while a block of 200 lines arrived, UI Automation's own work included. A prompt sent while 300 items are being drawn made it
+      wait 1.5 s, as the rest is drawn at once. Not run: hovering a session's row, and a folder that is slow to answer.
 
 ## Working in Visual Studio — daily loop
 
