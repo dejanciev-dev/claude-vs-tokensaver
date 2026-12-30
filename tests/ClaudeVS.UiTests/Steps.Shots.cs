@@ -87,7 +87,7 @@ namespace ClaudeVS.UiTests
         /// <summary>Saves what is on screen of <paramref name="what"/> as name-theme.png, unless its text names your Windows account.</summary>
         private static void Shoot(VsInstance vs, Report report, AutomationElement what, string text, string output, string name, string theme)
         {
-            if (!Ui.WaitUntil(() => vs.InFront, 10)) { report.Fail($"{name}, {theme}: Visual Studio isn't in front, so the picture would show another window"); return; }
+            if (!vs.BackInFront()) { report.Fail($"{name}, {theme}: Visual Studio isn't in front (a window of {VsInstance.FrontProcess()} is), so the picture would show another window"); return; }
             if (text.IndexOf(Environment.UserName, StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 report.Fail($"{name}, {theme}: not saved, as it names your Windows account");
