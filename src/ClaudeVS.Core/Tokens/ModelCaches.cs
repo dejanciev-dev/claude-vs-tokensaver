@@ -5,6 +5,15 @@ using ClaudeVS.Core.Cli;
 
 namespace ClaudeVS.Core.Tokens
 {
+    /// <summary>One model's prompt cache when a prompt was sent, as logged.</summary>
+    public sealed class CachedModel
+    {
+        [Newtonsoft.Json.JsonProperty("m")] public string Model { get; set; }
+        [Newtonsoft.Json.JsonProperty("t")] public long Tokens { get; set; }
+        /// <summary>Seconds since it was last used.</summary>
+        [Newtonsoft.Json.JsonProperty("s")] public long IdleSeconds { get; set; }
+    }
+
     /// <summary>
     /// How much of the conversation each model has in its prompt cache (Phase 148). Caches are per model, and a turn on another one
     /// leaves the first's as it was: back on Haiku after a turn on Sonnet, 97% was still read from it (<c>--live-routing-cache</c>).
@@ -31,6 +40,20 @@ namespace ClaudeVS.Core.Tokens
         public void Compacted() => _byModel.Clear();
 
         public void Reset() { _byModel.Clear(); Lifetime = CacheWindow.Short; }
+
+        /// <summary>What each model has cached at <paramref name="nowUtc"/>, for the usage log; null when nothing.</summary>
+        public List<CachedModel> Snapshot(DateTime nowUtc) =>
+            _byModel.Count == 0 ? null : _byModel.OrderByDescending(kv => kv.Value.LastUseUtc)
+                .Select(kv => new CachedModel { Model = kv.Key, Tokens = kv.Value.Tokens, IdleSeconds = Math.Max(0, (long)(nowUtc - kv.Value.LastUseUtc).TotalSeconds) }).ToList();
+
+        /// <summary>The caches as a logged turn found them (<see cref="Snapshot"/>), for the replay.</summary>
+        public static ModelCaches From(IEnumerable<CachedModel> models, int lifetimeMinutes, DateTime nowUtc)
+        {
+            var c = new ModelCaches { Lifetime = lifetimeMinutes >= 60 ? CacheWindow.Long : CacheWindow.Short };
+            foreach (var m in models ?? new CachedModel[0])
+                if (ModelCatalog.BareId(m?.Model) is string id) c._byModel[id] = new Entry { LastUseUtc = nowUtc.AddSeconds(-m.IdleSeconds), Tokens = m.Tokens };
+            return c;
+        }
 
         // Haiku 4.5 and 5.5 have separate caches, so two IDs must match; an alias matches the family's last used
         private Entry Find(string model)

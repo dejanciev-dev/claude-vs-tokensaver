@@ -57,6 +57,9 @@ namespace ClaudeVS.Core.Tokens
                 }
             }
 
+            string outcomes = TurnOutcome.Text(inPeriod);
+            if (outcomes.Length > 0) sb.AppendLine().Append(outcomes);
+
             var diffs = RouterReplay.Compare(inPeriod, new ModelRouter(), prices, out int replayed);
             sb.AppendLine();
             if (replayed == 0)

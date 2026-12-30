@@ -29,6 +29,9 @@ All notable changes to this project are listed here. The format follows
   goes to Haiku; at 150k it stays. Once the cache has expired, the current model has no advantage left.
 - **Where a dearer model would cost too much, Auto raises the effort instead** (Sonnet at high, not Opus). On models before 5.5, or
   with thinking off, another effort would cost the cache as well, so there the effort stays.
+- **The usage log says what each prompt was routed from and how the turn before it went**: the model, effort, context and caches it found, and whether
+  you had stopped Claude, rewound its files, said that it still doesn't work, or picked another model or effort. The savings report sums
+  this up for each of Auto's choices, and the CSV has eight new columns at the end. It all stays on your machine, as before.
 - The price under the prompt box knows when a model used earlier in the conversation still has it cached.
 
 ### Removed

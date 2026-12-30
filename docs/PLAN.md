@@ -4712,7 +4712,7 @@ ones, so Haiku's cost $0.20/M, as much as an Opus cache read, not $0.125/M: the 
 
 **Part C: measure**
 
-- [ ] **What a turn was routed from, and how it went.** Context, model, effort and cache state in the usage log; Stop, rewind, retry and a manual
+- [x] **What a turn was routed from, and how it went.** Context, model, effort and cache state in the usage log; Stop, rewind, retry and a manual
       change of model or effort after a turn; a line per route in the savings report.
 - [ ] **The replay compares effort, and applies the cache rule** to turns logged with it.
 - [ ] **Haiku is asked only when the local rules are unsure**, with a few lines on the conversation.

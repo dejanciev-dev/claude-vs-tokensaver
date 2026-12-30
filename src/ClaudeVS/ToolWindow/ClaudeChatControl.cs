@@ -499,8 +499,14 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             _stopping = true;
+            _sinceLastPrompt.Add(TurnOutcome.Stop);
             Fire(() => _session?.InterruptAsync());
         }
+
+        // For the usage log (Phase 148): what was done since the last prompt, and what was picked by hand when it was sent
+        private readonly HashSet<string> _sinceLastPrompt = new HashSet<string>(StringComparer.Ordinal);
+        private ModelChoice _pickedModelLast;
+        private EffortChoice _pickedEffortLast;
 
         private void SetTitle(string text)
         {
@@ -1166,6 +1172,7 @@ namespace ClaudeVS.ToolWindow
                 string routeNote = null, routeTip = null;
                 RouteDecision decision = null;
                 RouteDecision local = null;
+                RouteRequest request = routed && !queued ? RouteRequestFor(userText, attachedLines, attachedFiles) : null; // logged also when nothing is on Auto
                 double routerCost = 0;
                 long routerMs = 0;
                 if (routed && queued)
@@ -1176,7 +1183,6 @@ namespace ClaudeVS.ToolWindow
                 }
                 else if (routed && (model == ModelChoice.Auto || effort == EffortChoice.Auto))
                 {
-                    var request = RouteRequestFor(userText, attachedLines, attachedFiles);
                     local = _router.Route(request);
                     var (fromHaiku, cost, ms) = await AskHaikuRouterAsync(request);
                     routerCost = cost;
@@ -1216,6 +1222,14 @@ namespace ClaudeVS.ToolWindow
                     RouterCostUsd = routerCost,
                     RouterMs = routerMs,
                 };
+                if (request != null)
+                {
+                    record.RoutedFrom(request, DateTime.UtcNow);
+                    record.AfterLast = TurnOutcome.Since(_sinceLastPrompt, request, _pickedModelLast, _pickedEffortLast);
+                    _sinceLastPrompt.Clear();
+                    _pickedModelLast = request.PickedModel;
+                    _pickedEffortLast = request.PickedEffort;
+                }
 
                 // Show the message right away; switching model/effort talks to the CLI first.
                 var meta = new List<string>();
@@ -1279,6 +1293,7 @@ namespace ClaudeVS.ToolWindow
             _dailyCounted = 0;
             _lastModel = ModelChoice.Auto;
             _lastEffort = EffortChoice.Auto;
+            _sinceLastPrompt.Clear();
             UpdateChips();
             _meterModel.Changed += OnMeterChanged;
             OnMeterChanged(this, EventArgs.Empty);

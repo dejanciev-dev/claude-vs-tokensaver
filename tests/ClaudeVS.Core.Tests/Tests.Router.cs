@@ -319,6 +319,55 @@ namespace ClaudeVS.Core.Tests
             Routes("sonnet/high", After(ModelChoice.Sonnet, EffortChoice.Medium, task, r => { r.ContextTokens = 150_000; r.ResolveId = a => "claude-" + a + "-5-6"; }), "Sonnet 5.6");
         }
 
+        private static void Test_UsageLog_RoutedFromAndOutcome()
+        {
+            var t0 = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
+            var caches = new ModelCaches();
+            caches.Use("claude-opus-5-6", new TokenUsage { CacheRead = 60_000, CacheCreation = 1_000, CacheCreation1h = 1_000 }, t0);
+            caches.Use("claude-haiku-5-5", new TokenUsage { CacheRead = 20_000 }, t0.AddMinutes(1));
+            var from = new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Opus, CurrentEffort = EffortChoice.High, ContextTokens = 61_000, Caches = caches, PickedEffort = EffortChoice.Low, EffortCap = EffortChoice.High };
+            var rec = new UsageRecord();
+            rec.RoutedFrom(from, t0.AddMinutes(2));
+            rec = Newtonsoft.Json.JsonConvert.DeserializeObject<UsageRecord>(Newtonsoft.Json.JsonConvert.SerializeObject(rec));
+            Eq("opus|high|61000|60||low|high", string.Join("|", rec.FromModel, rec.FromEffort, rec.ContextTokens, rec.CacheMinutes, rec.PickedModel, rec.PickedEffort, rec.EffortCap), "through the log");
+            Eq("claude-haiku-5-5 20000 60, claude-opus-5-6 61000 120", string.Join(", ", rec.Caches.Select(m => $"{m.Model} {m.Tokens} {m.IdleSeconds}")), "each model's cache");
+            rec.Timestamp = t0.AddDays(1); // the time is the turn's end; the state is the one at sending
+            Eq("warm", rec.CacheState());
+            rec.ContextTokens = 90_000;
+            Eq("partly", rec.CacheState(), "a detour added much");
+            rec.RoutedFrom(from, t0.AddMinutes(61));
+            Eq("expired", rec.CacheState());
+            var first = new UsageRecord();
+            first.RoutedFrom(new RouteRequest { Prompt = "x", ContextTokens = 5 }, t0);
+            True(first.CacheState() == null && !Newtonsoft.Json.JsonConvert.SerializeObject(first).Contains("\"fromModel\""), "a first prompt has nothing before it");
+
+            List<string> Since(string prompt, Action<RouteRequest> set = null, params string[] events)
+            {
+                var r = new RouteRequest { Prompt = prompt, CurrentModel = ModelChoice.Sonnet, CurrentEffort = EffortChoice.Medium };
+                set?.Invoke(r);
+                return TurnOutcome.Since(events, r, ModelChoice.Auto, EffortChoice.Auto);
+            }
+            Eq(null, Since("add a test"), "nothing");
+            Eq("stop,retry", string.Join(",", Since("still doesn't work", null, "stop", "stop")), "stopped, then told");
+            Eq("model,effort", string.Join(",", Since("x", r => { r.PickedModel = ModelChoice.Opus; r.PickedEffort = EffortChoice.High; })), "picked by hand");
+            Eq(null, Since("x", r => { r.PickedModel = ModelChoice.Sonnet; r.PickedEffort = EffortChoice.Medium; }), "what it ran on anyway");
+            Eq(null, Since("still doesn't work", r => r.CurrentModel = ModelChoice.Auto, "stop"), "a new conversation");
+            Eq(null, TurnOutcome.Since(null, new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Sonnet, PickedModel = ModelChoice.Opus }, ModelChoice.Opus, EffortChoice.Auto), "picked before already (Claude Code refused it)");
+
+            UsageRecord Turn(int minute, string session, string model, string effort, string after = null, bool routed = true) => new UsageRecord
+            {
+                Timestamp = t0.AddMinutes(minute), SessionId = session, Routed = routed, RouteModel = routed ? model : null, RouteEffort = routed ? effort : null,
+                FromModel = after == null ? null : "sonnet", AfterLast = string.IsNullOrEmpty(after) ? null : after.Split(',').ToList(),
+            };
+            string text = TurnOutcome.Text(new[]
+            {
+                Turn(0, "a", "sonnet", "medium"), Turn(1, "a", null, null, routed: false) /* a /command */, Turn(2, "a", "sonnet", "high", "retry,stop"), Turn(3, "a", "opus", "high", "retry"),
+                Turn(0, "b", "sonnet", "medium"), Turn(1, "b", "haiku", "low", ""), // no turn follows Opus's or Haiku's
+            });
+            Eq("How Auto's choices went, by what came next:\n  sonnet/medium: 2 turns, 1 didn't work, 1 stopped\n  sonnet/high: 1 turn, 1 didn't work\n", text.Replace("\r\n", "\n"));
+            Eq("", TurnOutcome.Text(new[] { Turn(0, "a", "sonnet", "low"), new UsageRecord { SessionId = "a", Timestamp = t0.AddMinutes(1), Routed = true, RouteModel = "sonnet" } }), "older lines don't say");
+        }
+
         private static void Test_ModelCaches()
         {
             var t0 = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
