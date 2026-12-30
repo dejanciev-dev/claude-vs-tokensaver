@@ -4716,6 +4716,9 @@ ones, so Haiku's cost $0.20/M, as much as an Opus cache read, not $0.125/M: the 
       change of model or effort after a turn; a line per route in the savings report.
 - [x] **The replay compares effort, and applies the cache rule** to turns logged with it.
 - [x] **Haiku is asked only when the local rules are unsure**, with a few lines on the conversation.
+- [x] **Checked in Visual Studio** (2026-12-30): new step `routing` of the UI test, 22 checks. It found the model menu's last line cut off (it
+      wraps now), and that `maxEffortLevel` never shows `High → Medium (capped)`: the chat picks Medium and says so. Only an organization's cap
+      shows both, which is tested offline.
 - [ ] **About 50 real prompts as test cases** (2.1's open item). Until then 40 hand-written ones (`Test_Router_Samples`): 27 get the
       model expected, only 2 of the 12 hard ones, and every miss is one the rules call unsure. Real ones need prompts logged with *Log prompt preview*, and their
       owner's word on which may be published.

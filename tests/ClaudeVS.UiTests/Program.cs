@@ -19,6 +19,8 @@ namespace ClaudeVS.UiTests
         private const string ShotsStep = "shots";
         /// <summary>Only when asked for, and then first: it needs a Visual Studio that has just started, and spend from an earlier run today.</summary>
         private const string LimitStep = "limit";
+        /// <summary>Only when asked for: some of its turns go to Opus and Sonnet.</summary>
+        private const string RoutingStep = "routing";
 
         private static int Main(string[] args)
         {
@@ -35,8 +37,8 @@ namespace ClaudeVS.UiTests
                 }
             }
             if (pid == 0) { Console.WriteLine("Usage: ClaudeVS.UiTests --pid <devenv process id> [--out folder] [--steps window,conversation,selection,references,setup,themes,answers,code,tools,find,responsive]"); return 2; }
-            var unknown = steps.Except(AllSteps).Where(s => s != ShotsStep && s != LimitStep).ToList();
-            if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}, {ShotsStep}, {LimitStep}"); return 2; }
+            var unknown = steps.Except(AllSteps).Where(s => s != ShotsStep && s != LimitStep && s != RoutingStep).ToList();
+            if (unknown.Count > 0) { Console.WriteLine($"Unknown step(s): {string.Join(", ", unknown)}. Steps: {string.Join(", ", AllSteps)}, {ShotsStep}, {LimitStep}, {RoutingStep}"); return 2; }
             Directory.CreateDirectory(output);
 
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -66,6 +68,7 @@ namespace ClaudeVS.UiTests
                         case "tools": Steps.Tools(vs, report); break;
                         case "find": Steps.Find(vs, report); break;
                         case "responsive": Steps.Responsive(vs, report, output); break;
+                        case RoutingStep: Steps.Routing(vs, report, output); break;
                         case LimitStep: Steps.Limit(vs, report); break;
                         case ShotsStep: Steps.Shots(vs, report, output); break;
                     }
