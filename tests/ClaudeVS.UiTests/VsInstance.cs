@@ -68,12 +68,23 @@ namespace ClaudeVS.UiTests
         {
             SetForegroundWindow(Process.MainWindowHandle);
             Thread.Sleep(300);
-            if (!InFront)
+            if (!BackInFront())
                 throw new InvalidOperationException($"Visual Studio isn't in front (a window of {FrontProcess()} has the focus), so its menus wouldn't open: is the PC in use?");
         }
 
+        /// <summary>
+        /// Waits up to 10 s for Visual Studio to be in front, then asks Windows for it once (Windows refuses while
+        /// someone types elsewhere). False when another program's window is still in front.
+        /// </summary>
+        public bool BackInFront()
+        {
+            if (Ui.WaitUntil(() => InFront, 10)) return true;
+            SetForegroundWindow(Process.MainWindowHandle);
+            return Ui.WaitUntil(() => InFront, 2);
+        }
+
         /// <summary>The program whose window is in front, by its process name only.</summary>
-        private static string FrontProcess()
+        public static string FrontProcess()
         {
             try
             {
