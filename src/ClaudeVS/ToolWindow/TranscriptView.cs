@@ -58,6 +58,7 @@ namespace ClaudeVS.ToolWindow
             {
                 Document = _doc,
                 IsReadOnly = true,
+                IsUndoEnabled = false, // or everything that is replaced while an answer arrives is saved as XAML for Ctrl+Z (Phase 149)
                 IsDocumentEnabled = true, // lets the embedded buttons and links be clicked
                 BorderThickness = new Thickness(0),
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -673,6 +674,13 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             int keep = MarkdownParser.FirstChanged(_answerMd, parsed);
+            // A code block still arriving takes what is new (Phase 149)
+            if (keep == _answerBlocks.Count - 1 && keep < parsed.Count && _openCode != null && _openCode.Block == _answerBlocks[keep] && _openCode.Takes(parsed[keep]))
+            {
+                _openCode.Update(parsed[keep].Code ?? "");
+                SourceOf(_openCode.Block, parsed[keep]);
+                keep++;
+            }
             for (int k = _answerBlocks.Count - 1; k >= keep; k--)
             {
                 _doc.Blocks.Remove(_answerBlocks[k]);
@@ -1079,6 +1087,7 @@ namespace ClaudeVS.ToolWindow
             {
                 Document = new FlowDocument(para) { FontFamily = Mono, FontSize = 11, PagePadding = new Thickness(0) },
                 IsReadOnly = true,
+                IsUndoEnabled = false,
                 IsDocumentEnabled = true, // links can be clicked
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
@@ -1931,6 +1940,7 @@ namespace ClaudeVS.ToolWindow
             _answer.Clear();
             _answerBlocks.Clear();
             _answerMd = new List<MdBlock>();
+            _openCode = null;
             _linkDisk.Clear();
         }
 
@@ -1998,9 +2008,14 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             var drawn = RenderBlock(b);
+            SourceOf(drawn, b);
+            return drawn;
+        }
+
+        private void SourceOf(Block drawn, MdBlock b)
+        {
             _sourceOf.Remove(drawn);
             _sourceOf.Add(drawn, b); // a selection copied as HTML (Phase 110)
-            return drawn;
         }
 
         private Block RenderBlock(MdBlock b)
@@ -2416,73 +2431,72 @@ namespace ClaudeVS.ToolWindow
 
         private Block RenderCode(MdBlock b)
         {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!b.Closed) return (_openCode = new OpenCode(this, b)).Block;
             string code = b.Code ?? "";
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
-            if (b.Closed)
+            // A diff inserts its new side, without + and - (Phase 103)
+            string newSide = CodeText.DiffNewSide(code, b.Language);
+            var insert = SmallButton("Insert", newSide != null
+                ? "Insert the new side at the cursor: the context and added lines, without + and the removed lines"
+                : "Insert at the cursor in the active editor");
+            insert.Click += (s, e) =>
             {
-                // A diff inserts its new side, without + and - (Phase 103)
-                string newSide = CodeText.DiffNewSide(code, b.Language);
-                var insert = SmallButton("Insert", newSide != null
-                    ? "Insert the new side at the cursor: the context and added lines, without + and the removed lines"
-                    : "Insert at the cursor in the active editor");
-                insert.Click += (s, e) =>
-                {
-                    ThreadHelper.ThrowIfNotOnUIThread();
-                    insert.Content = VsContext.InsertAtCursor(newSide ?? code, fitIndent: true) ? "Inserted" : "No editor open";
-                };
-                // A terminal session's block copies its commands, without prompts or output (Phase 103)
-                string commands = CodeText.ConsoleCommands(code, b.Language);
-                var copy = SmallButton("Copy", commands != null ? "Copy the commands, without prompts or output (right-click: copy all)" : "Copy to clipboard");
-                void CopyText(string text) { try { Clipboard.SetText(text); copy.Content = "Copied"; } catch (Exception) { copy.Content = "Clipboard busy"; } }
-                copy.Click += (s, e) => CopyText(commands ?? code);
-                if (commands != null)
-                {
-                    var menu = new ContextMenu();
-                    var onlyCommands = new MenuItem { Header = "Copy commands" };
-                    onlyCommands.Click += (s, e) => CopyText(commands);
-                    var all = new MenuItem { Header = "Copy all" };
-                    all.Click += (s, e) => CopyText(code);
-                    menu.Items.Add(onlyCommands);
-                    menu.Items.Add(all);
-                    copy.ContextMenu = menu;
-                }
-                // Save… (Phase 100): a file named for the block's language, in the solution's folder, then opened
-                var save = SmallButton("Save…", "Save the code as a file and open it");
-                save.Click += (s, e) =>
-                {
-                    ThreadHelper.ThrowIfNotOnUIThread();
-                    var name = CodeFileName.For(b.Language);
-                    string dir = BaseDirectory?.Invoke();
-                    var dlg = new Microsoft.Win32.SaveFileDialog
-                    {
-                        Title = "Save code as a file",
-                        FileName = name.FileName,
-                        DefaultExt = name.Extension,
-                        Filter = name.Filter,
-                        InitialDirectory = !string.IsNullOrEmpty(dir) && System.IO.Directory.Exists(dir) ? dir : null,
-                    };
-                    if (dlg.ShowDialog() != true) return;
-                    try
-                    {
-                        Core.SafeFile.Replace(dlg.FileName, code);
-                        save.Content = "Saved";
-                        VsContext.OpenFile(dlg.FileName);
-                    }
-                    catch (Exception ex) when (!(ex is OutOfMemoryException))
-                    {
-                        save.Content = "Not saved";
-                        save.ToolTip = ex.Message;
-                    }
-                };
-                DockPanel.SetDock(insert, Dock.Right);
-                DockPanel.SetDock(copy, Dock.Right);
-                DockPanel.SetDock(save, Dock.Right);
-                header.Children.Add(insert);
-                header.Children.Add(copy);
-                header.Children.Add(save);
+                ThreadHelper.ThrowIfNotOnUIThread();
+                insert.Content = VsContext.InsertAtCursor(newSide ?? code, fitIndent: true) ? "Inserted" : "No editor open";
+            };
+            // A terminal session's block copies its commands, without prompts or output (Phase 103)
+            string commands = CodeText.ConsoleCommands(code, b.Language);
+            var copy = SmallButton("Copy", commands != null ? "Copy the commands, without prompts or output (right-click: copy all)" : "Copy to clipboard");
+            void CopyText(string text) { try { Clipboard.SetText(text); copy.Content = "Copied"; } catch (Exception) { copy.Content = "Clipboard busy"; } }
+            copy.Click += (s, e) => CopyText(commands ?? code);
+            if (commands != null)
+            {
+                var menu = new ContextMenu();
+                var onlyCommands = new MenuItem { Header = "Copy commands" };
+                onlyCommands.Click += (s, e) => CopyText(commands);
+                var all = new MenuItem { Header = "Copy all" };
+                all.Click += (s, e) => CopyText(code);
+                menu.Items.Add(onlyCommands);
+                menu.Items.Add(all);
+                copy.ContextMenu = menu;
             }
+            // Save… (Phase 100): a file named for the block's language, in the solution's folder, then opened
+            var save = SmallButton("Save…", "Save the code as a file and open it");
+            save.Click += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                var name = CodeFileName.For(b.Language);
+                string dir = BaseDirectory?.Invoke();
+                var dlg = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "Save code as a file",
+                    FileName = name.FileName,
+                    DefaultExt = name.Extension,
+                    Filter = name.Filter,
+                    InitialDirectory = !string.IsNullOrEmpty(dir) && System.IO.Directory.Exists(dir) ? dir : null,
+                };
+                if (dlg.ShowDialog() != true) return;
+                try
+                {
+                    Core.SafeFile.Replace(dlg.FileName, code);
+                    save.Content = "Saved";
+                    VsContext.OpenFile(dlg.FileName);
+                }
+                catch (Exception ex) when (!(ex is OutOfMemoryException))
+                {
+                    save.Content = "Not saved";
+                    save.ToolTip = ex.Message;
+                }
+            };
+            DockPanel.SetDock(insert, Dock.Right);
+            DockPanel.SetDock(copy, Dock.Right);
+            DockPanel.SetDock(save, Dock.Right);
+            header.Children.Add(insert);
+            header.Children.Add(copy);
+            header.Children.Add(save);
             // "C# · 48 lines" (Phase 101)
-            header.Children.Add(new TextBlock { Text = CodeFileName.Header(b.Language, code), Opacity = 0.7, FontSize = 11, VerticalAlignment = VerticalAlignment.Center });
+            header.Children.Add(CodeTitle(b.Language, code));
 
             // A long finished block shows its start and a button for the rest (Phase 97); Copy and Insert take it all
             bool folded = CodeFold.Folds(code, b.Closed);
@@ -2510,10 +2524,134 @@ namespace ClaudeVS.ToolWindow
                 panel.Children.Add(more);
             }
             panel.Children.Add(body);
-            var border = new Border { Background = CodeBackground, CornerRadius = new CornerRadius(3), Padding = new Thickness(6, 4, 6, 6), Child = panel };
+            return CodeCard(panel, b.Indent);
+        }
+
+        private static TextBlock CodeTitle(string language, string code) =>
+            new TextBlock { Text = CodeFileName.Header(language, code), Opacity = 0.7, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+
+        private static Block CodeCard(UIElement content, int indent)
+        {
+            var border = new Border { Background = CodeBackground, CornerRadius = new CornerRadius(3), Padding = new Thickness(6, 4, 6, 6), Child = content };
             // Under a list item (Phase 97): indented with the item's text
-            double left = b.Indent > 0 ? 12 + 16 * (b.Indent - 1) : 0;
+            double left = indent > 0 ? 12 + 16 * (indent - 1) : 0;
             return new BlockUIContainer(border) { Margin = new Thickness(left, 4, 0, 4) };
+        }
+
+        // The code block drawn last that hasn't ended
+        private OpenCode _openCode;
+
+        /// <summary>
+        /// A code block that is still arriving (Phase 149, issue #111). It looks as <see cref="RenderCode"/> draws a finished one,
+        /// without its buttons and whole; for each piece only the lines that can still change are colored, measured and drawn
+        /// again. Once it ends it is drawn anew, with buttons and folded.
+        /// </summary>
+        private sealed class OpenCode
+        {
+            private readonly TranscriptView _view;
+            private readonly string _language;
+            private readonly int _indent;
+            private readonly SyntaxHighlighter.Streamed _colors;
+            private readonly TextBlock _title;
+            private readonly DockPanel _panel = new DockPanel();
+            private readonly RichTextBox _box;
+            // Laying out a text takes time for all its lines, so the code and the numbers beside it are in several, of this many lines
+            private const int PartLines = 25;
+            private Paragraph _text;   // the last of the code's
+            private int _textLines;    // its lines that can't change
+            private readonly StackPanel _numbers = new StackPanel();
+            private Inline _done;      // the last one in it before the lines that can still change; null for none
+            private double _doneWidth; // the widest line up to it
+
+            public readonly Block Block;
+
+            public OpenCode(TranscriptView view, MdBlock b)
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                _view = view;
+                _language = b.Language;
+                _indent = b.Indent;
+                _colors = new SyntaxHighlighter.Streamed(b.Language);
+                _title = CodeTitle(b.Language, "");
+                _box = CodeBox(_text = CodeParagraph(), 0);
+
+                var header = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
+                header.Children.Add(_title);
+                DockPanel.SetDock(header, Dock.Top);
+                DockPanel.SetDock(_numbers, Dock.Left);
+                _panel.Children.Add(header);
+                _panel.Children.Add(_numbers);
+                _panel.Children.Add(_box);
+                view.ForwardMouseWheel(_box);
+                Block = CodeCard(_panel, b.Indent);
+                Update(b.Code ?? "");
+            }
+
+            /// <summary>Whether <paramref name="b"/> is this block with more in it.</summary>
+            public bool Takes(MdBlock b) => b.Kind == MdBlockKind.Code && !b.Closed && b.Language == _language && b.Indent == _indent;
+
+            public void Update(string code)
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                var spans = _colors.Update(code);
+                int from = _colors.From, next = _colors.Next;
+                var palette = _view.CurrentColors(CodeSurface.Block).Of;
+                _box.BeginChange();
+                try
+                {
+                    if (from == 0)
+                    {
+                        _box.Document.Blocks.Clear();
+                        StartParagraph();
+                        _doneWidth = 0;
+                    }
+                    while (_text.Inlines.LastInline != _done) _text.Inlines.Remove(_text.Inlines.LastInline);
+                    for (int at = from; at < next;)
+                    {
+                        int end = at;
+                        while (end < next && _textLines < PartLines) { end = code.IndexOf('\n', end) + 1; _textLines++; }
+                        AddColored(_text.Inlines, code, at, end, spans, palette);
+                        if (_textLines == PartLines)
+                        {
+                            _text.Inlines.Remove(_text.Inlines.LastInline); // its line break: the next paragraph is one
+                            StartParagraph();
+                        }
+                        at = end;
+                    }
+                    _done = _text.Inlines.LastInline;
+                    AddColored(_text.Inlines, code, next, code.Length, spans, palette);
+                }
+                finally { _box.EndChange(); }
+
+                _doneWidth = Math.Max(_doneWidth, _view.WidestLine(code.Substring(from, next - from)));
+                double width = CodePageWidth(Math.Max(_doneWidth, _view.WidestLine(code.Substring(next))));
+                if (_box.Document.PageWidth != width) _box.Document.PageWidth = width;
+
+                _title.Text = CodeFileName.Header(_language, code);
+                UpdateNumbers(CodeFold.Lines(code));
+            }
+
+            // As CodeText.Gutter
+            private void UpdateNumbers(int lines)
+            {
+                if (lines <= CodeText.NumberedOver) lines = 0;
+                var parts = _numbers.Children;
+                int count = (lines + PartLines - 1) / PartLines;
+                if (parts.Count > count) parts.RemoveRange(count, parts.Count - count);
+                for (int k = Math.Max(0, parts.Count - 1); k < count; k++)
+                {
+                    string text = CodeText.Numbers(k * PartLines + 1, Math.Min(lines, (k + 1) * PartLines));
+                    if (k == parts.Count) parts.Add(LineNumbers(text));
+                    else if (((TextBlock)parts[k]).Text != text) ((TextBlock)parts[k]).Text = text;
+                }
+            }
+
+            private void StartParagraph()
+            {
+                _box.Document.Blocks.Add(_text = CodeParagraph());
+                _textLines = 0;
+                _done = null;
+            }
         }
 
         // ---------------- Syntax coloring ----------------
@@ -2576,9 +2714,18 @@ namespace ClaudeVS.ToolWindow
         /// </summary>
         private FrameworkElement NumberedCodeView(string code, string language)
         {
+            ThreadHelper.ThrowIfNotOnUIThread();
             var view = CodeView(code, language);
             string gutter = CodeText.Gutter(code);
             if (gutter == null) return view;
+            var panel = new DockPanel();
+            panel.Children.Add(LineNumbers(gutter));
+            panel.Children.Add(view);
+            return panel;
+        }
+
+        private static TextBlock LineNumbers(string gutter)
+        {
             var numbers = new TextBlock
             {
                 Text = gutter,
@@ -2592,35 +2739,55 @@ namespace ClaudeVS.ToolWindow
                 IsHitTestVisible = false,
             };
             System.Windows.Automation.AutomationProperties.SetName(numbers, "Line numbers");
-            var panel = new DockPanel();
             DockPanel.SetDock(numbers, Dock.Left);
-            panel.Children.Add(numbers);
-            panel.Children.Add(view);
-            return panel;
+            return numbers;
         }
 
         private RichTextBox CodeView(string code, string language)
         {
-            var palette = CurrentColors(CodeSurface.Block).Of;
-            var para = new Paragraph { Margin = new Thickness(0), LineHeight = CodeLineHeight, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
-            int pos = 0;
-            foreach (var s in SyntaxHighlighter.Tokenize(code, language))
-            {
-                if (s.Start > pos) AddCode(para.Inlines, code.Substring(pos, s.Start - pos), null);
-                AddCode(para.Inlines, code.Substring(s.Start, s.Length), palette[s.Kind]);
-                pos = s.Start + s.Length;
-            }
-            if (pos < code.Length) AddCode(para.Inlines, code.Substring(pos), null);
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var para = CodeParagraph();
+            AddColored(para.Inlines, code, 0, code.Length, SyntaxHighlighter.Tokenize(code, language), CurrentColors(CodeSurface.Block).Of);
+            return CodeBox(para, WidestLine(code));
+        }
 
+        private static Paragraph CodeParagraph() =>
+            new Paragraph { Margin = new Thickness(0), LineHeight = CodeLineHeight, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
+
+        /// <summary>The code from <paramref name="from"/> to <paramref name="to"/> in its colors; spans may reach over either end.</summary>
+        private static void AddColored(InlineCollection target, string code, int from, int to, List<SyntaxSpan> spans, Dictionary<SyntaxKind, Brush> palette)
+        {
+            int pos = from;
+            foreach (var s in spans)
+            {
+                int start = Math.Max(pos, s.Start), end = Math.Min(to, s.Start + s.Length);
+                if (end <= start) continue;
+                if (start > pos) AddCode(target, code.Substring(pos, start - pos), null);
+                AddCode(target, code.Substring(start, end - start), palette[s.Kind]);
+                pos = end;
+            }
+            if (pos < to) AddCode(target, code.Substring(pos, to - pos), null);
+        }
+
+        private double WidestLine(string code)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             double dip = VisualTreeHelper.GetDpi(Box).PixelsPerDip;
             var typeface = new Typeface(Mono, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-            double widest = code.Split('\n').Select(l => new FormattedText(l.TrimEnd('\r'), System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, Brushes.Black, dip).WidthIncludingTrailingWhitespace).DefaultIfEmpty(0).Max();
+            return code.Split('\n').Select(l => new FormattedText(l.TrimEnd('\r'), System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, Brushes.Black, dip).WidthIncludingTrailingWhitespace).DefaultIfEmpty(0).Max();
+        }
 
-            var doc = new FlowDocument(para) { FontFamily = Mono, FontSize = 12, PagePadding = new Thickness(0, 0, 4, 0), PageWidth = Math.Max(40, widest + 12) };
+        private static double CodePageWidth(double widest) => Math.Max(40, widest + 12);
+
+        private static RichTextBox CodeBox(Paragraph para, double widest)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var doc = new FlowDocument(para) { FontFamily = Mono, FontSize = 12, PagePadding = new Thickness(0, 0, 4, 0), PageWidth = CodePageWidth(widest) };
             var view = new RichTextBox
             {
                 Document = doc,
                 IsReadOnly = true,
+                IsUndoEnabled = false,
                 IsReadOnlyCaretVisible = false,
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,

@@ -4742,8 +4742,11 @@ wait: files were read on the UI thread, and what was already drawn was drawn or 
 - [x] **Only the end of a streaming answer is parsed (#112).** From the last block nothing later can change; the whole answer again when a
       link's address or a footnote arrives, and once when it ends. In pieces of 240 characters: 10 KB 25 → 3 ms in all, 50 KB 662 → 11 ms,
       100 KB 2881 → 27 ms, with the same blocks as a full parse after every piece (400 random mixes in the tests).
-- [ ] **A streaming code block is added to (#111).** Its control stays; coloring starts at the last line that can still change, and only new
-      lines are measured.
+- [x] **A streaming code block is added to (#111).** Its control stays; coloring starts at the last line that can still change, and only new
+      lines are measured. The text and the line numbers are in parts of 25 lines, because WPF lays out a whole text again for one new line. The
+      chat's undo is off: it saved everything that was replaced as XAML, which was most of the time when a block closed. Per piece, with
+      layout: 50 lines 345 → 10 ms, 250 lines 971 → 13 ms, 500 lines 2120 → 21 ms; closing 500 lines 1675 → 180 ms. Pictures of open and
+      finished blocks, light and dark, are the same as before.
 - [ ] **A tool row's details are built when it is opened (#110).** A reopened conversation is drawn in batches, with the UI thread free in between.
 
 ## Working in Visual Studio — daily loop

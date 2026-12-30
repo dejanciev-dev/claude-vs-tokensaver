@@ -61,6 +61,61 @@ namespace ClaudeVS.Core.Tests
             }
         }
 
+        // Lines that open something, close it, or look as if they did
+        private static readonly string[] CodeLines =
+        {
+            "int a = 1; // note", "/* open", "still */ int b;", "/*/ x", "*/", "var s = @\"open", "a \"\" b", "end\"; int c", "\"", "\"unclosed", "'x'", "\"goes on \\", "`template ${x}", "`", "\"\"\"doc", "\"\"\" x", "'''",
+            "<# help", "#> $x = 1", "# comment", "-- sql", "; ini", "<!-- open", "--> <b>", "<a href=\"x", "  title='y'", ">text</a>", "<br/>", "/>", "<?xml version=\"1.0\"?>",
+            "--- a/x.cs", "+++ b/x.cs", "@@ -1 +1 @@", "+added", "-removed", "-- was", "++ is", "diff --git a b", "index 12", "", "    ", "return 12.5;", "x\r", "\\",
+        };
+
+        private static void Test_StreamedCode_AsFullHighlight()
+        {
+            var random = new Random(111);
+            var languages = new[] { "cs", "js", "py", "ps1", "sql", "ini", "xml", "html", "diff", "json", "css", "", "other" };
+            string Draw(string code, IEnumerable<SyntaxSpan> spans, int from)
+            {
+                // One letter per character: the kind it is drawn in; '.' for none
+                var kinds = new string('.', code.Length).ToCharArray();
+                foreach (var s in spans)
+                    for (int i = Math.Max(from, s.Start); i < s.Start + s.Length; i++) kinds[i] = (char)('a' + (int)s.Kind);
+                return new string(kinds, from, code.Length - from);
+            }
+            for (int k = 0; k < 1500; k++)
+            {
+                string language = languages[k % languages.Length];
+                string text = string.Join("\n", Enumerable.Range(0, random.Next(2, 14)).Select(_ => CodeLines[random.Next(CodeLines.Length)]));
+                var streamed = new SyntaxHighlighter.Streamed(language);
+                string drawn = "";
+                for (int at = 0; at < text.Length;)
+                {
+                    at = Math.Min(text.Length, at + random.Next(1, 25));
+                    string code = text.Substring(0, at);
+                    var spans = streamed.Update(code);
+                    True(streamed.From == 0 || code[streamed.From - 1] == '\n', "from a line's start");
+                    True(spans.All(s => s.Start >= streamed.From && s.Start + s.Length <= at), "nothing before it");
+                    drawn = drawn.Substring(0, streamed.From) + Draw(code, spans, streamed.From);
+                    string whole = Draw(code, SyntaxHighlighter.Tokenize(code, language), 0);
+                    if (drawn != whole) True(false, $"mix {k} ({language}), {at} characters, from {streamed.From}:\n{code}\n--- drawn\n{drawn}\n--- whole\n{whole}");
+                }
+            }
+            // The work per piece stays the same however long the block is
+            var longer = new SyntaxHighlighter.Streamed("cs");
+            string lines = string.Concat(Enumerable.Range(0, 2000).Select(i => "    var x" + i + " = Get(\"a\"); // " + i + "\n"));
+            int most = 0;
+            for (int at = 240; at < lines.Length; at += 240) { longer.Update(lines.Substring(0, at)); most = Math.Max(most, at - longer.From); }
+            True(most < 400, "characters read per piece: " + most);
+            // Half a closing fence was read as code, and is gone again; and other code in its place
+            var fence = new SyntaxHighlighter.Streamed("cs");
+            fence.Update("int a;\nint b;\n``");
+            fence.Update("int a;\nint b;");
+            Eq(0, fence.From, "shorter than what was read: from the start");
+            fence.Update("int a;\nint b;\nint c;");
+            Eq(7, fence.From, "and on from the last line");
+            fence.Update("var a;\nint b;\nint c;");
+            Eq(0, fence.From, "changed before it: from the start");
+        }
+
         private static void Test_StreamedMarkdown_LongAnswer()
         {
             string one = "## Part\n\nThe parser reads **each line** once, see `Parse` in [the docs](https://example.com/a).\n\n- first item\n- second item with **bold**\n\n```cs\nint a = 1;\n\nint b = 2;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nDone[^1].\n\n";

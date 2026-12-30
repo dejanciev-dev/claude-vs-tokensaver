@@ -43,9 +43,12 @@ namespace ClaudeVS.Core.Markdown
         public static string Gutter(string code)
         {
             int lines = CodeFold.Lines(code);
-            if (lines <= NumberedOver) return null;
-            return string.Join("\n", Enumerable.Range(1, lines).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            return lines <= NumberedOver ? null : Numbers(1, lines);
         }
+
+        /// <summary>The numbers from <paramref name="first"/> to <paramref name="last"/>, one per line.</summary>
+        public static string Numbers(int first, int last) =>
+            string.Join("\n", Enumerable.Range(first, last - first + 1).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
         /// <summary>
         /// Whether a diff's line is a header, not a changed line (Phase 123, as 2.1.335 fixed counting "changed lines that
