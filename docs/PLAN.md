@@ -4720,6 +4720,28 @@ ones, so Haiku's cost $0.20/M, as much as an Opus cache read, not $0.125/M: the 
       model expected, only 2 of the 12 hard ones, and every miss is one the rules call unsure. Real ones need prompts logged with *Log prompt preview*, and their
       owner's word on which may be published.
 
+## Phase 149 — The chat stays responsive with much in it
+
+Planned on 2026-12-30, after PR #117, from issues #109 to #114. Long answers, long conversations and many saved sessions made Visual Studio
+wait: files were read on the UI thread, and what was already drawn was drawn or parsed again. Out of scope: how anything looks.
+
+**Part A: files off the UI thread**
+
+- [ ] **The sessions list opens at once (#109).** "Loading sessions…" first; the list, names and open sessions are read in the background. A
+      result for a closed popup or another folder is dropped; a refresh keeps the filter and the scroll position.
+- [ ] **Each session file is read once (#113).** Cost and prompts in one pass, a grown file from its last complete line, and the cost, token
+      counts and title kept on disk for the next start. Never the text of a prompt.
+- [ ] **The turn's changes, outside folders and the daily limit (#114).** "Files changed" comes under its own answer when it is ready, `@../`
+      lists 150 ms after the last key, and the limit waits for the usage log that is already being read.
+
+**Part B: only what is new is drawn**
+
+- [ ] **Only the end of a streaming answer is parsed (#112).** From the last block nothing later can change; the whole answer again when a
+      link's address or a footnote arrives, and once when it ends.
+- [ ] **A streaming code block is added to (#111).** Its control stays; coloring starts at the last line that can still change, and only new
+      lines are measured.
+- [ ] **A tool row's details are built when it is opened (#110).** A reopened conversation is drawn in batches, with the UI thread free in between.
+
 ## Working in Visual Studio — daily loop
 
 1. Core logic change → edit in `ClaudeVS.Core` → run tests (`ClaudeVS.Core.Tests` → Set as Startup → Ctrl+F5, or `dotnet run` in its folder).
