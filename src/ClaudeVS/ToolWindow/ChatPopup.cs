@@ -21,6 +21,8 @@ namespace ClaudeVS.ToolWindow
     {
         public sealed class Entry
         {
+            /// <summary>What the entry stands for (a session's id): a refreshed list keeps the selection on it.</summary>
+            public string Key { get; set; }
             public string Group { get; set; }
             public string Label { get; set; }
             /// <summary>Muted line under the label.</summary>
@@ -162,16 +164,40 @@ namespace ClaudeVS.ToolWindow
         /// </summary>
         private Func<string, Entry> _fromFilter;
 
-        /// <summary>Opens the popup (or refreshes it if open). <paramref name="keepFilter"/> keeps the typed filter text.</summary>
+        /// <summary>
+        /// Opens the popup (or refreshes it if open). <paramref name="keepFilter"/> keeps the typed filter text and, while it
+        /// is open, the selected row and the scroll position (Phase 149).
+        /// </summary>
         public void Show(IEnumerable<Entry> entries, UIElement target = null, bool keepFilter = false, Func<string, Entry> fromFilter = null)
         {
+            var selected = keepFilter && IsOpen ? (_list.SelectedItem as ListBoxItem)?.Tag as Entry : null;
+            double offset = selected == null ? 0 : FindScroll(_list)?.VerticalOffset ?? 0;
+            bool focused = selected != null && _list.IsKeyboardFocusWithin;
             _entries = entries.ToList();
             _fromFilter = fromFilter;
             if (target != null) _popup.PlacementTarget = target;
             if (!keepFilter) _filter.Text = "";
             Rebuild();
             _popup.IsOpen = true;
+            if (selected == null) return;
+            if (selected.Key != null && _list.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.IsEnabled && (i.Tag as Entry)?.Key == selected.Key) is ListBoxItem same)
+                _list.SelectedItem = same;
+            _list.UpdateLayout(); // the offset is cut to the rows laid out
+            FindScroll(_list)?.ScrollToVerticalOffset(offset);
+            if (focused) ((_list.SelectedItem as UIElement) ?? _list).Focus();
         }
+
+        private static ScrollViewer FindScroll(DependencyObject d)
+        {
+            if (d is ScrollViewer found) return found;
+            for (int i = 0, n = VisualTreeHelper.GetChildrenCount(d); i < n; i++)
+                if (FindScroll(VisualTreeHelper.GetChild(d, i)) is ScrollViewer inner) return inner;
+            return null;
+        }
+
+        /// <summary>A row's name is being typed (<see cref="StartRename"/>): a refresh now would take the box away.</summary>
+        public bool IsRenaming => _popup.IsOpen && _renameBox?.IsKeyboardFocused == true;
+        private TextBox _renameBox;
 
         public void Close() => _popup.IsOpen = false;
 
@@ -192,7 +218,7 @@ namespace ClaudeVS.ToolWindow
                     _list.Items.Add(headerItem);
                     lastGroup = e.Group;
                 }
-                var item = new ListBoxItem { Content = Row(e, found), Tag = e, IsEnabled = e.Enabled, Padding = new Thickness(6, 4, 8, 4), Cursor = Cursors.Hand };
+                var item = new RowItem(() => Row(e, found)) { Tag = e, IsEnabled = e.Enabled, Padding = new Thickness(6, 4, 8, 4), Cursor = Cursors.Hand };
                 // What a screen reader says for the row (else the content's type name), and its muted line as help.
                 System.Windows.Automation.AutomationProperties.SetName(item, e.Label ?? "");
                 if (!string.IsNullOrEmpty(e.Description)) System.Windows.Automation.AutomationProperties.SetHelpText(item, e.Description);
@@ -237,6 +263,24 @@ namespace ClaudeVS.ToolWindow
             return false;
         }
 
+        /// <summary>
+        /// A row whose content is made when the list first shows it (Phase 149): the list holds only the rows in view, and
+        /// making all of 80 sessions took 100 ms.
+        /// </summary>
+        private sealed class RowItem : ListBoxItem
+        {
+            private Func<UIElement> _content;
+            public RowItem(Func<UIElement> content) { _content = content; }
+
+            protected override void OnVisualParentChanged(DependencyObject oldParent)
+            {
+                base.OnVisualParentChanged(oldParent);
+                if (_content == null || VisualTreeHelper.GetParent(this) == null) return;
+                Content = _content();
+                _content = null;
+            }
+        }
+
         private UIElement Row(Entry e, string found = null)
         {
             string description = found ?? e.Description; // what the filter found in the entry's Search, else its own line
@@ -267,28 +311,36 @@ namespace ClaudeVS.ToolWindow
             grid.Children.Add(glyph); grid.Children.Add(text); grid.Children.Add(detail); grid.Children.Add(check);
 
             // Row actions (rename, archive…): shown while the mouse is over the row, like VS Code's list actions.
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Hidden, Margin = new Thickness(4, -2, 0, -2), VerticalAlignment = VerticalAlignment.Top };
-            if (e.Rename != null)
-                actions.Children.Add(ActionButton(ChatTheme.IconEdit, "Rename", () => StartRename(e, text, label)));
-            foreach (var a in e.Actions ?? Enumerable.Empty<EntryAction>())
-                actions.Children.Add(ActionButton(a.Glyph, a.Tooltip, a.Run));
-            if (actions.Children.Count > 0)
+            int buttons = (e.Rename != null ? 1 : 0) + (e.Actions?.Count ?? 0);
+            if (buttons > 0)
             {
+                // Made when the mouse first comes (Phase 149): they took most of a row's time. Their room is kept before that.
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Hidden, Margin = new Thickness(4, -2, 0, -2), VerticalAlignment = VerticalAlignment.Top, MinWidth = buttons * (ActionWidth + 2) }; // with the button's margins
+                void MakeActions()
+                {
+                    if (actions.Children.Count > 0) return;
+                    if (e.Rename != null)
+                        actions.Children.Add(ActionButton(ChatTheme.IconEdit, "Rename", () => StartRename(e, text, label)));
+                    foreach (var a in e.Actions ?? Enumerable.Empty<EntryAction>())
+                        actions.Children.Add(ActionButton(a.Glyph, a.Tooltip, a.Run));
+                }
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 Grid.SetColumn(actions, 4);
                 grid.Children.Add(actions);
                 grid.Background = Brushes.Transparent; // hit-testable everywhere, so hover works across the row
-                grid.MouseEnter += (s, ev) => actions.Visibility = Visibility.Visible;
+                grid.MouseEnter += (s, ev) => { MakeActions(); actions.Visibility = Visibility.Visible; };
                 grid.MouseLeave += (s, ev) => actions.Visibility = Visibility.Hidden;
             }
             return grid;
         }
 
+        private const double ActionWidth = 22;
+
         private static Button ActionButton(string glyph, string tooltip, Action run)
         {
             var b = ChatTheme.IconButton(glyph, tooltip);
             b.FontSize = 11;
-            b.Width = 22;
+            b.Width = ActionWidth;
             b.Height = 20;
             b.Click += (s, ev) => { ev.Handled = true; run?.Invoke(); };
             return b;
@@ -319,6 +371,7 @@ namespace ClaudeVS.ToolWindow
                 else if (ev.Key == Key.Escape) { ev.Handled = true; Finish(false); }
             };
             box.LostKeyboardFocus += (s, ev) => { if (_popup.IsOpen) Finish(true); };
+            _renameBox = box;
             box.Focus();
             box.SelectAll();
         }

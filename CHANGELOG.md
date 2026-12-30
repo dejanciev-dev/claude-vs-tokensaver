@@ -22,6 +22,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- **The sessions list opens at once**, with "Loading sessions…" until it is read in the background. With many large sessions Visual Studio
+  waited for it, half a second or more the first time. After you rename, archive or group a session, the list stays where you had scrolled to.
 - **With no sign of how hard a task is, Auto takes Sonnet at medium effort**, not low. A short prompt alone is no sign of an easy one; low
   effort and Haiku need a word that says so ("rename", "what does…"). Some turns cost more for it.
 - **Auto compares costs instead of keeping the model from 30k of context on.** It weighs caching the conversation for another model against
