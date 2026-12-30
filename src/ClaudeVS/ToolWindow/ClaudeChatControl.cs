@@ -1053,13 +1053,14 @@ namespace ClaudeVS.ToolWindow
             // Images and other attachments stay for the next message: a question on the side takes text only
             if (SlashCommands.Argument(text, SlashCommands.SideQuestion) is string aside)
             {
-                if (!AskAside(aside)) return;
+                if (WaitsForSpend() || !AskAside(aside)) return;
                 RememberPrompt(text);
                 _prompt.Clear();
                 _pastes.Clear();
                 return;
             }
             if (_commandChecked != text && SlashCommands.CommandName(text) is string command && !IsListedCommand(command)) { CheckCommand(text, command); return; }
+            if (!SlashCommands.IsCommand(text) && WaitsForSpend()) return;
             _commandChecked = null;
             if (!SlashCommands.IsCommand(text) && (!PastDailyLimitConfirmed() || !PastConversationLimitConfirmed())) return; // the prompt stays in the box
             RememberPrompt(text);

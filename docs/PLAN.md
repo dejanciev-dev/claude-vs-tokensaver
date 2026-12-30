@@ -4733,8 +4733,9 @@ wait: files were read on the UI thread, and what was already drawn was drawn or 
 - [x] **Each session file is read once (#113).** Cost and prompts in one pass, a grown file from its last complete line, and the token
       counts and title kept on disk for the next start, from which the cost follows at the prices in use. Never the text of a prompt, nor a
       title that is one: those few titles are read again. 60 real files (57 MB): 1.4 s before, 0.9 s now, the same costs.
-- [ ] **The turn's changes, outside folders and the daily limit (#114).** "Files changed" comes under its own answer when it is ready, `@../`
-      lists 150 ms after the last key, and the limit waits for the usage log that is already being read.
+- [x] **The turn's changes, outside folders and the daily limit (#114).** "Files changed" comes under its own answer when it is ready, `@../`
+      lists 150 ms after the last key (Enter before that takes the first entry once it is there), and with a daily limit a prompt sent
+      while the usage log is still being read waits for it, unless you change it.
 
 **Part B: only what is new is drawn**
 
