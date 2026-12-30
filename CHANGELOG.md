@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The model chip shows what Auto chose, and the effort in use**: `Auto · Sonnet · Medium`. With an effort you picked that Claude
+  Code doesn't apply, because of a cap your organization or your settings set, it shows both: `Opus · High → Medium (capped)`.
+  Before, the chip said only "Auto", and the effort came in the footer after the answer.
+
 ## [0.19.0] - 2026-12-30
 
 Still a **preview**, for Claude Code 2.1.318 or newer (tested with 2.1.358). It is the first version that has been run and

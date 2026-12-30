@@ -31,6 +31,29 @@ namespace ClaudeVS.Core.Cli
         }
 
         /// <summary>
+        /// The model chip (Phase 148). On Auto what it last chose, and the effort applied: "Auto · Sonnet · Medium"; with only the effort on Auto
+        /// "Sonnet · Auto · Medium"; both picked "Sonnet · High". A picked effort Claude Code doesn't apply shows both: "Opus · High → Medium (capped)".
+        /// Before the first prompt: "Auto", "Sonnet".
+        /// </summary>
+        /// <param name="lastModel">The model the last prompt went to; Auto before any.</param>
+        /// <param name="lastEffort">The effort it was sent with; Auto when none was.</param>
+        /// <param name="applied">What Claude Code says it applies (<see cref="ClaudeSession.AppliedEffort"/>) for the model and effort picked; null when not known.</param>
+        public static string Chip(ModelChoice model, EffortChoice effort, ModelChoice lastModel, EffortChoice lastEffort, string applied)
+        {
+            var parts = new System.Collections.Generic.List<string> { model.ToString() };
+            if (model == ModelChoice.Auto && lastModel != ModelChoice.Auto) parts.Add(lastModel.ToString());
+            var now = ClaudeSettings.Effort(applied);
+            if (effort != EffortChoice.Auto)
+                parts.Add(now == null || now == effort ? effort.ToString() : $"{effort} → {now}" + (now < effort ? " (capped)" : ""));
+            else if (lastModel != ModelChoice.Auto && (now ?? lastEffort) is EffortChoice used && used != EffortChoice.Auto)
+            {
+                if (model != ModelChoice.Auto) parts.Add("Auto");
+                parts.Add(used.ToString());
+            }
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>
         /// The model the next turn goes to, for the effort picker: the choice's resolved ID, or for Auto the model that
         /// answered last (null before any).
         /// </summary>

@@ -68,6 +68,20 @@ namespace ClaudeVS.Core.Tests
             Eq("Picked by the local router: mentions refactor", RouteText.Tip(false, "mentions refactor"), "local reason");
         }
 
+        private static void Test_ModelChip()
+        {
+            string Chip(ModelChoice m, EffortChoice e, ModelChoice last, EffortChoice lastEffort, string applied) => ModelPickerText.Chip(m, e, last, lastEffort, applied);
+            Eq("Auto", Chip(ModelChoice.Auto, EffortChoice.Auto, ModelChoice.Auto, EffortChoice.Auto, null), "before the first prompt");
+            Eq("Auto · Sonnet · Medium", Chip(ModelChoice.Auto, EffortChoice.Auto, ModelChoice.Sonnet, EffortChoice.Medium, null), "Auto's last choice, before Claude Code said what it applies");
+            Eq("Auto · Opus · Medium", Chip(ModelChoice.Auto, EffortChoice.Auto, ModelChoice.Opus, EffortChoice.High, "medium"), "the effort applied, not the one asked for");
+            Eq("Auto · Sonnet · High", Chip(ModelChoice.Auto, EffortChoice.High, ModelChoice.Sonnet, EffortChoice.High, "high"), "effort picked");
+            Eq("Opus · High → Medium (capped)", Chip(ModelChoice.Opus, EffortChoice.High, ModelChoice.Opus, EffortChoice.High, "medium"), "capped by an organization");
+            Eq("Auto · Opus · High → Medium (capped)", Chip(ModelChoice.Auto, EffortChoice.High, ModelChoice.Opus, EffortChoice.High, "medium"), "the same with the model on Auto");
+            Eq("Sonnet · High", Chip(ModelChoice.Sonnet, EffortChoice.High, ModelChoice.Auto, EffortChoice.Auto, null), "both picked, nothing sent");
+            Eq("Sonnet", Chip(ModelChoice.Sonnet, EffortChoice.Auto, ModelChoice.Auto, EffortChoice.Auto, null), "model picked, nothing sent");
+            Eq("Sonnet · Auto · Low", Chip(ModelChoice.Sonnet, EffortChoice.Auto, ModelChoice.Sonnet, EffortChoice.Low, "low"), "only the effort on Auto");
+        }
+
         private static ModelRouter R => new ModelRouter();
 
         private static void Test_Router_Simple_GoesHaiku()

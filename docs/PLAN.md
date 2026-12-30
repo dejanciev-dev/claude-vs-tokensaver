@@ -4694,7 +4694,7 @@ ones, so Haiku's cost $0.20/M, as much as an Opus cache read, not $0.125/M: the 
 
 **Part A: what is in use**
 
-- [ ] **The model chip shows Auto's last choice and the effort applied.** `Auto · Sonnet · Medium`; a picked effort that
+- [x] **The model chip shows Auto's last choice and the effort applied.** `Auto · Sonnet · Medium`; a picked effort that
       Claude Code doesn't apply shows both: `Opus · High → Medium (capped)`.
 - [ ] **Claude Code's version, before the first prompt.** At the foot of the model menu, with the path and the versions
       needed and tested in its tooltip; `claude --version` runs off the UI thread, once per executable; `init` replaces it.
