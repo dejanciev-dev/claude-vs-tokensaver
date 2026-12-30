@@ -3565,6 +3565,9 @@ have waited for since Phase 5 can come from the same run.
 - [ ] **Release 0.19.0.** Manifest, assembly and package registration at 0.19.0, still a preview; the Unreleased
       changelog becomes `## [0.19.0]` with highlights; `--live-all` and `ui-smoke.ps1` run in full, with their count,
       cost and time in CONTRIBUTING. Tagging after the merge, when asked
+      At 0.19.0 with highlights (2026-12-30); Release build clean, 410 offline tests pass; `--live-all` with 2.1.358: 31 of
+      31, $0.28, 1.7 min. `ui-smoke.ps1 -Ui`: nine of the ten steps pass (112 of 113 checks, 5.6 min); `themes` stopped
+      before its first theme, there and run again alone, as another window was in front. This box waits for it
 
 ## Phase 120 — Keep up with the CLI (from the Claude Code CHANGELOG 2.1.335–2.1.337)
 
