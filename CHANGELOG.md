@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **A clearer Marketplace page, short description and README start:** what you save comes first, then how to install and
+  start. They say that Visual Studio 2022 hasn't been tested yet.
+
 ## [0.19.0] - 2026-12-30
 
 Still a **preview**, for Claude Code 2.1.318 or newer (tested with 2.1.358). It is the first version that has been run and
