@@ -136,7 +136,7 @@ namespace ClaudeVS.Core.Chat
 
         // Each file's title (null: no prompt), kept until its time or size changes (Phase 128), so opening the sessions list
         // again, or refreshing it, doesn't read up to 80 files' first 400 lines and last 256 KB each time
-        private sealed class TitleEntry { public DateTime LastWriteUtc; public long Size; public string Title; }
+        private sealed class TitleEntry { public DateTime LastWriteUtc; public long Size; public string Title; public bool FromPrompt; }
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TitleEntry> Titles =
             new System.Collections.Concurrent.ConcurrentDictionary<string, TitleEntry>(StringComparer.OrdinalIgnoreCase);
 
@@ -148,10 +148,21 @@ namespace ClaudeVS.Core.Chat
         {
             if (Titles.TryGetValue(f.FullName, out var e) && e.LastWriteUtc == f.LastWriteTimeUtc && e.Size == f.Length) return e.Title;
             System.Threading.Interlocked.Increment(ref TitleReads);
-            string title = ReadTitle(f.FullName);
-            Titles[f.FullName] = new TitleEntry { LastWriteUtc = f.LastWriteTimeUtc, Size = f.Length, Title = title };
+            string title = ReadTitle(f.FullName, out bool fromPrompt);
+            Titles[f.FullName] = new TitleEntry { LastWriteUtc = f.LastWriteTimeUtc, Size = f.Length, Title = title, FromPrompt = fromPrompt };
+            SessionReader.MarkDirty();
             return title;
         }
+
+        /// <summary>A title kept by an earlier Visual Studio session (Phase 149), unless this one read the file already.</summary>
+        internal static void KnowTitle(string file, DateTime lastWriteUtc, long size, string title) =>
+            Titles.TryAdd(file, new TitleEntry { LastWriteUtc = lastWriteUtc, Size = size, Title = title });
+
+        /// <summary>The titles that may be kept on disk: not those that are the start of a prompt.</summary>
+        internal static IEnumerable<(string File, DateTime LastWriteUtc, long Size, string Title)> KnownTitles() =>
+            Titles.Where(t => !t.Value.FromPrompt).Select(t => (t.Key, t.Value.LastWriteUtc, t.Value.Size, t.Value.Title));
+
+        internal static void ForgetTitles() => Titles.Clear();
 
         /// <summary>
         /// What deleting a session takes (Phase 131, as VS Code 2.1.347 added Delete to its session history): its file
@@ -203,7 +214,10 @@ namespace ClaudeVS.Core.Chat
         /// title entries again after each turn, so the latest one is near the end of the file; only the first 400
         /// lines and the last 256 KB are read. Null when the file has neither a title nor a prompt.
         /// </summary>
-        public static string ReadTitle(string file)
+        public static string ReadTitle(string file) => ReadTitle(file, out _);
+
+        /// <summary><paramref name="fromPrompt"/>: the title is the start of the first prompt.</summary>
+        private static string ReadTitle(string file, out bool fromPrompt)
         {
             string firstPrompt = null, summary = null, custom = null, ai = null;
             try
@@ -247,7 +261,9 @@ namespace ClaudeVS.Core.Chat
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            string title = new[] { custom, ai, summary, firstPrompt }.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+            string title = new[] { custom, ai, summary }.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+            fromPrompt = title == null && !string.IsNullOrWhiteSpace(firstPrompt);
+            if (fromPrompt) title = firstPrompt;
             return title == null ? null : Clean(title);
         }
 

@@ -1,10 +1,6 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text;
-using Newtonsoft.Json.Linq;
 
 namespace ClaudeVS.Core.Chat
 {
@@ -19,59 +15,17 @@ namespace ClaudeVS.Core.Chat
         /// <summary>The most characters kept for one session; prompts past it aren't searched.</summary>
         public const int MaxCharsPerSession = 100_000;
 
-        private sealed class Entry { public DateTime LastWriteUtc; public long Size; public IReadOnlyList<string> Prompts; }
-        private static readonly ConcurrentDictionary<string, Entry> Cache = new ConcurrentDictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
-
         /// <summary>The prompts read earlier for this file, when it has not changed since; else null.</summary>
-        public static IReadOnlyList<string> Cached(string file, DateTime lastWriteUtc, long size) =>
-            file != null && Cache.TryGetValue(file, out var e) && e.LastWriteUtc == lastWriteUtc && e.Size == size ? e.Prompts : null;
+        public static IReadOnlyList<string> Cached(string file, DateTime lastWriteUtc, long size) => SessionReader.Cached(file, lastWriteUtc, size)?.Prompts;
 
         /// <summary>The prompts read earlier for this session, when its file has not changed since; else null.</summary>
         public static IReadOnlyList<string> Cached(SessionInfo s) => s == null ? null : Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes);
 
-        /// <summary>Reads the prompts (or takes them from the cache when the file has not changed). Never throws.</summary>
-        public static IReadOnlyList<string> Get(string file)
-        {
-            FileInfo f;
-            try { f = new FileInfo(file); if (!f.Exists) return null; }
-            catch (Exception) { return null; }
-            var hit = Cached(file, f.LastWriteTimeUtc, f.Length);
-            if (hit != null) return hit;
-            var prompts = Read(file);
-            Cache[file] = new Entry { LastWriteUtc = f.LastWriteTimeUtc, Size = f.Length, Prompts = prompts };
-            return prompts;
-        }
+        /// <summary>The prompts, reading only what isn't known yet; null when the file is gone. Never throws.</summary>
+        public static IReadOnlyList<string> Get(string file) => SessionReader.Get(file, needPrompts: true)?.Prompts;
 
         /// <summary>Your prompts in the file, oldest first, up to <see cref="MaxCharsPerSession"/> in all; empty when unreadable.</summary>
-        public static IReadOnlyList<string> Read(string file)
-        {
-            var prompts = new List<string>();
-            int chars = 0;
-            try
-            {
-                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                using (var reader = new StreamReader(stream, Encoding.UTF8))
-                {
-                    string line;
-                    while (chars < MaxCharsPerSession && (line = reader.ReadLine()) != null)
-                    {
-                        // cheap filter before parsing
-                        if (line.IndexOf("\"user\"", StringComparison.Ordinal) < 0 && line.IndexOf("\"queued_command\"", StringComparison.Ordinal) < 0) continue;
-                        var o = SessionHistory.ParseLine(line);
-                        if (o == null || o.Flag("isSidechain")) continue;
-                        foreach (string prompt in SessionHistory.Prompts(o))
-                        {
-                            if (chars >= MaxCharsPerSession) break;
-                            string text = chars + prompt.Length > MaxCharsPerSession ? TextCut.Head(prompt, MaxCharsPerSession - chars) : prompt;
-                            prompts.Add(text);
-                            chars += text.Length;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
-            return prompts;
-        }
+        public static IReadOnlyList<string> Read(string file) => SessionReader.ReadAll(file).Prompts;
 
         /// <summary>The first prompt that contains <paramref name="query"/> (case ignored), or null.</summary>
         public static string Match(IEnumerable<string> prompts, string query)
