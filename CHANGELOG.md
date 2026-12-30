@@ -6,6 +6,28 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-30
+
+Still a **preview**, for Claude Code 2.1.318 or newer (tested with 2.1.358). It is the first version that has been run and
+checked in Visual Studio itself (2026) by a test, in all of its themes. The chat now keeps step with what Claude Code does on
+its own, and with what its VS Code extension got since 2.1.333.
+
+### Highlights
+
+- **Visual Studio no longer freezes while Claude Code starts**, and the chat's text is readable in every theme.
+- **While Claude works:** edit, remove or send now the messages that wait; ask a question on the side with `/btw`; move a long
+  command to the background and read its output. *Stop* leaves background agents running.
+- **Nothing waits forever:** two permission requests at once, questions from MCP servers, a failed request that is waiting
+  to be tried again, and what hooks say all show in the chat.
+- **Commands as Claude Code has them:** what each does and takes, those added while the chat is open, and a question before a
+  mistyped one costs a turn.
+- **Sessions:** search in your prompts, delete, continue in a copy, a warning when one is open elsewhere, and an unsent
+  message that survives a crash.
+- **Files:** drop them on the chat, or pick them outside the solution with `@../`, `@~/` and `@D:\`.
+- **Opus 5.6 and Sonnet 5.6**, named and priced.
+
+The full list follows.
+
 ### Added
 
 - **A mistyped command asks before it costs a turn.** `/frist` went to Claude as an ordinary message, the whole conversation
