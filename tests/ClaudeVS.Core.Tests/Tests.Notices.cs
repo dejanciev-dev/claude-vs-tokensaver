@@ -38,6 +38,12 @@ namespace ClaudeVS.Core.Tests
         private static void Test_CliVersion_Compare()
         {
             Eq(new Version(2, 1, 319), CliVersion.Parse("2.1.319 (Claude Code)"), "claude --version output");
+            Eq("Claude Code 2.1.319", CliVersion.Label("2.1.319 (Claude Code)"), "menu");
+            Eq("Claude Code: version unknown", CliVersion.Label(null), "menu, not known");
+            Eq("Claude Code: reading its version…", CliVersion.Label(null, asking: true), "menu, not known yet");
+            Eq($"C:\\x\\claude.exe\nNeeds {CliVersion.Required} or newer; tested with {CliVersion.Tested}", CliVersion.Tip("C:\\x\\claude.exe", CliVersion.Tested), "tooltip");
+            True(CliVersion.Tip("C:\\x\\claude.exe", "2.1.300").EndsWith("claude update`"), "too old");
+            True(CliVersion.Tip(null, null).StartsWith("claude was not found"), "not found");
             Eq(null, CliVersion.Parse("dev"), "not a version");
             Eq(null, CliVersion.Parse(null), "missing");
             True(!CliVersion.IsOlderThanRequired(CliVersion.Required), "the required version itself");

@@ -42,8 +42,41 @@ namespace ClaudeVS.ToolWindow
         private void ShowModelMenu()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            _menu.Footer = "Auto picks the cheapest model likely to handle each prompt";
+            string version = ShowVersion(_installedCli.Path, _installedCli.Version, asking: !_cliAsked);
             _menu.Show(ModelEntries(), _modelChip);
+            // Read again: claude may have been updated, or its path changed in Options (no process when neither)
+            Jtf.RunAsync(async () =>
+            {
+                await ReadInstalledCliAsync();
+                if (_menu.IsOpen && _menu.Footer == version) ShowVersion(_installedCli.Path, _installedCli.Version, asking: false);
+            }).FileAndForget("ClaudeVS/ChatControl/CliVersion");
+        }
+
+        // Claude Code as installed (Phase 148), before a session has said its version; _cliVersion is the session's own
+        private (string Path, string Version) _installedCli;
+        private bool _cliAsked;
+        private string _cliVersion;
+
+        /// <summary>The model menu's foot: what Auto does, and Claude Code's version (the running session's, else the installed one's).</summary>
+        private string ShowVersion(string path, string installed, bool asking)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string version = _session?.IsRunning == true && _cliVersion != null ? _cliVersion : installed;
+            _menu.Footer = "Auto picks the cheapest model likely to handle each prompt\n" + CliVersion.Label(version, asking);
+            _menu.FooterTip = asking && version == null ? null : CliVersion.Tip(path, version);
+            return _menu.Footer;
+        }
+
+        /// <summary>Runs <c>claude --version</c> off the UI thread, once per executable (<see cref="InstalledCli"/>).</summary>
+        private async System.Threading.Tasks.Task ReadInstalledCliAsync()
+        {
+            await Jtf.SwitchToMainThreadAsync();
+            var read = await InstalledCli.ReadAsync(Options?.ClaudePath);
+            await Jtf.SwitchToMainThreadAsync();
+            if (!_cliAsked || read.Version != _installedCli.Version)
+                ClaudeOutputPane.WriteLine(CliVersion.Label(read.Version) + " (installed" + (read.Path == null ? ": claude was not found)" : " at " + read.Path + ")"));
+            _installedCli = read;
+            _cliAsked = true;
         }
 
         private IEnumerable<ChatPopup.Entry> ModelEntries()

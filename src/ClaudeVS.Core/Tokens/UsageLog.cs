@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ClaudeVS.Core.Cli;
 using Newtonsoft.Json;
 
 namespace ClaudeVS.Core.Tokens
@@ -13,6 +14,8 @@ namespace ClaudeVS.Core.Tokens
         [JsonProperty("solution")] public string Solution { get; set; }
         /// <summary>Claude Code's session id (the result's <c>session_id</c>): turns of one conversation share it; null in older lines.</summary>
         [JsonProperty("session", NullValueHandling = NullValueHandling.Ignore)] public string SessionId { get; set; }
+        /// <summary>Claude Code's version ("2.1.358"), as the turn's <c>init</c> said it; null in older lines.</summary>
+        [JsonProperty("cli", NullValueHandling = NullValueHandling.Ignore)] public string CliVersion { get; set; }
 
         // Routing
         [JsonProperty("routed")] public bool Routed { get; set; }
@@ -27,6 +30,49 @@ namespace ClaudeVS.Core.Tokens
         [JsonProperty("effort", NullValueHandling = NullValueHandling.Ignore)] public string Effort { get; set; }
         /// <summary><see cref="Effort"/> is what Claude Code said it applied (<c>get_settings</c>), not only the one asked for. Not logged.</summary>
         [JsonIgnore] public bool EffortFromClaudeCode { get; set; }
+        // What the prompt was routed from (Phase 148); all null or 0 in older lines and on a conversation's first prompt
+        /// <summary>The model and effort of the conversation's prompt before this one ("opus", "high").</summary>
+        [JsonProperty("fromModel", NullValueHandling = NullValueHandling.Ignore)] public string FromModel { get; set; }
+        [JsonProperty("fromEffort", NullValueHandling = NullValueHandling.Ignore)] public string FromEffort { get; set; }
+        /// <summary>The conversation's tokens when it was sent.</summary>
+        [JsonProperty("context", DefaultValueHandling = DefaultValueHandling.Ignore)] public long ContextTokens { get; set; }
+        /// <summary>What each model had cached of it, and the lifetime Claude Code writes with (5 or 60 minutes).</summary>
+        [JsonProperty("caches", NullValueHandling = NullValueHandling.Ignore)] public List<CachedModel> Caches { get; set; }
+        [JsonProperty("cacheMinutes", DefaultValueHandling = DefaultValueHandling.Ignore)] public int CacheMinutes { get; set; }
+        /// <summary>The model or effort picked by hand, and the highest effort Claude Code applies; null when Auto, or no cap.</summary>
+        [JsonProperty("picked", NullValueHandling = NullValueHandling.Ignore)] public string PickedModel { get; set; }
+        [JsonProperty("pickedEffort", NullValueHandling = NullValueHandling.Ignore)] public string PickedEffort { get; set; }
+        [JsonProperty("effortCap", NullValueHandling = NullValueHandling.Ignore)] public string EffortCap { get; set; }
+        /// <summary>
+        /// What was done about the turn before this one (<see cref="TurnOutcome"/>): "stop", "rewind", "retry" (this prompt says it didn't work), "model"
+        /// or "effort" (another picked by hand). Null when none. Nothing says so about a conversation's last turn: no prompt followed.
+        /// </summary>
+        [JsonProperty("after", NullValueHandling = NullValueHandling.Ignore)] public List<string> AfterLast { get; set; }
+
+        /// <summary>"warm", "partly" (under 90% of the conversation), "expired", or null: the cache of the model before, when the prompt was sent.</summary>
+        public string CacheState()
+        {
+            if (ContextTokens <= 0 || string.IsNullOrEmpty(FromModel) || Caches == null) return null;
+            var now = Timestamp;
+            long warm = ModelCaches.From(Caches, CacheMinutes, now).WarmTokens(FromModel, now);
+            return warm <= 0 ? "expired" : warm >= 0.9 * ContextTokens ? "warm" : "partly";
+        }
+
+        /// <summary>Takes over what the router was given.</summary>
+        public void RoutedFrom(RouteRequest r, DateTime nowUtc)
+        {
+            if (r == null) return;
+            PickedModel = r.PickedModel.ToCli();
+            PickedEffort = r.PickedEffort.ToCli();
+            EffortCap = r.EffortCap?.ToCli();
+            if (r.CurrentModel == Cli.ModelChoice.Auto) return;
+            FromModel = r.CurrentModel.ToCli();
+            FromEffort = r.CurrentEffort.ToCli();
+            ContextTokens = r.ContextTokens;
+            Caches = r.Caches?.Snapshot(nowUtc);
+            CacheMinutes = Caches == null ? 0 : (int)r.Caches.Lifetime.TotalMinutes;
+        }
+
         [JsonProperty("promptChars")] public int PromptChars { get; set; }
         [JsonProperty("attachedLines")] public int AttachedLines { get; set; }
         [JsonProperty("attachedFiles")] public int AttachedFiles { get; set; }

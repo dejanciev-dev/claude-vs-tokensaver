@@ -213,7 +213,14 @@ namespace ClaudeVS.ToolWindow
         public ClaudeChatControl()
         {
             _modelChoice = _defaultModelTaken = Options?.DefaultModel ?? ModelChoice.Auto;
-            IsVisibleChanged += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); if (IsVisible) { FollowDefaultModel(); RestoreDraft(); } };
+            IsVisibleChanged += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (!IsVisible) return;
+                FollowDefaultModel();
+                RestoreDraft();
+                if (!_cliAsked) Jtf.RunAsync(ReadInstalledCliAsync).FileAndForget("ClaudeVS/ChatControl/CliVersion"); // before the first prompt
+            };
             _prompt.GotKeyboardFocus += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); RestoreDraft(); }; // a solution opened since
             InitFileDrop(); // files dragged onto the chat are attached (Phase 126)
             _mode = Options?.PermissionMode ?? PermissionModeChoice.AcceptEdits;
@@ -448,12 +455,22 @@ namespace ClaudeVS.ToolWindow
 
         private void SetEmptyState(bool empty) => _emptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
 
-        /// <summary>Model chip ("Auto", "Sonnet · High", "… · no thinking") and mode chip.</summary>
+        // What the last prompt of this conversation went out with, routed or picked (Phase 148); Auto before any
+        private ModelChoice _lastModel;
+        private EffortChoice _lastEffort;
+
+        /// <summary>The effort Claude Code says it applies, when that is for what is picked now; null when not known, or picked since the last prompt.</summary>
+        private string AppliedEffortNow()
+        {
+            var s = _session;
+            if (s == null || _modelChoice != ModelChoice.Auto && _modelChoice != s.CurrentModel) return null;
+            return _effortChoice == EffortChoice.Auto || _effortChoice == s.CurrentEffort ? s.AppliedEffort : null;
+        }
+
+        /// <summary>Model chip ("Auto · Sonnet · Medium", "Sonnet · High", "… · no thinking"; <see cref="ModelPickerText.Chip"/>) and mode chip.</summary>
         private void UpdateChips()
         {
-            string model = _modelChoice == ModelChoice.Auto ? "Auto" : _modelChoice.ToString();
-            string effort = _effortChoice == EffortChoice.Auto ? null : _effortChoice.ToString();
-            string label = model + (effort != null ? " · " + effort : "") + (_thinking || ModelPickerText.AlwaysThinks(_session?.Models, ModelPickerText.NextModel(_modelChoice, _session?.Models, _meterModel?.LastModel)) != null ? "" : " · no thinking");
+            string label = ModelPickerText.Chip(_modelChoice, _effortChoice, _lastModel, _lastEffort, AppliedEffortNow()) + (_thinking || ModelPickerText.AlwaysThinks(_session?.Models, ModelPickerText.NextModel(_modelChoice, _session?.Models, _meterModel?.LastModel)) != null ? "" : " · no thinking");
             ChatTheme.SetChip(_modelChip, null, label);
             var (modeLabel, _) = _mode.Describe();
             ChatTheme.SetChip(_modeChip, ChatTheme.ModeGlyph(_mode), modeLabel);
@@ -482,8 +499,14 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             _stopping = true;
+            _sinceLastPrompt.Add(TurnOutcome.Stop);
             Fire(() => _session?.InterruptAsync());
         }
+
+        // For the usage log (Phase 148): what was done since the last prompt, and what was picked by hand when it was sent
+        private readonly HashSet<string> _sinceLastPrompt = new HashSet<string>(StringComparer.Ordinal);
+        private ModelChoice _pickedModelLast;
+        private EffortChoice _pickedEffortLast;
 
         private void SetTitle(string text)
         {
@@ -1149,6 +1172,7 @@ namespace ClaudeVS.ToolWindow
                 string routeNote = null, routeTip = null;
                 RouteDecision decision = null;
                 RouteDecision local = null;
+                RouteRequest request = routed && !queued ? RouteRequestFor(userText, attachedLines, attachedFiles) : null; // logged also when nothing is on Auto
                 double routerCost = 0;
                 long routerMs = 0;
                 if (routed && queued)
@@ -1159,9 +1183,8 @@ namespace ClaudeVS.ToolWindow
                 }
                 else if (routed && (model == ModelChoice.Auto || effort == EffortChoice.Auto))
                 {
-                    var request = RouteRequestFor(userText, attachedLines, attachedFiles);
                     local = _router.Route(request);
-                    var (fromHaiku, cost, ms) = await AskHaikuRouterAsync(request);
+                    var (fromHaiku, cost, ms) = await AskHaikuRouterAsync(request, local);
                     routerCost = cost;
                     routerMs = ms;
                     decision = fromHaiku ?? local;
@@ -1199,6 +1222,14 @@ namespace ClaudeVS.ToolWindow
                     RouterCostUsd = routerCost,
                     RouterMs = routerMs,
                 };
+                if (request != null)
+                {
+                    record.RoutedFrom(request, DateTime.UtcNow);
+                    record.AfterLast = TurnOutcome.Since(_sinceLastPrompt, request, _pickedModelLast, _pickedEffortLast);
+                    _sinceLastPrompt.Clear();
+                    _pickedModelLast = request.PickedModel;
+                    _pickedEffortLast = request.PickedEffort;
+                }
 
                 // Show the message right away; switching model/effort talks to the CLI first.
                 var meta = new List<string>();
@@ -1238,7 +1269,14 @@ namespace ClaudeVS.ToolWindow
                 }
                 turn.RequestedFamily = refusal != null || model == ModelChoice.Auto ? null : model.ToCli();
                 await session.SetEffortAsync(effort);
+                await Jtf.SwitchToMainThreadAsync();
                 ConfirmEffort(record); // the effort Claude Code says it applies, when the process already runs
+                if (session == _session)
+                {
+                    _lastModel = session.CurrentModel; // the one before when Claude Code refused the switch
+                    _lastEffort = session.CurrentEffort;
+                    UpdateChips();
+                }
                 // Its real token count teaches the size estimate: text-only prompts that start a turn now (a queued one
                 // would be measured against another request)
                 if (!queued && routed && images.Count == 0) _meterModel?.Learner.PromptSent(built.Text.Length);
@@ -1253,6 +1291,10 @@ namespace ClaudeVS.ToolWindow
             if (_meterModel != null) _meterModel.Changed -= OnMeterChanged;
             _meterModel = new TokenMeter(Options?.ToMeterSettings()) { Prices = Options?.ToPriceTable() };
             _dailyCounted = 0;
+            _lastModel = ModelChoice.Auto;
+            _lastEffort = EffortChoice.Auto;
+            _sinceLastPrompt.Clear();
+            UpdateChips();
             _meterModel.Changed += OnMeterChanged;
             OnMeterChanged(this, EventArgs.Empty);
         }
@@ -1328,7 +1370,8 @@ namespace ClaudeVS.ToolWindow
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (_meterModel == null || _meterModel.Turns == 0) { Append("No turns in this conversation yet."); return; }
-            string text = SessionSummary.Format(_meterModel, _fullTitle ?? _sessionName, _session?.SessionId ?? _resumeId, _conversationReads, _session?.Models);
+            string text = SessionSummary.Format(_meterModel, _fullTitle ?? _sessionName, _session?.SessionId ?? _resumeId, _conversationReads, _session?.Models,
+                _session?.AppliedEffort ?? _lastEffort.ToCli(), _cliVersion);
             try { Clipboard.SetText(text); Append("Copied the session summary."); }
             catch (Exception) { Append("The clipboard is busy; try again."); }
         }

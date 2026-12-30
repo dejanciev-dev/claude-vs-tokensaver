@@ -57,6 +57,9 @@ namespace ClaudeVS.Core.Tokens
                 }
             }
 
+            string outcomes = TurnOutcome.Text(inPeriod);
+            if (outcomes.Length > 0) sb.AppendLine().Append(outcomes);
+
             var diffs = RouterReplay.Compare(inPeriod, new ModelRouter(), prices, out int replayed);
             sb.AppendLine();
             if (replayed == 0)
@@ -65,7 +68,7 @@ namespace ClaudeVS.Core.Tokens
             {
                 sb.AppendLine($"Router replay: {diffs.Count} of {replayed} logged prompts would route differently with the current rules.");
                 foreach (var d in diffs.Take(15))
-                    sb.AppendLine($"  {d.LoggedModel} → {d.NowModel}{d.CostChangeText()}: \"{Shorten(d.PromptPreview, 70)}\" ({d.NowReason})");
+                    sb.AppendLine($"  {d.RouteText()}{d.CostChangeText()}: \"{Shorten(d.PromptPreview, 70)}\" ({d.NowReason})");
                 if (RouterReplay.CostSummary(diffs) is string replayCost) sb.AppendLine("  " + replayCost);
             }
             if (logInfo != null) sb.AppendLine().AppendLine($"Log: {logInfo}");

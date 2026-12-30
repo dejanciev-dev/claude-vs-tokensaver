@@ -6,10 +6,43 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The model chip shows what Auto chose, and the effort in use**: `Auto · Sonnet · Medium`. With an effort you picked that Claude
+  Code doesn't apply, because of a cap your organization or your settings set, it shows both: `Opus · High → Medium (capped)`.
+  Before, the chip said only "Auto", and the effort came in the footer after the answer.
+- **Claude Code's version at the foot of the model menu**, also before the first prompt; its tooltip says where `claude` is and which
+  versions the extension needs and was tested with. "version unknown" when `claude` is missing or doesn't say.
+- *Copy session summary* says the effort in use and Claude Code's version, and the usage log keeps the version of each turn.
+- **Auto knows a follow-up from a new task.** "yes, go ahead", "continue" or "same for the others" keep the last model and effort: after a
+  hard task on Opus they went to Sonnet at low effort. "still doesn't work" or "same error" goes one step up from what didn't do it, the effort
+  first, then the model. In a conversation you reopen, it goes on from the model that answered last.
+- **Auto reads Macedonian**, in Cyrillic and in Latin letters: "преименувај…" goes to Haiku, "рефакторирај…" counts as hard. No word of it
+  counted before.
+
 ### Changed
 
+- **With no sign of how hard a task is, Auto takes Sonnet at medium effort**, not low. A short prompt alone is no sign of an easy one; low
+  effort and Haiku need a word that says so ("rename", "what does…"). Some turns cost more for it.
+- **Auto compares costs instead of keeping the model from 30k of context on.** It weighs caching the conversation for another model against
+  reading it from the current one's cache, with Haiku's 5× price over 100k and the way back. A simple question in a 60k conversation on Opus now
+  goes to Haiku; at 150k it stays. Once the cache has expired, the current model has no advantage left.
+- **Where a dearer model would cost too much, Auto raises the effort instead** (Sonnet at high, not Opus). On models before 5.5, or
+  with thinking off, another effort would cost the cache as well, so there the effort stays.
+- **The usage log says what each prompt was routed from and how the turn before it went**: the model, effort, context and caches it found, and whether
+  you had stopped Claude, rewound its files, said that it still doesn't work, or picked another model or effort. The savings report sums
+  this up for each of Auto's choices, and the CSV has eight new columns at the end. It all stays on your machine, as before.
+- **The router replay compares the effort too** (`sonnet/low → sonnet/medium`), and replays a prompt in the conversation it was sent into, with its
+  caches and what you had picked by hand. Turns logged before this version still replay as new conversations.
+- **Route with Haiku asks only when the local rules are unsure**: no keyword, simple and hard ones mixed, or a single hard one. Other prompts
+  no longer wait 1–2 s for it. It now gets a few lines on the conversation as well: the start of the last two prompts and of the last answer.
+- The price under the prompt box knows when a model used earlier in the conversation still has it cached.
 - **A clearer Marketplace page, short description and README start:** what you save comes first, then how to install and
   start. They say that Visual Studio 2022 hasn't been tested yet.
+
+### Removed
+
+- The option *Keep model above context (tokens)*: the cost comparison took its place.
 
 ## [0.19.0] - 2026-12-30
 

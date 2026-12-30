@@ -1510,6 +1510,12 @@ namespace ClaudeVS.Core.Tokens
         public string PromptPreview { get; set; }
         public string LoggedModel { get; set; }
         public string NowModel { get; set; }
+        /// <summary>The efforts (Phase 148); null when the log doesn't have the one it was sent with.</summary>
+        public string LoggedEffort { get; set; }
+        public string NowEffort { get; set; }
+
+        /// <summary>"sonnet/low → sonnet/medium"; "sonnet → haiku" without the logged effort.</summary>
+        public string RouteText() => LoggedEffort == null ? $"{LoggedModel} → {NowModel}" : $"{LoggedModel}/{LoggedEffort} → {NowModel}/{NowEffort}";
         public string NowReason { get; set; }
         /// <summary>
         /// The logged turn's main-agent tokens at the model the rules pick now, less at the model that answered; negative
@@ -1559,17 +1565,35 @@ namespace ClaudeVS.Core.Tokens
             {
                 if (!r.Routed || string.IsNullOrEmpty(r.PromptPreview) || string.IsNullOrEmpty(r.RouteModel)) continue;
                 replayed++;
-                // Replay as a fresh conversation: logged context size is not stored, so stickiness is left out.
-                var d = router.Route(new RouteRequest { Prompt = r.PromptPreview, AttachedCodeLines = r.AttachedLines, AttachedFiles = r.AttachedFiles });
-                if (!string.Equals(d.Model.ToCli(), r.RouteModel, StringComparison.OrdinalIgnoreCase))
+                var d = router.Route(RequestFrom(r, prices));
+                bool model = !string.Equals(d.Model.ToCli(), r.RouteModel, StringComparison.OrdinalIgnoreCase);
+                bool effort = !string.IsNullOrEmpty(r.RouteEffort) && !string.Equals(d.Effort.ToCli(), r.RouteEffort, StringComparison.OrdinalIgnoreCase);
+                if (model || effort)
                 {
-                    double? change = null;
-                    if (prices != null && prices.For(d.Model.ToCli()) is ModelPrice now && prices.For(r.ModelUsed ?? r.RouteModel) is ModelPrice then)
+                    double? change = null; // another effort alone: what it would have written isn't known
+                    if (model && prices != null && prices.For(d.Model.ToCli()) is ModelPrice now && prices.For(r.ModelUsed ?? r.RouteModel) is ModelPrice then)
                         change = now.Cost(r) - then.Cost(r);
-                    diffs.Add(new ReplayDiff { PromptPreview = r.PromptPreview, LoggedModel = r.RouteModel, NowModel = d.Model.ToCli(), NowReason = d.Reason, CostChangeUsd = change });
+                    diffs.Add(new ReplayDiff { PromptPreview = r.PromptPreview, LoggedModel = r.RouteModel, NowModel = d.Model.ToCli(), LoggedEffort = string.IsNullOrEmpty(r.RouteEffort) ? null : r.RouteEffort, NowEffort = d.Effort.ToCli(), NowReason = d.Reason, CostChangeUsd = change });
                 }
             }
             return diffs;
+        }
+
+        /// <summary>
+        /// The router's input as it was logged: the conversation it was sent into and its caches (since Phase 148; an older line replays as
+        /// a new conversation), and what was picked by hand.
+        /// </summary>
+        public static RouteRequest RequestFrom(UsageRecord r, PriceTable prices)
+        {
+            var now = r.Timestamp;
+            return new RouteRequest
+            {
+                Prompt = r.PromptPreview, AttachedCodeLines = r.AttachedLines, AttachedFiles = r.AttachedFiles,
+                CurrentModel = ChoiceNames.ModelOf(r.FromModel), CurrentEffort = ClaudeSettings.Effort(r.FromEffort) ?? EffortChoice.Auto,
+                PickedModel = ChoiceNames.ModelOf(r.PickedModel), PickedEffort = ClaudeSettings.Effort(r.PickedEffort) ?? EffortChoice.Auto,
+                EffortCap = ClaudeSettings.Effort(r.EffortCap),
+                ContextTokens = r.ContextTokens, Caches = r.FromModel == null ? null : ModelCaches.From(r.Caches, r.CacheMinutes, now), NowUtc = now, Prices = prices,
+            };
         }
     }
 }

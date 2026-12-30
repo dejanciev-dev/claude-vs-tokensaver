@@ -78,7 +78,7 @@ This extension attacks all three, and shows the numbers so you can see the effec
 | Feature | What it does |
 |---|---|
 | **Auto model and effort routing** | A local classifier (no API call) sends simple prompts to Haiku, normal work to Sonnet, and only hard ones (refactor, deadlock, architecture…) to Opus. The hint under the prompt box shows the choice and the reason before you send. Neither the router nor the effort picker goes above `maxEffortLevel` in Claude Code's settings. |
-| **Route with Haiku** (optional, off) | Instead of the local keyword rules, a small Haiku call picks model and effort for each Auto prompt, with a short reason: about $0.0001 and 1–2 s per prompt. It runs in a separate, trimmed Claude Code process (no tools, no project files, ~1.3k tokens instead of ~25k), started when the chat opens because it takes ~14 s to start. No answer within 4 s: the local rules decide. The savings report shows how often both agree and what the router cost. |
+| **Route with Haiku** (optional, off) | Where the local keyword rules are unsure (no keyword, simple and hard ones mixed, or a single hard one), a small Haiku call picks model and effort, with a short reason: about $0.0001 and 1–2 s. It gets the prompt, the start of the two before it and of the last answer. It runs in a separate, trimmed Claude Code process (no tools, no project files, ~1.3k tokens instead of ~25k), started when the chat opens because it takes ~14 s to start. No answer within 4 s: the local rules decide. The savings report shows how often both agree and what the router cost. |
 | **Cache-aware routing** | The prompt cache is per model. Once a conversation is large (30k tokens by default), routing never switches to a cheaper model, because re-caching the whole context would cost more than it saves. |
 | **Smart selection context** | Small selections are inlined and dedented. Large ones are sent as `path:L10-200` references, so Claude reads only that range. Whole files are never pasted. |
 | **File references** | **Attach Current File**, the **`@` file picker** and **Add to Claude Code Chat** (right-click files, folders or projects in Solution Explorer) send only a path. Claude reads what it needs. The attachment line says what each would cost if read whole (`~3.2k tok`, `12 files, ~40k tok` for a folder), in amber from 20k tokens. |
@@ -220,18 +220,27 @@ The router is a fast, local scoring function, so routing itself never costs toke
 
 ```mermaid
 flowchart TD
-    P["Prompt"] --> S["Score it<br/>+2.5 per hard keyword (refactor, deadlock, architecture…, max 3)<br/>+0.75 per task keyword (implement, fix, endpoint…, max 3)<br/>−2 per simple keyword (rename, typo, explain this…, max 2)<br/>± prompt length · + files mentioned · + large code attachment"]
+    P["Prompt"] --> F{"Goes with the last one?"}
+    F -- "“yes, go ahead”, “same for the others”" --> KL["The last model and effort"]
+    F -- "“still doesn't work”" --> UP["One step up: effort first, then model"]
+    F -- "no" --> S["Score it<br/>+2.5 per hard keyword (refactor, deadlock, architecture…, max 3)<br/>+0.75 per task keyword (implement, fix, endpoint…, max 3)<br/>−2 per simple keyword (rename, typo, explain this…, max 2)<br/>± prompt length · + files mentioned · + large code attachment"]
     S --> T{"score"}
-    T -- "≤ −1.5" --> H["Haiku · low"]
-    T -- "< 3.5" --> SO["Sonnet · low/medium"]
+    T -- "≤ −1.5, with a simple keyword" --> H["Haiku · low"]
+    T -- "< 3.5" --> SO["Sonnet · medium<br/>(low with a simple keyword)"]
     T -- "< 6" --> OM["Opus · medium"]
     T -- "≥ 6" --> OH["Opus · high"]
-    H & SO & OM & OH --> C{"Conversation ≥ 30k tokens<br/>and a different model?"}
+    H & SO & OM & OH --> C{"Another model than the last?"}
     C -- "no" --> USE["Use it"]
-    C -- "yes" --> K["Keep the current model to reuse the prompt cache<br/>(unless it is an upgrade with score ≥ 6)"]
+    C -- "a cheaper one" --> K["Whichever costs less for this prompt"]
+    C -- "a dearer one" --> D["Taken when clearly hard (score ≥ 6), or when caching<br/>the conversation for it costs under $0.25.<br/>Else the last model, at more effort"]
 ```
 
-Keywords match whole words, so "prefix" does not count as "fix". You can override the choice at any time with
+The prompt cache is per model, so another model has to write the conversation to its own cache first. The router compares that, at the prices in
+the options, with reading it from the cache of the model in use. A simple question in a 60k conversation on Opus goes to Haiku. At
+150k it stays on Opus, because Haiku costs 5× from 100k on. An expired cache speaks for no model, and a model used
+earlier in the conversation counts with what it still has cached.
+
+Keywords are English and Macedonian, and match whole words, so "prefix" does not count as "fix". You can override the choice at any time with
 the model and effort boxes in the toolbar.
 
 ### Talking to the CLI
@@ -308,9 +317,8 @@ Editor commands go to the chat window you used last.
 | CLI | Extra arguments | | Appended to the `claude` command line, e.g. `--add-dir ..\shared`. |
 | Token saving | Concise answers | On | One-line brevity prompt. |
 | Token saving | Default model | Auto | Auto = route each prompt. Fable (2× the Opus price) is only ever your own pick. |
-| Token saving | Route with Haiku | Off | A Haiku call picks model and effort instead of the local rules (~$0.0001, 1–2 s per prompt). |
+| Token saving | Route with Haiku | Off | A Haiku call picks model and effort where the local rules are unsure (~$0.0001, 1–2 s each). |
 | Token saving | Inline selection up to (lines) | 60 | Larger selections become references. |
-| Token saving | Keep model above context (tokens) | 30000 | Cache-aware routing threshold. |
 | Token saving | Suggest / Urge /compact at (%) | 60 / 85 | Meter advice. |
 | Token saving | Token tips | On | One-time tips when something costs more than it needs to (large or repeated reads, output floods, heavy MCP tools, cold or rebuilt cache, Haiku near 100k, subagents costing more than Claude itself, a costly fork, a big conversation read back for a small question, a conversation past 30 turns whose turns have grown dear, a short answer from Opus or Fable picked by hand, heavy thinking for a short answer at high effort, a long answer to a short question, Claude Code's suggestions billed but rarely taken, answers cut off at the output limit that cost $0.05 or more to go on). Off: Output pane only. |
 | Cost limits | Warn at conversation cost (USD) | 5 | Said once each time a conversation passes another multiple ($5, $10…). 0 = off. |
@@ -355,7 +363,7 @@ Preview (0.19).
 
 | Layer | State |
 |---|---|
-| Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 410 automated tests, many replaying real CLI output (2.1.316–2.1.358) |
+| Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 424 automated tests, many replaying real CLI output (2.1.316–2.1.358) |
 | Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.358 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
 | Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it into a hive of its own and works the chat through UI Automation with Haiku: the window, its commands and Options; a conversation (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop); Ask Claude About Selection, the attach commands and Add to Chat; the token-saving setup and /compact; every theme, with the text's contrast measured; Markdown as drawn, Insert into the editor, file links, tool rows, find and export. ⚠️ Keystrokes, the spend warnings, the savings report, tips and what needs a special setup (a proxy, a full disk, VS 2022) are still checked by hand: [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) marks which rows the test does |
 
@@ -393,8 +401,8 @@ msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → sr
 
 - **Debug in VS:** set **ClaudeVS** as the startup project and press **F5** to open the experimental instance.
 - **Live check against your CLI** (opt-in, costs a few cents, never runs in CI):
-  `dotnet run --project tests/ClaudeVS.Core.Tests -- --live`. `--live-edit-review` checks a partly applied edit (about $0.005). `--live-dialogs` reads every dialog (no cost). `--live-setup` checks the installed hook and deny rules (about $0.005), `--live-session` the meter, model switching and /compact (about $0.05). `--live-haiku-router` routes four prompts with the Haiku router (about $0.001). `--live-mcp` checks that the CLI connects to the
-  Error List server, with no prompt and no cost. `--live-all` runs every live test, four at a time (31, about $0.28); see CONTRIBUTING.
+  `dotnet run --project tests/ClaudeVS.Core.Tests -- --live`. `--live-edit-review` checks a partly applied edit (about $0.005). `--live-dialogs` reads every dialog (no cost). `--live-setup` checks the installed hook and deny rules (about $0.005), `--live-session` the meter, model switching and /compact (about $0.05). `--live-haiku-router` routes six prompts with the Haiku router (about $0.001). `--live-mcp` checks that the CLI connects to the
+  Error List server, with no prompt and no cost. `--live-all` runs every live test, four at a time (32, about $0.28); see CONTRIBUTING.
 - **In Visual Studio** (opt-in, takes the screen for about 13 minutes, a few cents with Haiku):
   `pwsh tests/ui-smoke/ui-smoke.ps1 -Ui` installs the VSIX into VS 2026 and drives the chat; `-Steps window,conversation`
   for a quick run. See CONTRIBUTING.

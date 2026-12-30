@@ -4681,6 +4681,45 @@ themes: warnings (`DarkOrange`) read 2.2:1 in the light ones, errors 3:1, termin
       conversation's top too, as one more turn pushes the diff out of view. It read only the conversation's own text, not the
       boxes in it (output, code blocks); those are measured now. Written, compiles; not yet run in VS
 
+## Phase 148 — Smarter Auto routing, with the effort and the version in sight
+
+Planned on 2026-12-30, after PR #108. Auto picked by keywords alone: hard work without one went to Sonnet at low effort,
+"yes, go ahead" after a hard task counted as easy, and above 30k of context it never took a cheaper model, also where that costs more. The
+effort and Claude Code's version were in the Output pane only. Out of scope: Fable (still only your own pick) and Claude
+Code's advisor.
+
+Measured first, with 2.1.358 (`--live-routing-cache`, $0.13): another effort still reads 97–100% of the conversation from
+the cache, on Haiku 5.5 and Sonnet 5.6; after a turn on Sonnet, Haiku still read 97% from its own cache. Cache writes were 1-hour
+ones, so Haiku's cost $0.20/M, as much as an Opus cache read, not $0.125/M: the comparison takes the lifetime in use.
+
+**Part A: what is in use**
+
+- [x] **The model chip shows Auto's last choice and the effort applied.** `Auto · Sonnet · Medium`; a picked effort that
+      Claude Code doesn't apply shows both: `Opus · High → Medium (capped)`.
+- [x] **Claude Code's version, before the first prompt.** At the foot of the model menu, with the path and the versions
+      needed and tested in its tooltip; `claude --version` runs off the UI thread, once per executable; `init` replaces it.
+      "version unknown" when it can't be had.
+- [x] **Effort and version in *Copy session summary*, the version in the usage log.**
+
+**Part B: the rules**
+
+- [x] **Follow-ups, failed attempts, no clear signal.** "yes, go ahead" keeps the last model and effort; "still doesn't work" goes
+      one step up, effort first, then model; no signal means Sonnet at medium. Macedonian keywords beside the English ones.
+      A model or effort picked by hand, and `maxEffortLevel`, are never passed.
+- [x] **Costs compared instead of the 30k rule.** Each model's cache is remembered, so a cheaper model is taken when it
+      costs less with its cache write, Haiku's 5× over 100k and the way back; an expired cache gives no advantage. An upgrade that would
+      cost too much raises the effort instead, where that keeps the cache.
+
+**Part C: measure**
+
+- [x] **What a turn was routed from, and how it went.** Context, model, effort and cache state in the usage log; Stop, rewind, retry and a manual
+      change of model or effort after a turn; a line per route in the savings report.
+- [x] **The replay compares effort, and applies the cache rule** to turns logged with it.
+- [x] **Haiku is asked only when the local rules are unsure**, with a few lines on the conversation.
+- [ ] **About 50 real prompts as test cases** (2.1's open item). Until then 40 hand-written ones (`Test_Router_Samples`): 27 get the
+      model expected, only 2 of the 12 hard ones, and every miss is one the rules call unsure. Real ones need prompts logged with *Log prompt preview*, and their
+      owner's word on which may be published.
+
 ## Working in Visual Studio — daily loop
 
 1. Core logic change → edit in `ClaudeVS.Core` → run tests (`ClaudeVS.Core.Tests` → Set as Startup → Ctrl+F5, or `dotnet run` in its folder).

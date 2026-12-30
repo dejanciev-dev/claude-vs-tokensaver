@@ -65,6 +65,9 @@ namespace ClaudeVS.Core.Tests
             if (args.Length > 0 && args[0] == "--live-mcp") return LiveSmoke.RunMcp(args.Length > 1 ? args[1] : null);
             if (args.Length > 0 && args[0] == "--live-haiku-router") return LiveSmoke.RunHaikuRouter();
             if (args.Length > 0 && args[0] == "--live-session") return LiveSmoke.RunSession();
+            if (args.Length > 0 && args[0] == "--live-routing-cache")
+                return LiveSmoke.RunRoutingCache(args.Length > 1 ? (ModelChoice)Enum.Parse(typeof(ModelChoice), args[1], true) : ModelChoice.Haiku,
+                    args.Length > 2 ? (ModelChoice)Enum.Parse(typeof(ModelChoice), args[2], true) : ModelChoice.Auto);
             if (args.Length > 0 && args[0] == "--live-reads") return LiveSmoke.RunReads(args.Length > 1 ? args[1] : null);
             if (args.Length > 0 && args[0] == "--live-models") return LiveSmoke.RunModels(args.Length > 1 ? args[1] : null);
             if (args.Length > 0 && args[0] == "--live-setup") return LiveSmoke.RunSetup(args.Length > 1 ? args[1] : null);

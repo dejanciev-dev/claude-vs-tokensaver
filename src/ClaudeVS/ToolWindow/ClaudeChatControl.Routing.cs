@@ -29,16 +29,33 @@ namespace ClaudeVS.ToolWindow
 
         private RouteRequest RouteRequestFor(string prompt, int attachedLines, int attachedFiles)
         {
-            _router.StickyContextTokens = Options?.StickyContextTokens ?? 30000;
+            var models = _session?.Models;
             return new RouteRequest
             {
                 Prompt = prompt,
                 AttachedCodeLines = attachedLines,
                 AttachedFiles = attachedFiles,
-                CurrentModel = _session?.IsRunning == true ? _session.CurrentModel : ModelChoice.Auto,
+                // The last prompt's, also while no process runs (a restart in place keeps the conversation and its cache)
+                CurrentModel = _lastModel != ModelChoice.Auto ? _lastModel : ChoiceNames.ModelOf(_meterModel?.LastModel),
+                CurrentEffort = _lastEffort,
+                PickedModel = _modelChoice,
+                PickedEffort = _effortChoice,
+                EffortCap = EffortCapNow(),
                 ContextTokens = _meterModel?.ContextTokens ?? 0,
+                Caches = _meterModel?.Caches,
+                Prices = Options?.ToPriceTable(),
+                ResolveId = alias => models?.ResolvedId(alias),
+                ThinkingOff = !_thinking,
                 PlanMode = _mode == PermissionModeChoice.Plan,
             };
+        }
+
+        /// <summary><c>maxEffortLevel</c>, or the effort Claude Code applied when that was lower than asked (an organization's cap for the model).</summary>
+        private EffortChoice? EffortCapNow()
+        {
+            var applied = ClaudeSettings.Effort(_session?.AppliedEffort);
+            bool lower = applied != null && _lastEffort != EffortChoice.Auto && _session.CurrentEffort == _lastEffort && applied < _lastEffort;
+            return lower && (_effortCap == null || applied < _effortCap) ? applied : _effortCap;
         }
 
         // ---- "Ask Haiku to route" (option Route with Haiku) ----
@@ -72,18 +89,25 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>
-        /// Asks the Haiku router (at most <see cref="HaikuRouteTimeout"/>); its answer goes through the same cache rule as
-        /// the local one. Null when it is off or does not answer in time; the local decision is used then.
+        /// Asks the Haiku router (at most <see cref="HaikuRouteTimeout"/>) when the local rules are unsure; its answer goes through the same cache
+        /// rule as the local one. Null when it is off, isn't needed or does not answer in time; the local decision is used then.
         /// </summary>
-        private async System.Threading.Tasks.Task<(RouteDecision Decision, double Cost, long Ms)> AskHaikuRouterAsync(RouteRequest request)
+        private async System.Threading.Tasks.Task<(RouteDecision Decision, double Cost, long Ms)> AskHaikuRouterAsync(RouteRequest request, RouteDecision local)
         {
+            await Jtf.SwitchToMainThreadAsync();
             var router = HaikuRouterIfOn();
             if (router == null) return (null, 0, 0);
+            if (!local.Unsure) { ClaudeOutputPane.WriteLine("Haiku router not asked: the local rules are sure"); return (null, 0, 0); }
+            request.Conversation = HaikuRouter.Summary(_view.Prompts.Select(p => p.Text).ToList(), request.CurrentModel, request.CurrentEffort, _lastAnswer);
             double before = router.TotalCostUsd;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var d = await router.RouteAsync(request, HaikuRouteTimeout);
             sw.Stop();
-            if (d != null) d = _router.ApplyCacheStickiness(d, request, clearlyHard: d.Model == ModelChoice.Opus && d.Effort == EffortChoice.High);
+            if (d != null)
+            {
+                d.ClearlyHard = d.Model == ModelChoice.Opus && d.Effort == EffortChoice.High;
+                d = ModelRouter.KeepPicked(ModelRouter.WeighCosts(d, request), request);
+            }
             ClaudeOutputPane.WriteLine(d != null ? $"Haiku router ({sw.ElapsedMilliseconds} ms): {d}" : $"Haiku router gave no answer in {sw.ElapsedMilliseconds} ms; using the local rules");
             return (d, Math.Max(0, router.TotalCostUsd - before), sw.ElapsedMilliseconds);
         }
@@ -132,7 +156,7 @@ namespace ClaudeVS.ToolWindow
             if (m == null || string.IsNullOrWhiteSpace(_prompt.Text) || m.Cache.ContextTokens < PromptSize.ShowFrom) return null;
             // The model the alias resolves to (ANTHROPIC_DEFAULT_HAIKU_MODEL can point "haiku" at Haiku 4.5): its price and cache
             if (sendModel != null) sendModel = _session?.Models?.ResolvedId(sendModel) ?? sendModel;
-            return NextPromptPrice.Estimate(m.Cache, m.LastModel, sendModel, PromptSize.Estimate(_prompt.Text), Options?.ToPriceTable(), DateTime.UtcNow).Note();
+            return NextPromptPrice.Estimate(m.Cache, m.LastModel, sendModel, PromptSize.Estimate(_prompt.Text), Options?.ToPriceTable(), DateTime.UtcNow, m.Caches).Note();
         }
     }
 }

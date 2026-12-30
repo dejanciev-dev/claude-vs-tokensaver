@@ -36,6 +36,19 @@ namespace ClaudeVS.Core.Cli
             }
         }
 
+        /// <summary>The choice whose family a model ID is of ("claude-opus-5-6" → Opus); Auto for none or another's.</summary>
+        public static ModelChoice ModelOf(string id)
+        {
+            switch (Tokens.PriceTable.Family(id))
+            {
+                case "haiku": return ModelChoice.Haiku;
+                case "sonnet": return ModelChoice.Sonnet;
+                case "opus": return ModelChoice.Opus;
+                case "fable": return ModelChoice.Fable;
+                default: return ModelChoice.Auto;
+            }
+        }
+
         private static readonly System.Text.RegularExpressions.Regex SetModelAnswer =
             new System.Text.RegularExpressions.Regex(@"^\s*Set model to `?(?<name>[^`\r\n]+?)`?(?:\s+for this session only)?\s*\.?\s*$", System.Text.RegularExpressions.RegexOptions.Multiline);
 

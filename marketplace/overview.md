@@ -34,8 +34,8 @@ Then:
 
 ## Spend fewer tokens
 
-- **Auto model and effort.** Simple rules on your PC choose for each prompt, with no extra API call. In a large
-  conversation Auto doesn't switch to a cheaper model, so the prompt cache isn't lost.
+- **Auto model and effort.** Simple rules on your PC choose for each prompt, with no extra API call. In a longer
+  conversation Auto also weighs what a switch would cost, because each model has its own prompt cache.
 - **References instead of pasted files.** Large selections, files and folders are sent as paths, and Claude reads the
   part it needs.
 - **Shorter build output.** Optional hooks run `dotnet build`, `dotnet test`, `msbuild`, `git log` and `npm test` in

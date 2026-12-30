@@ -53,6 +53,8 @@ namespace ClaudeVS.Core.Chat
         /// prompt sends again; 0 when unknown or right after a compaction.
         /// </summary>
         public long LastContextTokens { get; set; }
+        /// <summary>The model of its last answer (an ID), so Auto knows what "yes, go ahead" goes on from (Phase 148); null when unknown. The file doesn't say the effort.</summary>
+        public string LastModel { get; set; }
         /// <summary>
         /// The mode the session was in at its last prompt, as Claude Code writes it on each user entry
         /// (<c>"permissionMode": "plan"</c>, seen with 2.1.337); null when no entry has one.
@@ -103,7 +105,11 @@ namespace ClaudeVS.Core.Chat
                             case "assistant":
                                 ReadAssistant(o, t.Items, tools);
                                 var usage = Cli.TokenUsage.From(o.SelectToken("message.usage"));
-                                if (usage.ContextTokens > 0) t.LastContextTokens = usage.ContextTokens;
+                                if (usage.ContextTokens > 0)
+                                {
+                                    t.LastContextTokens = usage.ContextTokens;
+                                    t.LastModel = (string)o.SelectToken("message.model") ?? t.LastModel;
+                                }
                                 break;
                             case "attachment":
                                 // A prompt that joined the running turn, where Claude got it; no message of its own, so no rewind to it

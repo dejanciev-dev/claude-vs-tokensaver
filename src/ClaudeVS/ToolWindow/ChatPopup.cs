@@ -147,7 +147,13 @@ namespace ClaudeVS.ToolWindow
         public string Footer
         {
             get => _footer.Text;
-            set { _footer.Text = value; _footer.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible; }
+            set { _footer.Text = value; _footer.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible; FooterTip = null; }
+        }
+
+        /// <summary>The footer's tooltip, read out by screen readers too; setting <see cref="Footer"/> clears it.</summary>
+        public string FooterTip
+        {
+            set { _footer.ToolTip = value; System.Windows.Automation.AutomationProperties.SetHelpText(_footer, value ?? ""); }
         }
 
         /// <summary>

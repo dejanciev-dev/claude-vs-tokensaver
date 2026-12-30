@@ -150,7 +150,7 @@ Needs Claude Code 2.1.323 or newer (`claude --version`).
 | In the open solution's `.claude/settings.local.json`, add a slow hook: `{"hooks":{"PreToolUse":[{"matcher":"Bash\|PowerShell","hooks":[{"type":"command","command":"sleep 75","timeout":120}]}]}}`, then ask Claude to run `echo hi` | After 30 s the activity strip adds `· PreToolUse hook running for 30s`, then `1m 00s`; the red "Not responding" never shows. Once the command has run, the hook part goes away |
 | Remove the hook. Ask Claude to run `curl -s -H "Authorization: Bearer sk-ant-api03-Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LzXcVbNm" https://example.invalid/` in Manual mode and click **Always allow …** | After the call: `ⓘ Claude Code allows Bash(curl …) until this session ends but didn't save it in .claude\settings.local.json …`, and the file has no such rule |
 | The same with `curl -s https://example.invalid/` | No ⓘ note; the rule is in `.claude/settings.local.json` |
-| **Options → Route with Haiku** on, open a new chat window, wait half a minute, send a prompt | Output → Claude Code: `Haiku router (… ms)` well under 4000 ms on the first prompt, not "gave no answer" |
+| **Options → Route with Haiku** on, open a new chat window, wait half a minute, send *tidy this up* | Output → Claude Code: `Haiku router (… ms)` well under 4000 ms on the first prompt, not "gave no answer" |
 | A new chat, before the first answer: look at the meter line | It ends in `(0/1.0M)`, not `(0/200.0k)` |
 
 ## 10. Turns that didn't pay off (Phase 40)
@@ -547,6 +547,17 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | After a first message type `/`, then `/pd`, then open the `/` menu | Commands show what they take in gray after the name; `/pd` lists the skills that start so; skills in the menu say what they do. A command that takes something goes into the box from the menu |
 | With the chat open, add `.claude/commands/later.md` holding *Reply with LATER*; type `/`, pick `/later` and send; then once more after another turn | It is in the list at once and runs both times; the Output pane shows no turn before it |
 | Send `/latre now`; press **Use /later**; then `/latre` again and Enter twice; then `/usr/bin is a folder?` | It stays in the box and the chat asks "Did you mean /later?"; the link puts `/later now` in the box; the second Enter sends it as typed. The path goes without a question. The same as the first message of a new chat, where it takes about a second |
+
+### Auto routing (Phase 148)
+
+| Do | Expect |
+|---|---|
+| In a new chat with the model on Auto, click the model chip before any prompt; hover its last line | "Claude Code 2.1.…" within a second or two, Visual Studio stays responsive; the tooltip has the path and the versions needed and tested |
+| **Options → CLI → Claude path**: a file that isn't there, then open the model menu in a new chat (put the path back after) | "Claude Code: version unknown" and why in the tooltip; nothing hangs |
+| Send *what does this method return?*, then look at the chip | `Auto · Haiku · Low`; after another prompt it follows what that one ran on |
+| Pick High effort where `maxEffortLevel` is `medium` in `.claude/settings.json`, send a prompt | The chip shows `… · High → Medium (capped)` |
+| After an answer on Opus at high effort send *yes, go ahead*; after one on Sonnet at medium *still doesn't work* | "Auto → Opus, high effort", then "Auto → Sonnet, high effort"; the tooltip says why |
+| Close and reopen a conversation that ended on Opus, type *continue* | The hint under the box says opus |
 
 ## 35. Release (Phase 5)
 

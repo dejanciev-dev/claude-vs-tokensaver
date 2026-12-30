@@ -163,6 +163,7 @@ namespace ClaudeVS.ToolWindow
                 if (!done.Ok) { AppendError("[rewind] ", RewindError(done.Error)); return; }
                 Append($"↶ Rewound {dry.Summary()} to before \"{shortPrompt}\". Claude still remembers its edits; tell it what you rewound."
                     + (done.SkippedLinks > 0 ? $" {done.SkippedLinks} symbolic link{(done.SkippedLinks == 1 ? " was" : "s were")} left as {(done.SkippedLinks == 1 ? "it was" : "they were")}." : ""));
+                _sinceLastPrompt.Add(TurnOutcome.Rewind);
                 ClaudeOutputPane.WriteLine("Rewound: " + string.Join(", ", dry.FilesChanged));
             }).FileAndForget("ClaudeVS/ChatControl/Rewind");
         }

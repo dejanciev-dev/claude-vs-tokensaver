@@ -26,7 +26,7 @@ dotnet run --project tests/ClaudeVS.Core.Tests -- --live-all
 ```
 
 It runs them four at a time, each in its own process and empty temp folder and asking for Haiku, then the Haiku
-router's alone (it checks how fast answers come), and prints a summary with each test's cost and the total (31 tests,
+router's alone (it checks how fast answers come), and prints a summary with each test's cost and the total (32 tests,
 about $0.28 and 2–3 minutes with Claude Code 2.1.358; a single `--live-…` test
 prints its cost too). The exit code is 0 only when all pass. `live (Plan)` checks that plan mode still answers with
 Haiku: Claude Code turns the alias `haiku` into Sonnet there, so the session asks for Haiku by its full ID. It does so
@@ -47,6 +47,9 @@ up to Claude Code's total, the agent is named `Sonnet 5.6`, and Copy session sum
 `--live-env` (about $0.002, in `--live-all`) writes `CLAUDE_CODE_MAX_OUTPUT_TOKENS=100` into a project's
 `.claude/settings.local.json`, as the output-limit link does: the running process keeps its limit, and after
 `StopProcess` the next prompt resumes the same conversation and is cut off at the new one.
+`--live-routing-cache [model] [detour]` (about $0.007 on Haiku, in `--live-all`) checks what Auto's cost comparison takes for granted: at another
+effort the conversation is still read from the prompt cache. With a second model (`haiku sonnet`, about $0.07) also that
+the first one's cache is still there after a turn on the other.
 `--live-restart` (about $0.002, in `--live-all`) does the same for *Restart Claude Code*: a `CLAUDE.md` (and a file it imports) written
 mid-conversation isn't read by the running process, and is after the restart, in the same conversation.
 `--live-mcp-restart` (no cost, in `--live-all`) turns the Error List MCP server off, restarts in place and checks it
@@ -76,7 +79,7 @@ checks that the file is read after the stop and that Claude believes the note (a
 that their last line arrives (about $0.02). `--live-prompt-tokens` measures what prose, code and log-like prompts
 really cost in tokens and checks that the extension's estimate learns it (about $0.01). `--live-setup` installs the token-saving settings into a temp .NET project and checks the quiet `dotnet build`, the
 `bin/` block and the output cap (about $0.005; needs the .NET SDK). `--live-session` checks the meter against
-`/context`, a mid-session model switch, cost across a relaunch and `/compact` (about $0.05). `--live-haiku-router` warms up the trimmed Haiku router and routes four prompts next to the local rules (about $0.001). `--live-dialogs` reads every dialog and sets an output style in a temp folder (no prompt, no cost). `--live-mcp` starts the CLI
+`/context`, a mid-session model switch, cost across a relaunch and `/compact` (about $0.05). `--live-haiku-router` warms up the trimmed Haiku router and routes six prompts, one with a conversation before it, next to the local rules (about $0.001). `--live-dialogs` reads every dialog and sets an output style in a temp folder (no prompt, no cost). `--live-mcp` starts the CLI
 with the in-process Error List MCP server, checks that it connects and prints the context breakdown
 (`get_context_usage`); `--live-mcp <rawPath>` also saves the raw lines (no prompt, no cost). Note that in plan
 mode the CLI also saves the plan under `~/.claude/plans`. If a new CLI version changes the

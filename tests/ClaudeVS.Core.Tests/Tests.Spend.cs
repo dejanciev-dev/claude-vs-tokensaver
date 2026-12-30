@@ -140,9 +140,8 @@ namespace ClaudeVS.Core.Tests
             True(ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { Model = ModelChoice.Fable }).Contains("--model fable"), "launch arg");
 
             // Picked by hand in a big conversation: the routers' cheaper picks keep Fable for its cache, as for any model
-            var router = new ModelRouter { StickyContextTokens = 30000 };
-            var big = new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Fable, ContextTokens = 50000 };
-            Eq(ModelChoice.Fable, router.ApplyCacheStickiness(new RouteDecision { Model = ModelChoice.Opus, Effort = EffortChoice.High, Reason = "r" }, big, clearlyHard: true).Model, "Opus is no upgrade from Fable");
+            var big = new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Fable, ContextTokens = 60000 }; // Phase 148: by cost, no longer from 30k on
+            Eq(ModelChoice.Fable, ModelRouter.WeighCosts(new RouteDecision { Model = ModelChoice.Opus, Effort = EffortChoice.High, Reason = "r", ClearlyHard = true }, big).Model, "Opus is no upgrade from Fable");
 
             // The routers never pick it
             foreach (var p in new[] { "rename x", "refactor the whole architecture to fix this deadlock across services", "explain this" })
@@ -400,6 +399,35 @@ namespace ClaudeVS.Core.Tests
             Eq("At the logged tokens: 1 cheaper (≈ $0.40 less), 1 dearer (≈ $0.10 more), net ≈ $0.30 less.", RouterReplay.CostSummary(mixed));
             Eq(" (≈ +$0.100)", mixed[1].CostChangeText());
             Eq(null, RouterReplay.CostSummary(diffs), "none priced");
+        }
+
+        private static void Test_RouterReplay_EffortAndCaches()
+        {
+            var t0 = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
+            UsageRecord Logged(string prompt, string model, string effort, Action<UsageRecord> set = null)
+            {
+                var r = new UsageRecord { Timestamp = t0, Routed = true, RouteModel = model, RouteEffort = effort, PromptPreview = prompt, InputTokens = 10_000, OutputTokens = 1_000 };
+                set?.Invoke(r);
+                return r;
+            }
+            string Now(UsageRecord r) => RouterReplay.Compare(new[] { r }, R, new PriceTable(), out _).SingleOrDefault()?.RouteText();
+            // In a conversation on Opus with this much context, last used so many seconds ago
+            Action<UsageRecord> On(long context, long idle) => r => { r.FromModel = "opus"; r.FromEffort = "high"; r.ContextTokens = context; r.CacheMinutes = 60; r.Caches = new List<CachedModel> { new CachedModel { Model = "claude-opus-5-6", Tokens = context, IdleSeconds = idle } }; };
+
+            var effort = RouterReplay.Compare(new[] { Logged("make the importer resume where it stopped", "sonnet", "low") }, R, new PriceTable(), out _).Single();
+            Eq("sonnet/low → sonnet/medium", effort.RouteText(), "only the effort");
+            Eq(null, effort.CostChangeUsd, "what another effort would have written isn't known");
+            Eq(null, Now(Logged("make the importer resume where it stopped", "sonnet", "medium")), "the same");
+            Eq("sonnet → haiku", Now(Logged("fix the typo in this comment", "sonnet", null)), "an old line without its effort");
+
+            const string simple = "what does this method return?";
+            Eq("opus/low → haiku/low", Now(Logged(simple, "opus", "low", On(60_000, 60))), "60k: Haiku costs less");
+            Eq(null, Now(Logged(simple, "opus", "low", On(150_000, 60))), "150k: kept, as logged");
+            Eq("opus/low → haiku/low", Now(Logged(simple, "opus", "low", On(150_000, 4000))), "150k, expired");
+            Eq(null, Now(Logged("yes, go ahead", "opus", "high", On(60_000, 60))), "a follow-up knows what it follows");
+            Eq("opus/high → sonnet/medium", Now(Logged("yes, go ahead", "opus", "high")), "not in an old line: replayed as a new conversation");
+            Eq(null, Now(Logged("rename x", "opus", "low", r => r.PickedModel = "opus")), "a model picked by hand is no change");
+            Eq(null, Now(Logged("still doesn't work", "opus", "medium", r => { On(60_000, 60)(r); r.FromEffort = "medium"; r.EffortCap = "medium"; })), "within maxEffortLevel");
         }
 
         private static void Test_SessionCost_FromSessionFile()
@@ -1387,7 +1415,8 @@ namespace ClaudeVS.Core.Tests
             Eq("", lines[3], "ends with a line break");
             True(ColumnsInOrder(UsageCsv.Columns, "session", "effort", "tools", "turn", "cache_rewrite", "end_reason", "pause_s", "prompt_chars", "attached_lines", "attached_files",
                 "suggestion", "side", "side_cost_usd", "output_retries", "output_retry_cost_usd", "ref_ceiling_tokens", "ref_read_tokens", "quiet_runs", "quiet_tokens",
-                "repeat_read_tokens", "loud_runs", "loud_tokens", "read_folders", "agent_reread_tokens", "asides", "aside_cost_usd"),
+                "repeat_read_tokens", "loud_runs", "loud_tokens", "read_folders", "agent_reread_tokens", "asides", "aside_cost_usd",
+                "claude_code", "from_model", "from_effort", "context", "cache", "picked_model", "picked_effort", "after_last"),
                 "session id … pause_s, then what was sent, the suggestion shown before it, Claude Code's own requests billed with the turn, the cut-off retries, then the reads and commands");
             Eq(UsageCsv.Columns.Length, UsageCsv.Columns.Distinct().Count(), "no column twice");
             var withSession = new StringWriter();

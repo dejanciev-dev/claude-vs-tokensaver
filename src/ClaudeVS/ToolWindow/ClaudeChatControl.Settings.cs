@@ -186,6 +186,7 @@ namespace ClaudeVS.ToolWindow
                 await Jtf.SwitchToMainThreadAsync();
                 if (s != _session || settings == null) return;
                 ApplyEffortCap(settings.MaxEffort);
+                UpdateChips(); // the effort it applies is known now
                 _costlySettings = settings.Costly;
                 _behindGateway = settings.BehindGateway;
                 _settingsResponse = settings.Response;
