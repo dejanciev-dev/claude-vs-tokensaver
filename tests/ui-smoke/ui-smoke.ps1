@@ -21,7 +21,8 @@
     instance: they open it through the View menu, check the menus and Options, and hold a conversation with Haiku
     (a few cents). Their screenshots of failures go to the sample's temp folder.
 .PARAMETER Steps
-    With -Ui: which steps, comma-separated (window, conversation, selection, references, setup, themes, answers, code, tools, find). All by default.
+    With -Ui: which steps, comma-separated (window, conversation, selection, references, setup, themes, answers, code, tools, find, responsive). All by default.
+    `limit`, only when named and then first, checks the daily limit's question after a restart: it needs an earlier run on the same day.
     `shots`, only when named, makes the pictures for README and the Marketplace, with the sample under C:\Users\Public,
     as they are published and show its path.
 .EXAMPLE
@@ -33,7 +34,7 @@ param(
     [switch]$NoBuild,
     [switch]$Keep,
     [switch]$Ui,
-    [string]$Steps = 'window,conversation,selection,references,setup,themes,answers,code,tools,find',
+    [string]$Steps = 'window,conversation,selection,references,setup,themes,answers,code,tools,find,responsive',
     [string]$RootSuffix = 'ClaudeSmoke'
 )
 
