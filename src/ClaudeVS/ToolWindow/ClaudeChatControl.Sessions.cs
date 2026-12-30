@@ -119,7 +119,6 @@ namespace ClaudeVS.ToolWindow
             ListCommands();
         }
 
-        /// <summary>Session picker like VS Code's: search box, titles, compact ages ("5m", "2d").</summary>
         /// <summary>
         /// Session picker like VS Code's: search box, titles, compact ages ("5m", "2d"). Hovering a row shows Rename and
         /// Archive; archived sessions are hidden until "Show archived" is chosen.
@@ -134,35 +133,89 @@ namespace ClaudeVS.ToolWindow
         private SessionFilter _sessionFilter;
         private bool _sessionsByCost;
 
+        /// <summary>What the sessions list shows, read from disk off the UI thread (Phase 149).</summary>
+        private sealed class SessionListing
+        {
+            public string Dir;
+            public List<SessionInfo> All;
+            /// <summary>Sessions open in some process right now (a terminal, VS Code, a chat window here…), from the CLI's registry.</summary>
+            public List<RunningSession> Running;
+            /// <summary>Your groups in your order (Move up / Move down in a session's group picker).</summary>
+            public List<string> Groups;
+
+            public static SessionListing Read(string dir, int autoArchiveDays)
+            {
+                var l = new SessionListing
+                {
+                    Dir = dir,
+                    All = SessionMeta.Apply(SessionHistory.List(SessionHistory.DefaultProjectsRoot, dir, max: 80), autoArchiveDays, DateTime.UtcNow),
+                    Running = RunningSessions.Read(),
+                };
+                try { l.Groups = SessionMeta.Groups(); }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { l.Groups = new List<string>(); }
+                return l;
+            }
+        }
+
+        private int _listGeneration; // of the newest read of the sessions list: an older one that comes later is dropped
+
+        /// <summary>
+        /// Opens the list at once, with "Loading sessions…" until it is read in the background (Phase 149: with many large
+        /// sessions that took half a second, and Visual Studio waited). While it is open, <paramref name="refresh"/> leaves
+        /// it as it is until the new list is there, then keeps the filter, the selected row and the scroll position.
+        /// </summary>
         private void ShowHistoryMenu(bool refresh)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             string dir = WorkFolder;
+            int autoArchiveDays = Options?.AutoArchiveDays ?? 14, generation = ++_listGeneration;
+            if (!refresh || !_sessions.IsOpen)
+            {
+                _sessions.Footer = SessionsHint;
+                _sessions.Show(new[] { new ChatPopup.Entry { Label = "Loading sessions…", Enabled = false } }, _historyBtn, keepFilter: refresh);
+            }
+            Jtf.RunAsync(async () =>
+            {
+                SessionListing listing = null;
+                string error = null;
+                try { listing = await System.Threading.Tasks.Task.Run(() => SessionListing.Read(dir, autoArchiveDays)); }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { error = Core.SafeFile.Explain(ex, SessionMeta.Path); }
+                await Jtf.SwitchToMainThreadAsync();
+                // Closed meanwhile, read again since, or the chat moved to another folder: not this list any more
+                if (generation != _listGeneration || !_sessions.IsOpen) return;
+                if (!string.Equals(dir, WorkFolder, StringComparison.OrdinalIgnoreCase)) { _sessions.Close(); return; }
+                if (error != null) { _sessions.Close(); AppendError("[sessions] ", error); return; }
+                ShowListing(listing);
+            }).FileAndForget("ClaudeVS/ChatControl/SessionsList");
+        }
+
+        private const string SessionsHint = "Hover a session to rename, fork, group or archive it";
+
+        /// <summary>The list as read, with the filters and the order chosen now.</summary>
+        private void ShowListing(SessionListing listing)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var all = listing.All;
             var now = DateTime.UtcNow;
-            List<SessionInfo> all;
-            try { all = SessionMeta.Apply(SessionHistory.List(SessionHistory.DefaultProjectsRoot, dir, max: 80), Options?.AutoArchiveDays ?? 14, now); }
-            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { AppendError("[sessions] ", Core.SafeFile.Explain(ex, SessionMeta.Path)); return; }
             string currentId = _session?.SessionId ?? _resumeId;
-            // Sessions open in another process right now (a terminal, VS Code, another chat window here…), from the CLI's registry.
             int? ownPid = _session?.ProcessId;
             HashSet<int> ourPids;
             lock (Instances) ourPids = new HashSet<int>(Instances.Select(i => i._session?.ProcessId).Where(p => p.HasValue).Select(p => p.Value));
-            var open = RunningSessions.Read().Where(r => r.Pid != ownPid).GroupBy(r => r.SessionId).ToDictionary(g => g.Key, g => g.First());
+            var open = listing.Running.Where(r => r.Pid != ownPid).GroupBy(r => r.SessionId).ToDictionary(g => g.Key, g => g.First());
 
             var visible = all.Where(s => _showArchived || !s.Archived)
                 .Where(s => _sessionFilter == SessionFilter.All || (_sessionFilter == SessionFilter.Open) == (open.ContainsKey(s.Id) || s.Id == currentId))
                 .ToList();
             // Costliest first: sessions not read yet go last until they are (the list refreshes then).
             if (_sessionsByCost) visible = visible.OrderByDescending(s => SessionCost.Cached(s)?.CostUsd ?? -1).ToList();
-            // Your groups in your order (Move up / Move down in a session's group picker)
             var groupRank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            try { foreach (var g in SessionMeta.Groups()) groupRank[g] = groupRank.Count; }
-            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { }
+            foreach (var g in listing.Groups) groupRank[g] = groupRank.Count;
             var entries = visible.Select(s =>
             {
                 open.TryGetValue(s.Id, out var elsewhere);
                 return new ChatPopup.Entry
                 {
+                    Key = s.Id,
                     // Ungrouped first (no header), then your groups, archived last.
                     Group = s.Archived ? "Archived" : s.Group,
                     Glyph = elsewhere != null ? ChatTheme.IconOpenRing : null,
@@ -237,7 +290,7 @@ namespace ClaudeVS.ToolWindow
                 Glyph = ChatTheme.IconFilter,
                 Label = _sessionFilter == SessionFilter.All ? "Showing all sessions" : _sessionFilter == SessionFilter.Open ? "Showing open sessions" : "Showing closed sessions",
                 Description = "Click to switch: all, open (here or elsewhere), closed",
-                Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); _sessionFilter = (SessionFilter)(((int)_sessionFilter + 1) % 3); ShowHistoryMenu(refresh: true); },
+                Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); _sessionFilter = (SessionFilter)(((int)_sessionFilter + 1) % 3); ShowListing(listing); },
             });
             entries.Add(new ChatPopup.Entry
             {
@@ -245,7 +298,7 @@ namespace ClaudeVS.ToolWindow
                 Glyph = ChatTheme.IconSort,
                 Label = _sessionsByCost ? "Costliest first" : "Newest first",
                 Description = "Click to switch: newest first, costliest first",
-                Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); _sessionsByCost = !_sessionsByCost; ShowHistoryMenu(refresh: true); },
+                Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); _sessionsByCost = !_sessionsByCost; ShowListing(listing); },
             });
             int archived = all.Count(s => s.Archived);
             if (archived > 0)
@@ -254,7 +307,7 @@ namespace ClaudeVS.ToolWindow
                     Group = More,
                     Glyph = ChatTheme.IconArchive,
                     Label = _showArchived ? "Hide archived sessions" : $"Show archived sessions ({archived})",
-                    Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); _showArchived = !_showArchived; ShowHistoryMenu(refresh: true); },
+                    Run = () => { ThreadHelper.ThrowIfNotOnUIThread(); _showArchived = !_showArchived; ShowListing(listing); },
                 });
             if (_showArchived && archived > 0)
                 entries.Add(new ChatPopup.Entry
@@ -269,9 +322,8 @@ namespace ClaudeVS.ToolWindow
                         ShowHistoryMenu(refresh: true);
                     },
                 });
-            const string hint = "Hover a session to rename, fork, group or archive it";
-            _sessions.Footer = SessionCost.TotalLine(visible) is string total ? total + "\n" + hint : hint;
-            _sessions.Show(entries, _historyBtn, keepFilter: refresh);
+            _sessions.Footer = SessionCost.TotalLine(visible) is string total ? total + "\n" + SessionsHint : SessionsHint;
+            _sessions.Show(entries, _historyBtn, keepFilter: true); // also what was typed while it was read
             LoadSessionCosts(visible);
         }
 
@@ -297,8 +349,8 @@ namespace ClaudeVS.ToolWindow
                     await Jtf.SwitchToMainThreadAsync();
                     _loadingSessionCosts = false;
                 }
-                // Only once: a session written meanwhile (the open one) shows its amount the next time.
-                if (_sessions.IsOpen && missing.Any(s => SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes) != null)) ShowHistoryMenu(refresh: true);
+                // Only once: a session written meanwhile (the open one) shows its amount the next time. Not while a name is typed.
+                if (_sessions.IsOpen && !_sessions.IsRenaming && missing.Any(s => SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes) != null)) ShowHistoryMenu(refresh: true);
             }).FileAndForget("ClaudeVS/ChatControl/SessionCosts");
         }
 
