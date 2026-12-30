@@ -550,12 +550,15 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 
 ### Auto routing (Phase 148)
 
+`ui-smoke.ps1 -Ui -Steps routing` does these (six turns, two on Opus and two on Sonnet, about $0.20), except an organization's cap.
+
 | Do | Expect |
 |---|---|
 | In a new chat with the model on Auto, click the model chip before any prompt; hover its last line | "Claude Code 2.1.…" within a second or two, Visual Studio stays responsive; the tooltip has the path and the versions needed and tested |
 | **Options → CLI → Claude path**: a file that isn't there, then open the model menu in a new chat (put the path back after) | "Claude Code: version unknown" and why in the tooltip; nothing hangs |
 | Send *what does this method return?*, then look at the chip | `Auto · Haiku · Low`; after another prompt it follows what that one ran on |
-| Pick High effort where `maxEffortLevel` is `medium` in `.claude/settings.json`, send a prompt | The chip shows `… · High → Medium (capped)` |
+| Pick High effort where `maxEffortLevel` is `medium` in `.claude/settings.json`, send a prompt | A note says high is not used, the chip shows `Auto · Haiku · Medium`, High is greyed out in the menu |
+| Pick an effort above a cap your organization set for the model, send a prompt | The chip shows `… · High → Medium (capped)` |
 | After an answer on Opus at high effort send *yes, go ahead*; after one on Sonnet at medium *still doesn't work* | "Auto → Opus, high effort", then "Auto → Sonnet, high effort"; the tooltip says why |
 | Close and reopen a conversation that ended on Opus, type *continue* | The hint under the box says opus |
 

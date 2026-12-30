@@ -23,6 +23,7 @@
 .PARAMETER Steps
     With -Ui: which steps, comma-separated (window, conversation, selection, references, setup, themes, answers, code, tools, find, responsive). All by default.
     `limit`, only when named and then first, checks the daily limit's question after a restart: it needs an earlier run on the same day.
+    `routing`, only when named, checks Auto routing: two of its turns go to Opus and two to Sonnet (about $0.20).
     `shots`, only when named, makes the pictures for README and the Marketplace, with the sample under C:\Users\Public,
     as they are published and show its path.
 .EXAMPLE

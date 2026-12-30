@@ -150,6 +150,9 @@ arrive with a selection in it, asking Visual Studio's window every 20 ms whether
 posted to Visual Studio's own window.
 Step `limit` runs only when asked for, and first (`-Steps limit,responsive`): the daily limit's question right after the start, from
 what an earlier run cost that day.
+Step `routing` runs only when asked for too (`-Steps routing`, MANUAL-CHECKS "Auto routing", under a minute, about $0.20): with the model on
+Auto, Claude Code's version in the model menu, the chip after each of six turns (two on Opus, two on Sonnet), follow-ups, a reopened
+conversation, and an effort above `maxEffortLevel`.
 Step `shots` isn't one of the eleven either and runs only when asked for (`-Steps shots`): it saves the pictures for README and the Marketplace,
 `setup`, `chat` and `permission` in Light and Dark, to the output folder. Its prompts go through Auto, so a turn may use
 Sonnet. Its sample goes under `C:\Users\Public\claude-ui-smoke`, as commands show the folder's path, which in the temp
