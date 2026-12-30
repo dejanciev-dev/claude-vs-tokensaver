@@ -34,6 +34,24 @@ namespace ClaudeVS.Core.Tests
                 True(args.Contains(flag), "has " + flag);
         }
 
+        private static void Test_HaikuRouter_OnlyWhenUnsure()
+        {
+            bool Unsure(string p) => R.Route(new RouteRequest { Prompt = p }).Unsure;
+            foreach (var p in new[] { "make the importer resume where it stopped", "tidy this up", "rename the endpoint and fix the validation", "refactor the parser" })
+                True(Unsure(p), "unsure: " + p);
+            foreach (var p in new[] { "rename x to count", "what does this method return?", "implement paging in the orders endpoint", "Investigate the root cause of the deadlock and refactor the concurrency model" })
+                True(!Unsure(p), "sure: " + p);
+            True(!After(ModelChoice.Opus, EffortChoice.High, "yes, go ahead").Unsure && !After(ModelChoice.Sonnet, EffortChoice.Low, "still doesn't work").Unsure, "what goes with the last prompt isn't asked");
+
+            Eq(null, HaikuRouter.Summary(new string[0], ModelChoice.Auto, EffortChoice.Auto, null), "a first prompt");
+            Eq("The conversation so far:\n- the request before the last: two\n- the last request (done by opus at high effort): three lines\n- its answer began: Done.",
+                HaikuRouter.Summary(new[] { "one", "two", "three\r\n  lines" }, ModelChoice.Opus, EffortChoice.High, "Done.\n"));
+            Eq("The conversation so far:\n- the last request: one", HaikuRouter.Summary(new[] { "one", "" }, ModelChoice.Auto, EffortChoice.Auto, " "), "what is known");
+            string cut = HaikuRouter.Summary(new[] { new string('a', 5000), new string('b', 5000) }, ModelChoice.Haiku, EffortChoice.Auto, new string('c', 90_000));
+            True(cut.Length < 3 * HaikuRouter.SummaryChars + 150 && cut.Contains("(done by haiku)"), "short: " + cut.Length);
+            Eq("C\n\nRequest: 1 file(s) attached.\nx", HaikuRouter.BuildRequest(new RouteRequest { Prompt = "x", AttachedFiles = 1, Conversation = "C" }), "before the request");
+        }
+
         private static void Test_Router_PlanModeKeepsHaiku()
         {
             // Since Phase 67 the session asks for Haiku by its full ID, which plan mode keeps (verified with 2.1.328),

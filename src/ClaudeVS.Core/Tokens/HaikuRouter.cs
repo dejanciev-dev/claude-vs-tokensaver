@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,7 +29,8 @@ namespace ClaudeVS.Core.Tokens
             "sonnet: normal feature work, debugging, tests, refactors within a few files. " +
             "opus: architecture, design, hard multi-file reasoning, subtle concurrency or performance problems. " +
             "effort low for routine work, medium for normal work, high only for hard problems. " +
-            "Judge each request on its own, ignoring earlier ones. Give a reason of at most 8 words. Answer only with the JSON.";
+            "Judge each request on its own, ignoring earlier ones. A request may come with a few lines on the conversation it continues: use them only to " +
+            "understand it, and judge the new work it asks for. Give a reason of at most 8 words. Answer only with the JSON.";
 
         public static readonly JObject Schema = JObject.Parse(@"{
   ""type"": ""object"",
@@ -78,7 +80,31 @@ namespace ClaudeVS.Core.Tokens
             string p = (r?.Prompt ?? "").Trim();
             if (p.Length > MaxPromptChars) p = ClaudeVS.Core.TextCut.Head(p, MaxPromptChars) + " …(cut)";
             string attached = r == null ? "" : (r.AttachedFiles > 0 ? $" {r.AttachedFiles} file(s) attached." : "") + (r.AttachedCodeLines > 0 ? $" {r.AttachedCodeLines} lines of code attached." : "");
-            return "Request:" + attached + "\n" + p;
+            return (string.IsNullOrEmpty(r?.Conversation) ? "" : r.Conversation + "\n\n") + "Request:" + attached + "\n" + p;
+        }
+
+        /// <summary>How much of each earlier prompt and of the last answer goes along.</summary>
+        public const int SummaryChars = 200;
+
+        /// <summary>
+        /// The conversation in a few lines, for a request the local rules are unsure of (Phase 148): the last two prompts, what the last one ran on, and
+        /// how its answer began. Null before the first prompt.
+        /// </summary>
+        public static string Summary(System.Collections.Generic.IReadOnlyList<string> prompts, ModelChoice lastModel, EffortChoice lastEffort, string lastAnswer)
+        {
+            string Line(string text)
+            {
+                string t = System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\s+", " ").Trim();
+                return t.Length <= SummaryChars ? t : ClaudeVS.Core.TextCut.Head(t, SummaryChars) + "…";
+            }
+            var asked = (prompts ?? new string[0]).Select(Line).Where(p => p.Length > 0).ToList();
+            if (asked.Count == 0) return null;
+            string ran = lastModel == ModelChoice.Auto ? "" : $" (done by {lastModel.ToCli()}" + (lastEffort == EffortChoice.Auto ? ")" : $" at {lastEffort.ToCli()} effort)");
+            string answer = Line(lastAnswer);
+            return "The conversation so far:"
+                + (asked.Count > 1 ? "\n- the request before the last: " + asked[asked.Count - 2] : "")
+                + "\n- the last request" + ran + ": " + asked[asked.Count - 1]
+                + (answer.Length > 0 ? "\n- its answer began: " + answer : "");
         }
 
         /// <summary>The router's answer (the result text is the JSON) as a decision; null when it is not usable.</summary>

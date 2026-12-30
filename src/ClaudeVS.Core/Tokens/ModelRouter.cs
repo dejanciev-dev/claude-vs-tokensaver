@@ -69,6 +69,8 @@ namespace ClaudeVS.Core.Tokens
         public DateTime? NowUtc { get; set; }
         /// <summary>The ID an alias resolves to ("haiku" → "claude-haiku-5-5"), or null: its price and cache are that model's.</summary>
         public Func<string, string> ResolveId { get; set; }
+        /// <summary>A few lines on the conversation for the Haiku router (<see cref="HaikuRouter.Summary"/>); null when there is none yet. The local rules don't read it.</summary>
+        public string Conversation { get; set; }
         /// <summary>Extended thinking is off: another effort then costs the cache.</summary>
         public bool ThinkingOff { get; set; }
         /// <summary>
@@ -88,6 +90,11 @@ namespace ClaudeVS.Core.Tokens
         public bool ClearlyHard { get; set; }
         /// <summary>The prompt goes with the last one ("yes, go ahead"), or says it failed: decided by that, not by its own words.</summary>
         public bool FromLast { get; set; }
+        /// <summary>
+        /// The words say little, or two things at once: no keyword, simple ones beside others, or a single hard one. Only then is the
+        /// Haiku router asked, when it is on.
+        /// </summary>
+        public bool Unsure { get; set; }
         public override string ToString() => $"{Model.ToCli()}/{Effort.ToCli()} (score {Score:0.0}): {Reason}";
     }
 
@@ -229,6 +236,7 @@ namespace ClaudeVS.Core.Tokens
                 Effort = effort,
                 Score = score,
                 ClearlyHard = score >= 6,
+                Unsure = hard + med + easy == 0 || easy > 0 && hard + med > 0 || hard == 1,
                 Reason = reasons.Count == 0 ? "default" : string.Join(", ", reasons),
             };
         }

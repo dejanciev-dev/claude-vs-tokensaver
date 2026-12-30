@@ -1184,7 +1184,7 @@ namespace ClaudeVS.ToolWindow
                 else if (routed && (model == ModelChoice.Auto || effort == EffortChoice.Auto))
                 {
                     local = _router.Route(request);
-                    var (fromHaiku, cost, ms) = await AskHaikuRouterAsync(request);
+                    var (fromHaiku, cost, ms) = await AskHaikuRouterAsync(request, local);
                     routerCost = cost;
                     routerMs = ms;
                     decision = fromHaiku ?? local;

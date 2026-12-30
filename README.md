@@ -58,7 +58,7 @@ This extension attacks all three, and shows the numbers so you can see the effec
 | Feature | What it does |
 |---|---|
 | **Auto model and effort routing** | A local classifier (no API call) sends simple prompts to Haiku, normal work to Sonnet, and only hard ones (refactor, deadlock, architecture…) to Opus. The hint under the prompt box shows the choice and the reason before you send. Neither the router nor the effort picker goes above `maxEffortLevel` in Claude Code's settings. |
-| **Route with Haiku** (optional, off) | Instead of the local keyword rules, a small Haiku call picks model and effort for each Auto prompt, with a short reason: about $0.0001 and 1–2 s per prompt. It runs in a separate, trimmed Claude Code process (no tools, no project files, ~1.3k tokens instead of ~25k), started when the chat opens because it takes ~14 s to start. No answer within 4 s: the local rules decide. The savings report shows how often both agree and what the router cost. |
+| **Route with Haiku** (optional, off) | Where the local keyword rules are unsure (no keyword, simple and hard ones mixed, or a single hard one), a small Haiku call picks model and effort, with a short reason: about $0.0001 and 1–2 s. It gets the prompt, the start of the two before it and of the last answer. It runs in a separate, trimmed Claude Code process (no tools, no project files, ~1.3k tokens instead of ~25k), started when the chat opens because it takes ~14 s to start. No answer within 4 s: the local rules decide. The savings report shows how often both agree and what the router cost. |
 | **Cache-aware routing** | The prompt cache is per model. Once a conversation is large (30k tokens by default), routing never switches to a cheaper model, because re-caching the whole context would cost more than it saves. |
 | **Smart selection context** | Small selections are inlined and dedented. Large ones are sent as `path:L10-200` references, so Claude reads only that range. Whole files are never pasted. |
 | **File references** | **Attach Current File**, the **`@` file picker** and **Add to Claude Code Chat** (right-click files, folders or projects in Solution Explorer) send only a path. Claude reads what it needs. The attachment line says what each would cost if read whole (`~3.2k tok`, `12 files, ~40k tok` for a folder), in amber from 20k tokens. |
@@ -321,7 +321,7 @@ Editor commands go to the chat window you used last.
 | CLI | Extra arguments | | Appended to the `claude` command line, e.g. `--add-dir ..\shared`. |
 | Token saving | Concise answers | On | One-line brevity prompt. |
 | Token saving | Default model | Auto | Auto = route each prompt. Fable (2× the Opus price) is only ever your own pick. |
-| Token saving | Route with Haiku | Off | A Haiku call picks model and effort instead of the local rules (~$0.0001, 1–2 s per prompt). |
+| Token saving | Route with Haiku | Off | A Haiku call picks model and effort where the local rules are unsure (~$0.0001, 1–2 s each). |
 | Token saving | Inline selection up to (lines) | 60 | Larger selections become references. |
 
 | Token saving | Suggest / Urge /compact at (%) | 60 / 85 | Meter advice. |

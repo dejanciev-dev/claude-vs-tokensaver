@@ -151,9 +151,20 @@ namespace ClaudeVS.Core.Tests
                     Check(d != null, "usable answer");
                     Check(sw.ElapsedMilliseconds < 4000, "answered in under 4 s (warm)");
                 }
+                // With a few lines on the conversation (Phase 148): alone, this one would pass for a small edit
+                var next = new Tokens.RouteRequest
+                {
+                    Prompt = "now the same for invoices",
+                    Conversation = Tokens.HaikuRouter.Summary(new[] { "find the race condition that corrupts orders when two workers save at once", "redesign how orders are locked across all six services, without downtime" },
+                        ModelChoice.Opus, EffortChoice.High, "Orders are now locked by a lease in the database. I changed the six services, the migration and the retry logic."),
+                };
+                var alone = router.RouteAsync(new Tokens.RouteRequest { Prompt = next.Prompt }, TimeSpan.FromSeconds(15)).Result;
+                var with = router.RouteAsync(next, TimeSpan.FromSeconds(15)).Result;
+                Console.WriteLine($"  \"{next.Prompt}\": alone → {alone}, with the conversation → {with}");
+                Check(with != null && with.Model != ModelChoice.Haiku, "the conversation says that it is no small edit");
                 AddCost(router.TotalCostUsd); // its own trimmed process, not a NewSession
                 Console.WriteLine($"  {router.Routes} routes, total ${router.TotalCostUsd:0.00000} (last ${router.LastRouteCostUsd:0.00000}), {(DateTime.UtcNow - t0).TotalSeconds:0} s including warm-up");
-                Check(router.Routes == prompts.Length, "every route counted");
+                Check(router.Routes == prompts.Length + 2, "every route counted");
                 Check(router.TotalCostUsd > 0 && router.TotalCostUsd < 0.01, "cost under a cent for all routes");
             }
             Console.WriteLine(failures.Count == 0 ? "PASS live haiku router" : "FAIL live haiku router");

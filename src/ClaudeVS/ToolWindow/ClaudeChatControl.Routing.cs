@@ -89,13 +89,16 @@ namespace ClaudeVS.ToolWindow
         }
 
         /// <summary>
-        /// Asks the Haiku router (at most <see cref="HaikuRouteTimeout"/>); its answer goes through the same cache rule as
-        /// the local one. Null when it is off or does not answer in time; the local decision is used then.
+        /// Asks the Haiku router (at most <see cref="HaikuRouteTimeout"/>) when the local rules are unsure; its answer goes through the same cache
+        /// rule as the local one. Null when it is off, isn't needed or does not answer in time; the local decision is used then.
         /// </summary>
-        private async System.Threading.Tasks.Task<(RouteDecision Decision, double Cost, long Ms)> AskHaikuRouterAsync(RouteRequest request)
+        private async System.Threading.Tasks.Task<(RouteDecision Decision, double Cost, long Ms)> AskHaikuRouterAsync(RouteRequest request, RouteDecision local)
         {
+            await Jtf.SwitchToMainThreadAsync();
             var router = HaikuRouterIfOn();
             if (router == null) return (null, 0, 0);
+            if (!local.Unsure) { ClaudeOutputPane.WriteLine("Haiku router not asked: the local rules are sure"); return (null, 0, 0); }
+            request.Conversation = HaikuRouter.Summary(_view.Prompts.Select(p => p.Text).ToList(), request.CurrentModel, request.CurrentEffort, _lastAnswer);
             double before = router.TotalCostUsd;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var d = await router.RouteAsync(request, HaikuRouteTimeout);

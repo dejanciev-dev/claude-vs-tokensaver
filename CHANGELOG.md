@@ -34,6 +34,8 @@ All notable changes to this project are listed here. The format follows
   this up for each of Auto's choices, and the CSV has eight new columns at the end. It all stays on your machine, as before.
 - **The router replay compares the effort too** (`sonnet/low → sonnet/medium`), and replays a prompt in the conversation it was sent into, with its
   caches and what you had picked by hand. Turns logged before this version still replay as new conversations.
+- **Route with Haiku asks only when the local rules are unsure**: no keyword, simple and hard ones mixed, or a single hard one. Other prompts
+  no longer wait 1–2 s for it. It now gets a few lines on the conversation as well: the start of the last two prompts and of the last answer.
 - The price under the prompt box knows when a model used earlier in the conversation still has it cached.
 
 ### Removed
