@@ -82,7 +82,7 @@ namespace ClaudeVS.ToolWindow
             _filterPlaceholder = new TextBlock { Text = filterPlaceholder, IsHitTestVisible = false, Margin = new Thickness(4, 3, 0, 0), FontSize = 12.5 };
             ChatTheme.Muted(_filterPlaceholder);
 
-            _footer = new TextBlock { FontSize = 11, Margin = new Thickness(10, 4, 10, 6), Visibility = Visibility.Collapsed };
+            _footer = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 4, 10, 6), Visibility = Visibility.Collapsed };
             ChatTheme.Muted(_footer);
 
             var stack = new DockPanel();

@@ -9,7 +9,7 @@ All notable changes to this project are listed here. The format follows
 ### Added
 
 - **The model chip shows what Auto chose, and the effort in use**: `Auto · Sonnet · Medium`. With an effort you picked that Claude
-  Code doesn't apply, because of a cap your organization or your settings set, it shows both: `Opus · High → Medium (capped)`.
+  Code doesn't apply, because of a cap your organization set for the model, it shows both: `Opus · High → Medium (capped)`.
   Before, the chip said only "Auto", and the effort came in the footer after the answer.
 - **Claude Code's version at the foot of the model menu**, also before the first prompt; its tooltip says where `claude` is and which
   versions the extension needs and was tested with. "version unknown" when `claude` is missing or doesn't say.
@@ -53,6 +53,10 @@ All notable changes to this project are listed here. The format follows
 - The price under the prompt box knows when a model used earlier in the conversation still has it cached.
 - **A clearer Marketplace page, short description and README start:** what you save comes first, then how to install and
   start. They say that Visual Studio 2022 hasn't been tested yet.
+
+### Fixed
+
+- The line at the foot of the model menu is no longer cut off at its end.
 
 ### Removed
 
