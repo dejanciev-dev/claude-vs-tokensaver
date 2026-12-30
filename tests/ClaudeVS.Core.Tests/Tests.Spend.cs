@@ -401,6 +401,35 @@ namespace ClaudeVS.Core.Tests
             Eq(null, RouterReplay.CostSummary(diffs), "none priced");
         }
 
+        private static void Test_RouterReplay_EffortAndCaches()
+        {
+            var t0 = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
+            UsageRecord Logged(string prompt, string model, string effort, Action<UsageRecord> set = null)
+            {
+                var r = new UsageRecord { Timestamp = t0, Routed = true, RouteModel = model, RouteEffort = effort, PromptPreview = prompt, InputTokens = 10_000, OutputTokens = 1_000 };
+                set?.Invoke(r);
+                return r;
+            }
+            string Now(UsageRecord r) => RouterReplay.Compare(new[] { r }, R, new PriceTable(), out _).SingleOrDefault()?.RouteText();
+            // In a conversation on Opus with this much context, last used so many seconds ago
+            Action<UsageRecord> On(long context, long idle) => r => { r.FromModel = "opus"; r.FromEffort = "high"; r.ContextTokens = context; r.CacheMinutes = 60; r.Caches = new List<CachedModel> { new CachedModel { Model = "claude-opus-5-6", Tokens = context, IdleSeconds = idle } }; };
+
+            var effort = RouterReplay.Compare(new[] { Logged("make the importer resume where it stopped", "sonnet", "low") }, R, new PriceTable(), out _).Single();
+            Eq("sonnet/low → sonnet/medium", effort.RouteText(), "only the effort");
+            Eq(null, effort.CostChangeUsd, "what another effort would have written isn't known");
+            Eq(null, Now(Logged("make the importer resume where it stopped", "sonnet", "medium")), "the same");
+            Eq("sonnet → haiku", Now(Logged("fix the typo in this comment", "sonnet", null)), "an old line without its effort");
+
+            const string simple = "what does this method return?";
+            Eq("opus/low → haiku/low", Now(Logged(simple, "opus", "low", On(60_000, 60))), "60k: Haiku costs less");
+            Eq(null, Now(Logged(simple, "opus", "low", On(150_000, 60))), "150k: kept, as logged");
+            Eq("opus/low → haiku/low", Now(Logged(simple, "opus", "low", On(150_000, 4000))), "150k, expired");
+            Eq(null, Now(Logged("yes, go ahead", "opus", "high", On(60_000, 60))), "a follow-up knows what it follows");
+            Eq("opus/high → sonnet/medium", Now(Logged("yes, go ahead", "opus", "high")), "not in an old line: replayed as a new conversation");
+            Eq(null, Now(Logged("rename x", "opus", "low", r => r.PickedModel = "opus")), "a model picked by hand is no change");
+            Eq(null, Now(Logged("still doesn't work", "opus", "medium", r => { On(60_000, 60)(r); r.FromEffort = "medium"; r.EffortCap = "medium"; })), "within maxEffortLevel");
+        }
+
         private static void Test_SessionCost_FromSessionFile()
         {
             string root = Path.Combine(Path.GetTempPath(), "claudevs-test-" + Guid.NewGuid().ToString("N"));

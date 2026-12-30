@@ -32,6 +32,8 @@ All notable changes to this project are listed here. The format follows
 - **The usage log says what each prompt was routed from and how the turn before it went**: the model, effort, context and caches it found, and whether
   you had stopped Claude, rewound its files, said that it still doesn't work, or picked another model or effort. The savings report sums
   this up for each of Auto's choices, and the CSV has eight new columns at the end. It all stays on your machine, as before.
+- **The router replay compares the effort too** (`sonnet/low → sonnet/medium`), and replays a prompt in the conversation it was sent into, with its
+  caches and what you had picked by hand. Turns logged before this version still replay as new conversations.
 - The price under the prompt box knows when a model used earlier in the conversation still has it cached.
 
 ### Removed
