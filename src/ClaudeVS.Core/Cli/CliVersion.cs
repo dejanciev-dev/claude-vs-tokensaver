@@ -37,6 +37,16 @@ namespace ClaudeVS.Core.Cli
             return v != null && v < Parse(Required);
         }
 
+        /// <summary>For the foot of the model menu (Phase 148): "Claude Code 2.1.358", or that it isn't known (yet).</summary>
+        public static string Label(string version, bool asking = false) =>
+            Parse(version) is Version v ? "Claude Code " + v : asking ? "Claude Code: reading its version…" : "Claude Code: version unknown";
+
+        /// <summary>Its tooltip: the executable, and the versions the extension needs and was tested with.</summary>
+        public static string Tip(string path, string version) =>
+            (path ?? "claude was not found: install Claude Code, or set its path in Tools → Options → Claude Code → CLI")
+            + $"\nNeeds {Required} or newer; tested with {Tested}"
+            + (IsOlderThanRequired(version) ? "\nOlder than needed: run `claude update`" : "");
+
         /// <summary>The one-line notice for an old CLI, or null when the version is new enough or unknown.</summary>
         public static string Notice(string reported) =>
             IsOlderThanRequired(reported)

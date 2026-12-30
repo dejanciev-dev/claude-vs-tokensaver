@@ -213,7 +213,14 @@ namespace ClaudeVS.ToolWindow
         public ClaudeChatControl()
         {
             _modelChoice = _defaultModelTaken = Options?.DefaultModel ?? ModelChoice.Auto;
-            IsVisibleChanged += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); if (IsVisible) { FollowDefaultModel(); RestoreDraft(); } };
+            IsVisibleChanged += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (!IsVisible) return;
+                FollowDefaultModel();
+                RestoreDraft();
+                if (!_cliAsked) Jtf.RunAsync(ReadInstalledCliAsync).FileAndForget("ClaudeVS/ChatControl/CliVersion"); // before the first prompt
+            };
             _prompt.GotKeyboardFocus += (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); RestoreDraft(); }; // a solution opened since
             InitFileDrop(); // files dragged onto the chat are attached (Phase 126)
             _mode = Options?.PermissionMode ?? PermissionModeChoice.AcceptEdits;

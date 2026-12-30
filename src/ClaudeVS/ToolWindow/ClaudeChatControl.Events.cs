@@ -338,7 +338,13 @@ namespace ClaudeVS.ToolWindow
         private void CheckCliVersion(string version)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (string.IsNullOrEmpty(version) || !_seenCliVersions.Add(version)) return;
+            if (string.IsNullOrEmpty(version)) return;
+            if (_cliVersion != version)
+            {
+                _cliVersion = version;
+                InstalledCli.LearnAsync(_session?.Options.ClaudePath, version).FileAndForget("ClaudeVS/ChatControl/CliVersion");
+            }
+            if (!_seenCliVersions.Add(version)) return;
             ClaudeOutputPane.WriteLine($"Claude Code {version} (needs {CliVersion.Required}, tested with {CliVersion.Tested})");
             string notice = CliVersion.Notice(version);
             if (notice == null) return;

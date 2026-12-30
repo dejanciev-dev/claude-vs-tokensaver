@@ -11,6 +11,8 @@ All notable changes to this project are listed here. The format follows
 - **The model chip shows what Auto chose, and the effort in use**: `Auto · Sonnet · Medium`. With an effort you picked that Claude
   Code doesn't apply, because of a cap your organization or your settings set, it shows both: `Opus · High → Medium (capped)`.
   Before, the chip said only "Auto", and the effort came in the footer after the answer.
+- **Claude Code's version at the foot of the model menu**, also before the first prompt; its tooltip says where `claude` is and which
+  versions the extension needs and was tested with. "version unknown" when `claude` is missing or doesn't say.
 
 ## [0.19.0] - 2026-12-30
 

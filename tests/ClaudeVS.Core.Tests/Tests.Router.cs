@@ -68,6 +68,46 @@ namespace ClaudeVS.Core.Tests
             Eq("Picked by the local router: mentions refactor", RouteText.Tip(false, "mentions refactor"), "local reason");
         }
 
+        private static void Test_InstalledCliVersion()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "claudevs-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                // Stand-ins for npm's shim: each run adds a line to a file beside it
+                string Shim(string name, string body)
+                {
+                    string f = Path.Combine(dir, name + ".cmd");
+                    File.WriteAllText(f, "@echo off\r\necho run>>\"%~dp0" + name + ".runs\"\r\n" + body + "\r\n");
+                    return f;
+                }
+                int Runs(string name) => File.ReadAllLines(Path.Combine(dir, name + ".runs")).Length;
+                string good = Shim("good one", "echo 2.1.400 (Claude Code)"), bad = Shim("bad", "exit /b 1"), odd = Shim("odd", "echo hello"), hangs = Shim("hangs", "ping -n 6 127.0.0.1 >nul");
+
+                var both = System.Threading.Tasks.Task.WhenAll(InstalledCli.ReadAsync(good), InstalledCli.ReadAsync(good)).Result;
+                Eq((good, "2.1.400"), both[0]);
+                Eq((good, "2.1.400"), InstalledCli.ReadAsync(good).Result, "again");
+                Eq(1, Runs("good one"), "run once per executable");
+                InstalledCli.LearnAsync(good, "2.1.401").Wait();
+                Eq("2.1.401", InstalledCli.ReadAsync(good).Result.Version, "a session's init takes its place");
+                File.SetLastWriteTimeUtc(good, DateTime.UtcNow.AddMinutes(1));
+                Eq("2.1.400", InstalledCli.ReadAsync(good).Result.Version, "updated since: read again");
+
+                Eq((bad, null), InstalledCli.ReadAsync(bad).Result, "it failed");
+                InstalledCli.ReadAsync(bad).Wait();
+                Eq(2, Runs("bad"), "a failure isn't kept");
+                Eq((odd, null), InstalledCli.ReadAsync(odd).Result, "no version in what it says");
+                Eq((null, null), InstalledCli.ReadAsync(Path.Combine(dir, "none.exe")).Result, "not there");
+
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var slow = InstalledCli.ReadAsync(hangs, TimeSpan.FromSeconds(1));
+                True(watch.ElapsedMilliseconds < 500, $"the caller goes on at once ({watch.ElapsedMilliseconds} ms)");
+                Eq((hangs, null), slow.Result, "given up on");
+                True(watch.ElapsedMilliseconds < 4000, $"after the wait ({watch.ElapsedMilliseconds} ms)");
+            }
+            finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } } // the hanging one's ping may still hold it
+        }
+
         private static void Test_ModelChip()
         {
             string Chip(ModelChoice m, EffortChoice e, ModelChoice last, EffortChoice lastEffort, string applied) => ModelPickerText.Chip(m, e, last, lastEffort, applied);
