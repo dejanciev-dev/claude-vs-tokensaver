@@ -30,6 +30,8 @@ All notable changes to this project are listed here. The format follows
 - **A slow disk or network folder no longer stops Visual Studio** in three more places: reading the changed files for "Files changed" after
   an answer, listing a folder for `@../`, `@~/` or `@D:\`, and reading the usage log for the daily limit when you send a prompt right after
   the start. That prompt is sent once today's earlier cost is known.
+- **Long answers no longer slow Visual Studio down while they arrive.** Only the end of the answer is read again for each piece of it, not all of
+  it.
 - **With no sign of how hard a task is, Auto takes Sonnet at medium effort**, not low. A short prompt alone is no sign of an easy one; low
   effort and Haiku need a word that says so ("rename", "what does…"). Some turns cost more for it.
 - **Auto compares costs instead of keeping the model from 30k of context on.** It weighs caching the conversation for another model against
