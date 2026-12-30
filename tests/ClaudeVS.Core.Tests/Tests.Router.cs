@@ -68,6 +68,94 @@ namespace ClaudeVS.Core.Tests
             Eq("Picked by the local router: mentions refactor", RouteText.Tip(false, "mentions refactor"), "local reason");
         }
 
+        private static RouteDecision After(ModelChoice model, EffortChoice effort, string prompt, Action<RouteRequest> set = null)
+        {
+            var r = new RouteRequest { Prompt = prompt, CurrentModel = model, CurrentEffort = effort, ContextTokens = 20_000 };
+            set?.Invoke(r);
+            return new ModelRouter().Route(r);
+        }
+
+        private static void Routes(string expected, RouteDecision d, string what = null) => Eq(expected, d.Model.ToCli() + "/" + d.Effort.ToCli(), (what ?? "") + " " + d);
+
+        private static void Test_PromptCue()
+        {
+            foreach (var p in new[] { "yes", "Yes, go ahead", "yes please!", "ok", "OK, do it.", "continue", "go on", "same for the others", "do the same for the other files", "and the same for OrderService.cs", "sounds good, proceed", "try again", "next", "👍 yes",
+                "да", "Да, продолжи", "може, направи го", "истото за другите", "da, prodolzi", "isto za drugite" })
+                True(PromptCue.IsFollowUp(p), "goes on: " + p);
+            foreach (var p in new[] { "", null, "yes, but use a dictionary instead and add a test", "continue the migration to EF Core", "go ahead and refactor the whole parser", "what does this method return?", "add the same validation to the others", "next, implement paging", "good names for this class?", "да додадам тест?" })
+                True(!PromptCue.IsFollowUp(p), "says what it wants: " + p);
+            foreach (var p in new[] { "still doesn't work", "It still doesn’t work", "still not working, same as before", "the test still fails", "that didn't work", "no, it didn't help", "doesn't work", "I get the same error", "still getting a NullReferenceException", "now it's even worse", "you broke the build",
+                "сè уште не работи", "сеуште не работи", "пак не работи", "не работи", "истата грешка", "se uste ne raboti", "ne raboti", "istata greska" })
+                True(PromptCue.IsFailedAttempt(p), "failed: " + p);
+            foreach (var p in new[] { "", null, "yes, go ahead", "is this still used?", "why is the cache still needed here?", "rename it, the old name is still in the docs", "add a test that fails without the fix", "it works now", "the login page doesn't work on Safari", "handle the same error code in both services" })
+                True(!PromptCue.IsFailedAttempt(p), "not failed: " + p);
+        }
+
+        private static void Test_Router_FollowUpsKeepTheLastChoice()
+        {
+            Routes("opus/high", After(ModelChoice.Opus, EffortChoice.High, "yes, go ahead"), "after Opus/high");
+            Routes("sonnet/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, "same for the others"), "after Sonnet/medium");
+            Routes("haiku/low", After(ModelChoice.Haiku, EffortChoice.Low, "continue"), "after Haiku/low");
+            Routes("opus/high", After(ModelChoice.Opus, EffortChoice.High, "yes", r => r.ContextTokens = 300_000), "whatever the size");
+            Routes("opus/max", After(ModelChoice.Opus, EffortChoice.Max, "yes"), "an effort you had picked");
+            Routes("opus/high", After(ModelChoice.Fable, EffortChoice.High, "yes"), "Fable is only your own pick");
+            Routes("sonnet/medium", R.Route(new RouteRequest { Prompt = "yes, go ahead" }), "nothing before it");
+            True(After(ModelChoice.Opus, EffortChoice.High, "yes").Reason.Contains("goes on from the last prompt"), "says why");
+        }
+
+        private static void Test_Router_FailedAttemptGoesUpOneStep()
+        {
+            const string still = "still doesn't work";
+            Routes("sonnet/high", After(ModelChoice.Sonnet, EffortChoice.Medium, still), "effort first");
+            Routes("opus/high", After(ModelChoice.Sonnet, EffortChoice.High, still), "then the model");
+            Routes("haiku/medium", After(ModelChoice.Haiku, EffortChoice.Low, still), "from Haiku/low");
+            Routes("sonnet/high", After(ModelChoice.Haiku, EffortChoice.High, still), "from Haiku/high");
+            Routes("opus/high", After(ModelChoice.Opus, EffortChoice.High, still), "the most the router picks");
+            Routes("sonnet/high", After(ModelChoice.Sonnet, EffortChoice.Auto, still), "effort not known: from medium");
+            Routes("opus/high", After(ModelChoice.Sonnet, EffortChoice.Medium, "still deadlocks sometimes: it still fails. Investigate the root cause of the race condition", r => r.ContextTokens = 0), "no less than its words ask for");
+            Routes("opus/high", After(ModelChoice.Sonnet, EffortChoice.High, still, r => r.ContextTokens = 80_000), "also in a large conversation");
+            Routes("sonnet/medium", R.Route(new RouteRequest { Prompt = still }), "nothing before it");
+            True(After(ModelChoice.Opus, EffortChoice.High, still).Reason.EndsWith("nothing higher to go to"), "says so");
+
+            // maxEffortLevel: no higher, so the model is the next step
+            Routes("sonnet/medium", After(ModelChoice.Sonnet, EffortChoice.Low, still, r => r.EffortCap = EffortChoice.Medium), "up to the cap");
+            Routes("opus/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, still, r => r.EffortCap = EffortChoice.Medium), "at the cap: the model");
+        }
+
+        private static void Test_Router_KeepsWhatYouPicked()
+        {
+            foreach (var p in new[] { "rename x", "yes", "still doesn't work", "Investigate the root cause of the deadlock and refactor the concurrency model across the solution", "write it" })
+                foreach (ModelChoice last in new[] { ModelChoice.Auto, ModelChoice.Haiku, ModelChoice.Opus })
+                {
+                    Eq(ModelChoice.Sonnet, After(last, EffortChoice.Medium, p, r => r.PickedModel = ModelChoice.Sonnet).Model, "model picked: " + p);
+                    Eq(EffortChoice.Low, After(last, EffortChoice.Medium, p, r => r.PickedEffort = EffortChoice.Low).Effort, "effort picked: " + p);
+                    True(After(last, EffortChoice.High, p, r => r.EffortCap = EffortChoice.Medium).Effort <= EffortChoice.Medium, "maxEffortLevel: " + p);
+                }
+            const string still = "still doesn't work";
+            Routes("sonnet/high", After(ModelChoice.Sonnet, EffortChoice.Medium, still, r => r.PickedModel = ModelChoice.Sonnet), "the model picked: the effort goes up");
+            Routes("sonnet/high", After(ModelChoice.Sonnet, EffortChoice.High, still, r => r.PickedModel = ModelChoice.Sonnet), "and no further than high");
+            Routes("opus/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, still, r => r.PickedEffort = EffortChoice.Medium), "the effort picked: the model goes up");
+        }
+
+        private static void Test_Router_NoSignalIsMedium()
+        {
+            foreach (var p in new[] { "make the importer resume where it stopped", "the numbers on the dashboard are off by one day for users in Auckland", "tidy this up" })
+                Routes("sonnet/medium", R.Route(new RouteRequest { Prompt = p }), p);
+            Routes("sonnet/medium", R.Route(new RouteRequest { Prompt = "make it faster", AttachedCodeLines = 10 }), "a small selection is no sign of a simple task");
+            Routes("haiku/low", R.Route(new RouteRequest { Prompt = "what does this method return?" }), "a simple question");
+            Routes("sonnet/low", R.Route(new RouteRequest { Prompt = "add a comment above the Parse method" }), "simple and a change");
+        }
+
+        private static void Test_Router_Macedonian()
+        {
+            Routes("haiku/low", R.Route(new RouteRequest { Prompt = "преименувај ја променливата x во count" }), "rename");
+            Routes("haiku/low", R.Route(new RouteRequest { Prompt = "објасни што прави овој метод" }), "explain");
+            Routes("haiku/low", R.Route(new RouteRequest { Prompt = "objasni sto pravi ovoj metod" }), "explain, in Latin letters");
+            Routes("sonnet/medium", R.Route(new RouteRequest { Prompt = "додади нов endpoint за цени и напиши тестови" }), "a feature");
+            Routes("sonnet/medium", R.Route(new RouteRequest { Prompt = "dodadi validacija i popravi ja greskata" }), "a feature, in Latin letters");
+            Routes("opus/high", R.Route(new RouteRequest { Prompt = "Истражи зошто апликацијата замрзнува и рефакторирај го целото решение" }), "hard");
+        }
+
         private static void Test_InstalledCliVersion()
         {
             string dir = Path.Combine(Path.GetTempPath(), "claudevs-test-" + Guid.NewGuid().ToString("N"));

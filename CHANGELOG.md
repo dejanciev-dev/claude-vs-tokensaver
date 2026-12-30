@@ -14,6 +14,16 @@ All notable changes to this project are listed here. The format follows
 - **Claude Code's version at the foot of the model menu**, also before the first prompt; its tooltip says where `claude` is and which
   versions the extension needs and was tested with. "version unknown" when `claude` is missing or doesn't say.
 - *Copy session summary* says the effort in use and Claude Code's version, and the usage log keeps the version of each turn.
+- **Auto knows a follow-up from a new task.** "yes, go ahead", "continue" or "same for the others" keep the last model and effort: after a
+  hard task on Opus they went to Sonnet at low effort. "still doesn't work" or "same error" goes one step up from what didn't do it, the effort
+  first, then the model.
+- **Auto reads Macedonian**, in Cyrillic and in Latin letters: "преименувај…" goes to Haiku, "рефакторирај…" counts as hard. No word of it
+  counted before.
+
+### Changed
+
+- **With no sign of how hard a task is, Auto takes Sonnet at medium effort**, not low. A short prompt alone is no sign of an easy one; low
+  effort and Haiku need a word that says so ("rename", "what does…"). Some turns cost more for it.
 
 ## [0.19.0] - 2026-12-30
 

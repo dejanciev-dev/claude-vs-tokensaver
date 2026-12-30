@@ -4703,7 +4703,7 @@ ones, so Haiku's cost $0.20/M, as much as an Opus cache read, not $0.125/M: the 
 
 **Part B: the rules**
 
-- [ ] **Follow-ups, failed attempts, no clear signal.** "yes, go ahead" keeps the last model and effort; "still doesn't work" goes
+- [x] **Follow-ups, failed attempts, no clear signal.** "yes, go ahead" keeps the last model and effort; "still doesn't work" goes
       one step up, effort first, then model; no signal means Sonnet at medium. Macedonian keywords beside the English ones.
       A model or effort picked by hand, and `maxEffortLevel`, are never passed.
 - [ ] **Costs compared instead of the 30k rule.** Each model's cache is remembered, so a cheaper model is taken when it

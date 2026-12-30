@@ -35,10 +35,23 @@ namespace ClaudeVS.ToolWindow
                 Prompt = prompt,
                 AttachedCodeLines = attachedLines,
                 AttachedFiles = attachedFiles,
-                CurrentModel = _session?.IsRunning == true ? _session.CurrentModel : ModelChoice.Auto,
+                // The last prompt's, also while no process runs (a restart in place keeps the conversation and its cache)
+                CurrentModel = _lastModel != ModelChoice.Auto ? _lastModel : ChoiceNames.ModelOf(_meterModel?.LastModel),
+                CurrentEffort = _lastEffort,
+                PickedModel = _modelChoice,
+                PickedEffort = _effortChoice,
+                EffortCap = EffortCapNow(),
                 ContextTokens = _meterModel?.ContextTokens ?? 0,
                 PlanMode = _mode == PermissionModeChoice.Plan,
             };
+        }
+
+        /// <summary><c>maxEffortLevel</c>, or the effort Claude Code applied when that was lower than asked (an organization's cap for the model).</summary>
+        private EffortChoice? EffortCapNow()
+        {
+            var applied = ClaudeSettings.Effort(_session?.AppliedEffort);
+            bool lower = applied != null && _lastEffort != EffortChoice.Auto && _session.CurrentEffort == _lastEffort && applied < _lastEffort;
+            return lower && (_effortCap == null || applied < _effortCap) ? applied : _effortCap;
         }
 
         // ---- "Ask Haiku to route" (option Route with Haiku) ----
@@ -83,7 +96,7 @@ namespace ClaudeVS.ToolWindow
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var d = await router.RouteAsync(request, HaikuRouteTimeout);
             sw.Stop();
-            if (d != null) d = _router.ApplyCacheStickiness(d, request, clearlyHard: d.Model == ModelChoice.Opus && d.Effort == EffortChoice.High);
+            if (d != null) d = ModelRouter.KeepPicked(_router.ApplyCacheStickiness(d, request, clearlyHard: d.Model == ModelChoice.Opus && d.Effort == EffortChoice.High), request);
             ClaudeOutputPane.WriteLine(d != null ? $"Haiku router ({sw.ElapsedMilliseconds} ms): {d}" : $"Haiku router gave no answer in {sw.ElapsedMilliseconds} ms; using the local rules");
             return (d, Math.Max(0, router.TotalCostUsd - before), sw.ElapsedMilliseconds);
         }
