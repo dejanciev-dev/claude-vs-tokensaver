@@ -20,7 +20,7 @@ namespace ClaudeVS.Core.Markdown
     /// XML-like markup. Unknown languages still get comments, strings and numbers when they look C-like.
     /// Not a real lexer: odd cases (nested templates, heredocs) may color slightly wrong, never break the text.
     /// </summary>
-    public static class SyntaxHighlighter
+    public static partial class SyntaxHighlighter
     {
         private sealed class Lang
         {
@@ -135,24 +135,29 @@ namespace ClaudeVS.Core.Markdown
             var spans = new List<SyntaxSpan>();
             var lang = For(language);
             if (lang == null || string.IsNullOrEmpty(code)) return spans;
-            if (lang.Markup) { TokenizeMarkup(code, spans); return spans; }
-            if (lang == Diff) { TokenizeDiff(code, spans); return spans; }
+            Scan(code, lang, spans, new Resume());
+            return spans;
+        }
 
-            int i = 0, n = code.Length;
-            while (i < n)
+        private static void TokenizeCode(string code, Lang lang, List<SyntaxSpan> spans, int i, Resume next)
+        {
+            int n = code.Length;
+            while (true)
             {
+                next.Outside(i);
+                if (i >= n) break;
                 char c = code[i];
                 // Comments
                 if (lang.LineComment != null && At(code, i, lang.LineComment)) { i = ToLineEnd(code, i, spans, SyntaxKind.Comment); continue; }
                 if (lang.HashComments && c == '#' && !(lang == PowerShell && i + 1 < n && code[i + 1] == '{')) { i = ToLineEnd(code, i, spans, SyntaxKind.Comment); continue; }
                 if (lang.DashDashComments && At(code, i, "--")) { i = ToLineEnd(code, i, spans, SyntaxKind.Comment); continue; }
                 if (lang.SemicolonComments && c == ';' && AtLineStart(code, i)) { i = ToLineEnd(code, i, spans, SyntaxKind.Comment); continue; }
-                if (lang.BlockComments && At(code, i, "/*")) { i = Until(code, i, 2, "*/", spans, SyntaxKind.Comment); continue; }
-                if (lang == PowerShell && At(code, i, "<#")) { i = Until(code, i, 2, "#>", spans, SyntaxKind.Comment); continue; }
+                if (lang.BlockComments && At(code, i, "/*")) { i = Until(code, i, 2, "*/", spans, SyntaxKind.Comment, next); continue; }
+                if (lang == PowerShell && At(code, i, "<#")) { i = Until(code, i, 2, "#>", spans, SyntaxKind.Comment, next); continue; }
                 // Strings
-                if (lang.TripleQuotes && (At(code, i, "\"\"\"") || At(code, i, "'''"))) { i = Until(code, i, 3, code.Substring(i, 3), spans, SyntaxKind.String); continue; }
-                if (lang.VerbatimStrings && (At(code, i, "@\"") || At(code, i, "$@\"") || At(code, i, "@$\""))) { i = Verbatim(code, i, spans); continue; }
-                if (c == '"' || (c == '\'' && lang.SingleQuoteStrings) || (c == '`' && lang.Backticks)) { i = QuotedString(code, i, c, spans); continue; }
+                if (lang.TripleQuotes && (At(code, i, "\"\"\"") || At(code, i, "'''"))) { i = Until(code, i, 3, code.Substring(i, 3), spans, SyntaxKind.String, next); continue; }
+                if (lang.VerbatimStrings && (At(code, i, "@\"") || At(code, i, "$@\"") || At(code, i, "@$\""))) { i = VerbatimRest(code, i, code.IndexOf('"', i) + 1, spans, next); continue; }
+                if (c == '"' || (c == '\'' && lang.SingleQuoteStrings) || (c == '`' && lang.Backticks)) { i = QuotedRest(code, i, i + 1, c, spans, true, next); continue; }
                 // Numbers
                 if (char.IsDigit(c) && (i == 0 || !IsWordChar(code[i - 1])))
                 {
@@ -172,18 +177,18 @@ namespace ClaudeVS.Core.Markdown
                 }
                 i++;
             }
-            return spans;
         }
 
         /// <summary>
         /// A unified diff, line by line (Phase 97): <c>+</c> added, <c>-</c> removed, <c>@@</c> hunk headers and the
         /// file lines (<c>---</c>, <c>+++</c>, <c>diff --git</c>, <c>index</c>) as headers; context lines plain.
         /// </summary>
-        private static void TokenizeDiff(string code, List<SyntaxSpan> spans)
+        /// <returns>The start of the last line but one: a line can depend on the next one.</returns>
+        private static int TokenizeDiff(string code, List<SyntaxSpan> spans, int from)
         {
             // Each line's start and length (without \r), so a line can look at the next one
             var lines = new List<(int Start, int Length)>();
-            for (int i = 0, n = code.Length; i < n;)
+            for (int i = from, n = code.Length; i < n;)
             {
                 int end = code.IndexOf('\n', i);
                 if (end < 0) end = n;
@@ -192,7 +197,9 @@ namespace ClaudeVS.Core.Markdown
                 lines.Add((i, len));
                 i = end + 1;
             }
-            bool fileHeader = false;
+            // Whether the line before is a file header's first, "--- a" with "+++ b" after it
+            int before = from < 2 ? -1 : code.LastIndexOf('\n', from - 2) + 1;
+            bool fileHeader = before >= 0 && At(code, before, "--- ") && At(code, from, "+++ ");
             for (int k = 0; k < lines.Count; k++)
             {
                 var (start, len) = lines[k];
@@ -206,38 +213,50 @@ namespace ClaudeVS.Core.Markdown
                     : (SyntaxKind?)null;
                 if (kind.HasValue && len > 0) spans.Add(new SyntaxSpan { Start = start, Length = len, Kind = kind.Value });
             }
+            return lines.Count > 1 ? lines[lines.Count - 2].Start : from;
         }
 
-        private static void TokenizeMarkup(string code, List<SyntaxSpan> spans)
+        private static void TokenizeMarkup(string code, List<SyntaxSpan> spans, int i, Resume next)
         {
-            int i = 0, n = code.Length;
-            while (i < n)
+            int n = code.Length;
+            while (true)
             {
-                if (At(code, i, "<!--")) { i = Until(code, i, 4, "-->", spans, SyntaxKind.Comment); continue; }
+                next.Outside(i);
+                if (i >= n) break;
+                if (At(code, i, "<!--")) { i = Until(code, i, 4, "-->", spans, SyntaxKind.Comment, next); continue; }
                 if (code[i] == '<' && i + 1 < n && (char.IsLetter(code[i + 1]) || code[i + 1] == '/' || code[i + 1] == '?' || code[i + 1] == '!'))
                 {
                     int s = i;
                     i++;
                     while (i < n && (IsWordChar(code[i]) || code[i] == '/' || code[i] == '?' || code[i] == '!' || code[i] == ':' || code[i] == '-' || code[i] == '.')) i++;
                     spans.Add(new SyntaxSpan { Start = s, Length = i - s, Kind = SyntaxKind.Tag });
-                    // Attributes and values until the tag closes.
-                    while (i < n && code[i] != '>')
-                    {
-                        if (code[i] == '"' || code[i] == '\'') { i = QuotedString(code, i, code[i], spans, escapes: false); continue; }
-                        if (IsWordStart(code[i]))
-                        {
-                            int a = i;
-                            while (i < n && (IsWordChar(code[i]) || code[i] == ':' || code[i] == '-' || code[i] == '.')) i++;
-                            spans.Add(new SyntaxSpan { Start = a, Length = i - a, Kind = SyntaxKind.Attribute });
-                            continue;
-                        }
-                        i++;
-                    }
-                    if (i < n) { spans.Add(new SyntaxSpan { Start = i - (code[i - 1] == '/' || code[i - 1] == '?' ? 1 : 0), Length = code[i - 1] == '/' || code[i - 1] == '?' ? 2 : 1, Kind = SyntaxKind.Tag }); i++; }
+                    i = TagRest(code, s, i, spans, next);
                     continue;
                 }
                 i++;
             }
+        }
+
+        // Attributes and values until the tag closes.
+        private static int TagRest(string code, int start, int i, List<SyntaxSpan> spans, Resume next)
+        {
+            int n = code.Length;
+            while (i < n && code[i] != '>')
+            {
+                if (code[i] == '"' || code[i] == '\'') { i = QuotedRest(code, i, i + 1, code[i], spans, escapes: false, next: null); continue; }
+                if (IsWordStart(code[i]))
+                {
+                    int a = i;
+                    while (i < n && (IsWordChar(code[i]) || code[i] == ':' || code[i] == '-' || code[i] == '.')) i++;
+                    spans.Add(new SyntaxSpan { Start = a, Length = i - a, Kind = SyntaxKind.Attribute });
+                    continue;
+                }
+                i++;
+            }
+            bool closed = i < n;
+            if (closed) { spans.Add(new SyntaxSpan { Start = i - (code[i - 1] == '/' || code[i - 1] == '?' ? 1 : 0), Length = code[i - 1] == '/' || code[i - 1] == '?' ? 2 : 1, Kind = SyntaxKind.Tag }); i++; }
+            next.Read(start, i, closed, Open.Tag, null, SyntaxKind.Tag);
+            return i;
         }
 
         private static bool At(string s, int i, string token) => string.CompareOrdinal(s, i, token, 0, token.Length) == 0;
@@ -261,38 +280,42 @@ namespace ClaudeVS.Core.Markdown
         }
 
         /// <summary>From <paramref name="i"/> past the opening (<paramref name="open"/> chars) up to and including <paramref name="close"/>, or the end.</summary>
-        private static int Until(string code, int i, int open, string close, List<SyntaxSpan> spans, SyntaxKind kind)
+        private static int Until(string code, int i, int open, string close, List<SyntaxSpan> spans, SyntaxKind kind, Resume next)
         {
             int end = code.IndexOf(close, i + open, StringComparison.Ordinal);
-            end = end < 0 ? code.Length : end + close.Length;
+            bool closed = end >= 0;
+            end = closed ? end + close.Length : code.Length;
             spans.Add(new SyntaxSpan { Start = i, Length = end - i, Kind = kind });
+            next.Read(i, end, closed, Open.Until, close, kind);
             return end;
         }
 
-        private static int QuotedString(string code, int i, char quote, List<SyntaxSpan> spans, bool escapes = true)
+        /// <summary>A string from <paramref name="s"/>, read on from <paramref name="i"/>, inside it.</summary>
+        private static int QuotedRest(string code, int s, int i, char quote, List<SyntaxSpan> spans, bool escapes, Resume next)
         {
-            int s = i++;
             while (i < code.Length && code[i] != quote && (quote == '`' || code[i] != '\n'))
             {
                 if (escapes && code[i] == '\\' && i + 1 < code.Length) i++;
                 i++;
             }
-            if (i < code.Length && code[i] == quote) i++;
+            bool closed = i < code.Length && code[i] == quote;
+            if (closed) i++;
             spans.Add(new SyntaxSpan { Start = s, Length = i - s, Kind = SyntaxKind.String });
+            next?.Read(s, i, closed, Open.Quoted, quote.ToString(), SyntaxKind.String);
             return i;
         }
 
         // C# @"..." (and $@ / @$): "" is an escaped quote, newlines allowed.
-        private static int Verbatim(string code, int i, List<SyntaxSpan> spans)
+        private static int VerbatimRest(string code, int s, int i, List<SyntaxSpan> spans, Resume next)
         {
-            int s = i;
-            i = code.IndexOf('"', i) + 1;
+            bool closed = false;
             while (i < code.Length)
             {
-                if (code[i] == '"') { if (i + 1 < code.Length && code[i + 1] == '"') { i += 2; continue; } i++; break; }
+                if (code[i] == '"') { if (i + 1 < code.Length && code[i + 1] == '"') { i += 2; continue; } i++; closed = true; break; }
                 i++;
             }
             spans.Add(new SyntaxSpan { Start = s, Length = i - s, Kind = SyntaxKind.String });
+            next.Read(s, i, closed, Open.Verbatim, null, SyntaxKind.String);
             return i;
         }
     }
