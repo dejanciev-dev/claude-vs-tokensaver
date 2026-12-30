@@ -28,6 +28,7 @@ namespace ClaudeVS.ToolWindow
         private void EnsureSession(string dir)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            FinishDrawing(); // what comes now goes under all of it
             if (_session != null && string.Equals(_sessionDir, dir, StringComparison.OrdinalIgnoreCase)) return;
             if (_session != null) { Append("\n— Solution changed, starting a new conversation —\n"); DisposeSession(); ClearWaitingNotice(); }
 
@@ -484,28 +485,64 @@ namespace ClaudeVS.ToolWindow
                     (SessionTranscript.Read(s.FilePath), fork ? null : OpenElsewhere.Find(RunningSessions.Read(), s.Id, ownPid))); // a fork is a copy already
                 await Jtf.SwitchToMainThreadAsync();
                 if (generation != _resumeGeneration || _session != null) return; // another session was opened, or a prompt already sent
-                RenderTranscript(transcript);
                 _lastModel = ChoiceNames.ModelOf(transcript.LastModel); // what Auto goes on from
                 UpdateChips();
                 // In the mode it was left in, as VS Code 2.1.335 (Phase 121); set before its process starts
-                if (SessionTranscript.ResumeMode(transcript.LastPermissionMode, _mode) is PermissionModeChoice resumed)
+                var mode = SessionTranscript.ResumeMode(transcript.LastPermissionMode, _mode);
+                if (mode is PermissionModeChoice left) SetMode(left);
+                await DrawInPartsAsync(DrawTranscript(transcript, () =>
                 {
-                    SetMode(resumed);
-                    Append($"Resumed in {resumed.Describe().Label} mode, as the session was left (Shift+Tab changes it).");
-                }
-                if (other != null) SayOpenElsewhere(s, other);
-                var now = DateTime.UtcNow;
-                Tip(CacheWindow.ResumeNote(s.LastWriteUtc, transcript.LastContextTokens, now)); // a cold cache costs the first prompt
-                // …and a /compact button by the meter, until the conversation's first turn redraws the advice
-                if (TipsOn && CacheWindow.ResumeCompactAdvice(s.LastWriteUtc, transcript.LastContextTokens, now) is string compact)
-                {
-                    _advice.Text = "💡 " + compact;
-                    _advice.ClearValue(TextBlock.ForegroundProperty);
-                    _adviceCommand = "/compact";
-                    _adviceAction.Content = _adviceCommand;
-                    _adviceAction.Visibility = Visibility.Visible;
-                }
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    if (mode is PermissionModeChoice resumed) Append($"Resumed in {resumed.Describe().Label} mode, as the session was left (Shift+Tab changes it).");
+                    if (other != null) SayOpenElsewhere(s, other);
+                    var now = DateTime.UtcNow;
+                    Tip(CacheWindow.ResumeNote(s.LastWriteUtc, transcript.LastContextTokens, now)); // a cold cache costs the first prompt
+                    // …and a /compact button by the meter, until the conversation's first turn redraws the advice
+                    if (TipsOn && CacheWindow.ResumeCompactAdvice(s.LastWriteUtc, transcript.LastContextTokens, now) is string compact)
+                    {
+                        _advice.Text = "💡 " + compact;
+                        _advice.ClearValue(TextBlock.ForegroundProperty);
+                        _adviceCommand = "/compact";
+                        _adviceAction.Content = _adviceCommand;
+                        _adviceAction.Visibility = Visibility.Visible;
+                    }
+                }));
             }).FileAndForget("ClaudeVS/ChatControl/Resume");
+        }
+
+        private const int DrawPartMs = 30;
+        private IEnumerator<bool> _drawing; // a reopened conversation that isn't drawn to its end yet
+
+        /// <summary>
+        /// Draws a reopened conversation for some milliseconds at a time (Phase 149, issue #110); in between Visual Studio
+        /// handles keys, clicks and drawing. It ends early when the transcript is cleared: another conversation, New chat.
+        /// </summary>
+        private async System.Threading.Tasks.Task DrawInPartsAsync(IEnumerator<bool> steps)
+        {
+            await Jtf.SwitchToMainThreadAsync();
+            _drawing = steps;
+            _view.FollowEnd();
+            while (_drawing == steps)
+            {
+                _view.AddTogether(() =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    while (clock.ElapsedMilliseconds < DrawPartMs)
+                        if (!steps.MoveNext()) { _drawing = null; return; }
+                });
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background); // after input and drawing
+            }
+        }
+
+        /// <summary>Draws the rest at once: something is about to be added under it, as a prompt you send.</summary>
+        private void FinishDrawing()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var steps = _drawing;
+            if (steps == null) return;
+            _drawing = null;
+            _view.AddTogether(() => { while (steps.MoveNext()) { } });
         }
 
         private int _resumeGeneration;
@@ -544,7 +581,8 @@ namespace ClaudeVS.ToolWindow
             }).FileAndForget("ClaudeVS/ChatControl/OpenInNewWindow");
         }
 
-        private void RenderTranscript(SessionTranscript t)
+        /// <summary>Draws it, one item for each step, then <paramref name="after"/>.</summary>
+        private IEnumerator<bool> DrawTranscript(SessionTranscript t, Action after)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (t.Skipped > 0) Append($"{t.Skipped} earlier items are not shown." + (t.EarlierPrompts.Count > 0 && Options?.FileCheckpoints != false ? " Their prompts are in Rewind's list (Esc Esc)." : ""));
@@ -583,11 +621,12 @@ namespace ClaudeVS.ToolWindow
                         _view.AppendCompaction(item.PreTokens, item.Trigger, item.Text);
                         break;
                 }
+                yield return true;
             }
             Append(t.Items.Count == 0
                 ? "Resumed. No earlier messages could be read, but Claude has the full context. The meter updates after the first answer."
                 : "Resumed. Claude has the full context; the meter updates after the first answer.");
-            _view.Box.ScrollToEnd();
+            after();
         }
 
         /// <summary>

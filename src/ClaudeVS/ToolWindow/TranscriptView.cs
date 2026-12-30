@@ -731,7 +731,9 @@ namespace ClaudeVS.ToolWindow
             public Core.Context.InlineDiff Diff;
             public UIElement DiffElement;
             public StackPanel Result;   // the ⎿ lines, always visible
-            public StackPanel Body;     // input and full output, shown when the row is opened
+            public StackPanel Body;     // input and full output, made when the row is first opened (Phase 149)
+            public bool Opened;
+            public string Input, Output; // as they came
             public Panel Expander;      // the row's stack: header, ⎿ lines, diff
             public Action OnDiff;
             public string OpenPath;
@@ -790,23 +792,9 @@ namespace ClaudeVS.ToolWindow
                 row.Children.Add(header);
                 headerContent = row;
             }
-            var body = new TextBox
-            {
-                Text = string.IsNullOrWhiteSpace(inputJson) ? "(no input)" : inputJson,
-                IsReadOnly = true,
-                FontFamily = Mono,
-                FontSize = 11,
-                BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent,
-                TextWrapping = TextWrapping.Wrap,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, // the whole input; the chat scrolls, not this box
-                Margin = new Thickness(16, 2, 0, 2),
-            };
-            body.SetResourceReference(Control.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
-            ForwardMouseWheel(body);
             var bodyPanel = new StackPanel();
-            bodyPanel.Children.Add(body);
-            var expander = Collapsible(headerContent, bodyPanel, new Thickness(0, 1, 0, 1));
+            ToolRow toolRow = null;
+            var expander = Collapsible(headerContent, bodyPanel, new Thickness(0, 1, 0, 1), () => { ThreadHelper.ThrowIfNotOnUIThread(); OpenRow(toolRow); });
             var result = new StackPanel { Margin = new Thickness(18, 0, 0, 0) };
             expander.Children.Add(result);
             string runNote = toolName != null ? Core.Cli.ToolCallView.RunNote(toolName, input) : null;
@@ -825,8 +813,8 @@ namespace ClaudeVS.ToolWindow
                 block.Children.Add(DiffView(fileDiff, accents));
                 expander.Children.Add(diffElement = block);
             }
-            var toolRow = new ToolRow { Header = header, Dot = dot, ToolName = toolName, Diff = fileDiff, DiffElement = diffElement, Result = result, Body = bodyPanel,
-                Expander = expander, OnDiff = onDiff, OpenPath = openPath };
+            toolRow = new ToolRow { Header = header, Dot = dot, ToolName = toolName, Diff = fileDiff, DiffElement = diffElement, Result = result, Body = bodyPanel,
+                Expander = expander, OnDiff = onDiff, OpenPath = openPath, Input = inputJson };
             if ((toolName == "Agent" || toolName == "Task") && !string.IsNullOrEmpty(toolUseId)) _agentRows[toolUseId] = toolRow;
 
             if (FocusView())
@@ -845,6 +833,35 @@ namespace ClaudeVS.ToolWindow
             else _doc.Blocks.Add(new BlockUIContainer(expander) { Margin = new Thickness(0) });
             if (!string.IsNullOrEmpty(toolUseId)) _tools[toolUseId] = toolRow;
             ScrollToEndIfNear();
+        }
+
+        /// <summary>
+        /// A tool row's input and output, when it is opened for the first time (Phase 149, issue #110): most rows never are, and
+        /// their text boxes were most of the time and memory a long conversation took.
+        /// </summary>
+        private void OpenRow(ToolRow row)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (row == null || row.Opened) return;
+            row.Opened = true;
+            var input = new TextBox
+            {
+                Text = string.IsNullOrWhiteSpace(row.Input) ? "(no input)" : row.Input,
+                IsReadOnly = true,
+                IsUndoEnabled = false,
+                FontFamily = Mono,
+                FontSize = 11,
+                BorderThickness = new Thickness(0),
+                Background = Brushes.Transparent,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, // the whole input; the chat scrolls, not this box
+                Margin = new Thickness(16, 2, 0, 2),
+            };
+            input.SetResourceReference(Control.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
+            ForwardMouseWheel(input);
+            row.Body.Children.Add(input);
+            if (row.Output != null) ShowOutput(row, row.Output);
+            row.Input = row.Output = null; // in the boxes now
         }
 
         /// <summary>
@@ -1011,7 +1028,8 @@ namespace ClaudeVS.ToolWindow
             }
             // A failed change didn't happen: hide its diff.
             if (isError && row.DiffElement != null) row.DiffElement.Visibility = Visibility.Collapsed;
-            ShowOutput(row, raw);
+            if (row.Opened) ShowOutput(row, raw); // while it ran
+            else row.Output = raw;
         }
 
         // The 16 terminal colors (Phase 104), from CodeColors; null is the theme's own text color. Shared, so a theme change can swap them.
@@ -1197,8 +1215,9 @@ namespace ClaudeVS.ToolWindow
         /// <summary>
         /// A row that opens and closes when its header is clicked (or Space / Enter on it), without the expander's
         /// round chevron: the header gets a light hover background instead. Returns the panel (header, content).
+        /// <paramref name="opening"/> runs each time before the content is shown.
         /// </summary>
-        private static StackPanel Collapsible(object header, UIElement content, Thickness margin)
+        private static StackPanel Collapsible(object header, UIElement content, Thickness margin, Action opening = null)
         {
             var toggle = new ToggleButton
             {
@@ -1212,7 +1231,7 @@ namespace ClaudeVS.ToolWindow
             toggle.SetResourceReference(Control.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
             if (header is TextBlock tb) System.Windows.Automation.AutomationProperties.SetName(toggle, tb.Text);
             content.Visibility = Visibility.Collapsed;
-            toggle.Checked += (s, e) => content.Visibility = Visibility.Visible;
+            toggle.Checked += (s, e) => { opening?.Invoke(); content.Visibility = Visibility.Visible; };
             toggle.Unchecked += (s, e) => content.Visibility = Visibility.Collapsed;
             var panel = new StackPanel { Margin = margin };
             panel.Children.Add(toggle);
@@ -1972,9 +1991,27 @@ namespace ClaudeVS.ToolWindow
         // Only follow the output when the user hasn't scrolled up to read something.
         private void ScrollToEndIfNear()
         {
+            if (_adding) return;
             var sv = _scroll ?? (_scroll = FindScrollViewer(Box)); // template is applied once; cache the lookup
             if (sv == null || _followEnd || sv.VerticalOffset >= sv.ScrollableHeight - 40) Box.ScrollToEnd();
         }
+
+        private bool _adding;
+
+        /// <summary>
+        /// Adds several things and scrolls once after them (Phase 149): scrolling lays the chat out, for each one it was most of
+        /// the time a reopened conversation took.
+        /// </summary>
+        public void AddTogether(Action add)
+        {
+            _adding = true;
+            try { add(); }
+            finally { _adding = false; }
+            ScrollToEndIfNear();
+        }
+
+        /// <summary>From now on at the end, also when an earlier conversation was scrolled up.</summary>
+        public void FollowEnd() => _followEnd = true;
 
         /// <summary>
         /// Keeps the newest output in view when the content grows after it was added (a tool row filling in its
