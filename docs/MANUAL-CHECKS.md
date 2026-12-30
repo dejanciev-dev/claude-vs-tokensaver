@@ -559,6 +559,21 @@ Needs **Options → Diagnostics → Keep local usage log** on.
 | After an answer on Opus at high effort send *yes, go ahead*; after one on Sonnet at medium *still doesn't work* | "Auto → Opus, high effort", then "Auto → Sonnet, high effort"; the tooltip says why |
 | Close and reopen a conversation that ended on Opus, type *continue* | The hint under the box says opus |
 
+### The chat stays responsive (Phase 149)
+
+| Do | Expect |
+|---|---|
+| Open the sessions list in a solution with many sessions, type in its filter, scroll, hover a row | The list opens at once ("Loading sessions…" the first time), then fills; the row's buttons appear under the mouse; costs come in without the list jumping |
+| Reopen a long conversation; type in the prompt box while it is drawn | Typing works; it ends at the last message with "Resumed. …" |
+| Reopen a long conversation and at once another one, then New chat | Nothing of the earlier conversation shows up in the next |
+| Reopen a long conversation and send a prompt at once | All of the conversation is above the prompt |
+| Open a tool row in it: its input, Output, links, colors, **Copy**; close and open it; Ctrl+F for a word in its output | As before; the word is found while the row is open |
+| Ask for a C# file of 300 lines in one code block; select a few lines in it and scroll while it arrives | Visual Studio stays responsive, the selection stays, line numbers fit the lines; when it ends it folds and has its buttons |
+| Ask for a long answer with headings, lists, a table and a footnote | It looks the same when it ends as while it arrived; no flicker above the last paragraph |
+| Let Claude change two files, and send the next prompt right when the answer ends | "Files changed" is under the first answer, not the second |
+| Type `@../`, then `@~/`, then a path on a network drive that is slow or off | "Reading the folder…", typing goes on; Enter before the list is there takes its first entry |
+| Set a daily limit below today's cost, restart Visual Studio, send a prompt at once | The question about the limit, with today's cost from before the restart |
+
 ## 35. Release (Phase 5)
 
 These need you rather than a check list:

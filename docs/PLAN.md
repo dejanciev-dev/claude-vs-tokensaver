@@ -4747,7 +4747,11 @@ wait: files were read on the UI thread, and what was already drawn was drawn or 
       chat's undo is off: it saved everything that was replaced as XAML, which was most of the time when a block closed. Per piece, with
       layout: 50 lines 345 → 10 ms, 250 lines 971 → 13 ms, 500 lines 2120 → 21 ms; closing 500 lines 1675 → 180 ms. Pictures of open and
       finished blocks, light and dark, are the same as before.
-- [ ] **A tool row's details are built when it is opened (#110).** A reopened conversation is drawn in batches, with the UI thread free in between.
+- [x] **A tool row's details are built when it is opened (#110).** A reopened conversation is drawn in parts of 30 ms, with the UI thread free in
+      between; it stops when another one is opened, and the rest is drawn at once when you send a prompt meanwhile. The chat scrolls once per
+      part, not for every item. 300 items with 180 commands of 120 lines: 12.4 s in one go → 3.3 s in parts of at most about 100 ms; 121 →
+      10 MB; 420 → 60 text boxes. An opened row looks as before (pictures compared), and Find finds its text.
+- [ ] The checks in Visual Studio: `docs/MANUAL-CHECKS.md`, "The chat stays responsive (Phase 149)".
 
 ## Working in Visual Studio — daily loop
 

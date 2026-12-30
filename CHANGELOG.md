@@ -34,6 +34,8 @@ All notable changes to this project are listed here. The format follows
   it.
 - **Long code blocks no longer freeze the chat while they arrive.** Only the last lines are colored and drawn again for each piece of the
   answer. Text you select in the block meanwhile stays selected.
+- **Reopening a long conversation no longer freezes Visual Studio.** It is drawn a part at a time, and a tool row's input and output only when
+  you open the row, which also takes much less memory.
 - **With no sign of how hard a task is, Auto takes Sonnet at medium effort**, not low. A short prompt alone is no sign of an easy one; low
   effort and Haiku need a word that says so ("rename", "what does…"). Some turns cost more for it.
 - **Auto compares costs instead of keeping the model from 30k of context on.** It weighs caching the conversation for another model against

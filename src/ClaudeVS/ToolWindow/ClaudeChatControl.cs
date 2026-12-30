@@ -1037,6 +1037,7 @@ namespace ClaudeVS.ToolWindow
             // Code pasted first keeps its first line's indentation (Phase 130, as VS Code 2.1.347)
             string text = PromptSanitizer.TrimForSending(_prompt.Text);
             if (text.Length == 0 && _images.Count == 0) return; // an image alone is a valid prompt
+            FinishDrawing();
             // /effort alone opens the model menu with its effort levels (Phase 126, as VS Code 2.1.339 opens its picker)
             if (_images.Count == 0 && ChoiceNames.IsBareEffortCommand(text)) { _prompt.Clear(); ShowModelMenu(); return; }
             // The chat names itself at once, also while Claude works (Phase 143); without a name you edit the title
@@ -1320,6 +1321,7 @@ namespace ClaudeVS.ToolWindow
         private void ClearTranscript()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            _drawing = null; // what isn't drawn yet of a reopened conversation
             _view.Clear();
             CloseAside();
             _bookmarkAnchors.Clear();

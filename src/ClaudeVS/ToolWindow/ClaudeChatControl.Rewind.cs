@@ -105,7 +105,7 @@ namespace ClaudeVS.ToolWindow
             if (!EndsBackgroundConfirmed("A fork")) return;
             DisposeSession(); ClearWaitingNotice();
             ResetMeter();
-            if (!keepTranscript) ClearTranscript();
+            if (keepTranscript) FinishDrawing(); else ClearTranscript();
             _resumeId = sessionId;
             _forkNext = true;
             _sessionName = SessionMetaStore.Clean((title ?? "Session") + " (fork)");
