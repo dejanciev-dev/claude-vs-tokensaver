@@ -12,7 +12,8 @@ namespace ClaudeVS.Core.Tokens
     public static class SessionSummary
     {
         /// <param name="models">Claude Code's models list, to name each model in the cost by model ("Haiku 5.5"); IDs without it.</param>
-        public static string Format(TokenMeter m, string title = null, string sessionId = null, ConversationReads reads = null, ModelCatalog models = null)
+        /// <param name="effort">The effort in use now ("medium"), and <paramref name="cliVersion"/> Claude Code's version (Phase 148); no line without either.</param>
+        public static string Format(TokenMeter m, string title = null, string sessionId = null, ConversationReads reads = null, ModelCatalog models = null, string effort = null, string cliVersion = null)
         {
             if (m == null) return "";
             var s = m.SessionTotal;
@@ -49,6 +50,8 @@ namespace ClaudeVS.Core.Tokens
                     .Select(kv => $"{kv.Key} {kv.Value.Turns} {(kv.Value.Turns == 1 ? "turn" : "turns")} ${kv.Value.CostUsd.ToString("0.00", c)}"))).Append('\n');
             foreach (var line in reads?.Lines() ?? new System.Collections.Generic.List<string>()) sb.Append(line).Append('\n'); // what it read and ran
             if (m.CompactionsSaved > 0) sb.Append($"Compactions: {m.CompactionsSaved}\n");
+            var with = new[] { string.IsNullOrEmpty(cliVersion) ? null : "Claude Code " + cliVersion, string.IsNullOrEmpty(effort) ? null : "Effort now: " + effort }.Where(x => x != null).ToList();
+            if (with.Count > 0) sb.Append(string.Join(" · ", with)).Append('\n');
             if (!string.IsNullOrEmpty(sessionId)) sb.Append($"Session: {sessionId}\n");
             return sb.ToString().TrimEnd('\n');
         }

@@ -13,6 +13,8 @@ namespace ClaudeVS.Core.Tokens
         [JsonProperty("solution")] public string Solution { get; set; }
         /// <summary>Claude Code's session id (the result's <c>session_id</c>): turns of one conversation share it; null in older lines.</summary>
         [JsonProperty("session", NullValueHandling = NullValueHandling.Ignore)] public string SessionId { get; set; }
+        /// <summary>Claude Code's version ("2.1.358"), as the turn's <c>init</c> said it; null in older lines.</summary>
+        [JsonProperty("cli", NullValueHandling = NullValueHandling.Ignore)] public string CliVersion { get; set; }
 
         // Routing
         [JsonProperty("routed")] public bool Routed { get; set; }

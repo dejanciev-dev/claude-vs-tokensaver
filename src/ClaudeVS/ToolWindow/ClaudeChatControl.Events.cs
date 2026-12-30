@@ -415,6 +415,7 @@ namespace ClaudeVS.ToolWindow
             if (Options?.KeepUsageLog == false) return;
             rec.Timestamp = DateTime.UtcNow;
             rec.SessionId = ev.SessionId;
+            rec.CliVersion = _cliVersion;
             rec.ModelUsed = modelUsed;
             rec.InputTokens = ev.Usage.Input;
             rec.OutputTokens = ev.Usage.Output;

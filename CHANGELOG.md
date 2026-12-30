@@ -13,6 +13,7 @@ All notable changes to this project are listed here. The format follows
   Before, the chip said only "Auto", and the effort came in the footer after the answer.
 - **Claude Code's version at the foot of the model menu**, also before the first prompt; its tooltip says where `claude` is and which
   versions the extension needs and was tested with. "version unknown" when `claude` is missing or doesn't say.
+- *Copy session summary* says the effort in use and Claude Code's version, and the usage log keeps the version of each turn.
 
 ## [0.19.0] - 2026-12-30
 

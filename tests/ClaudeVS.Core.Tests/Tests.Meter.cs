@@ -867,6 +867,10 @@ namespace ClaudeVS.Core.Tests
             True(lines[2].StartsWith("Tokens: ") && lines[2].Contains("of which thinking 56") && lines[2].Contains("cache read 14.3k"), lines[2]);
             True(lines[3].StartsWith("Cache hits: 60%"), lines[3]);
             Eq("Session: abc-123", lines.Last());
+            True(SessionSummary.Format(meter, "t", "abc-123", effort: "medium", cliVersion: "2.1.358").EndsWith("\nClaude Code 2.1.358 · Effort now: medium\nSession: abc-123"), "the version and the effort");
+            True(!s.Contains("Effort now") && SessionSummary.Format(meter, effort: "low").EndsWith("\nEffort now: low"), "only what is known");
+            Eq("2.1.358", Newtonsoft.Json.JsonConvert.DeserializeObject<UsageRecord>(Newtonsoft.Json.JsonConvert.SerializeObject(new UsageRecord { CliVersion = "2.1.358" })).CliVersion, "in the usage log");
+            True(!Newtonsoft.Json.JsonConvert.SerializeObject(new UsageRecord()).Contains("\"cli\""), "not when it isn't known");
             Eq(0.002, Math.Round(meter.SessionCostByModel["claude-haiku-5-5"], 3), "billed per model");
             True(!s.Contains("By model:"), "one model: no line");
 
