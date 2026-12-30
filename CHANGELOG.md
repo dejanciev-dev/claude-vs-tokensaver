@@ -24,6 +24,16 @@ All notable changes to this project are listed here. The format follows
 
 - **With no sign of how hard a task is, Auto takes Sonnet at medium effort**, not low. A short prompt alone is no sign of an easy one; low
   effort and Haiku need a word that says so ("rename", "what does…"). Some turns cost more for it.
+- **Auto compares costs instead of keeping the model from 30k of context on.** It weighs caching the conversation for another model against
+  reading it from the current one's cache, with Haiku's 5× price over 100k and the way back. A simple question in a 60k conversation on Opus now
+  goes to Haiku; at 150k it stays. Once the cache has expired, the current model has no advantage left.
+- **Where a dearer model would cost too much, Auto raises the effort instead** (Sonnet at high, not Opus). On models before 5.5, or
+  with thinking off, another effort would cost the cache as well, so there the effort stays.
+- The price under the prompt box knows when a model used earlier in the conversation still has it cached.
+
+### Removed
+
+- The option *Keep model above context (tokens)*: the cost comparison took its place.
 
 ## [0.19.0] - 2026-12-30
 

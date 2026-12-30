@@ -4706,7 +4706,7 @@ ones, so Haiku's cost $0.20/M, as much as an Opus cache read, not $0.125/M: the 
 - [x] **Follow-ups, failed attempts, no clear signal.** "yes, go ahead" keeps the last model and effort; "still doesn't work" goes
       one step up, effort first, then model; no signal means Sonnet at medium. Macedonian keywords beside the English ones.
       A model or effort picked by hand, and `maxEffortLevel`, are never passed.
-- [ ] **Costs compared instead of the 30k rule.** Each model's cache is remembered, so a cheaper model is taken when it
+- [x] **Costs compared instead of the 30k rule.** Each model's cache is remembered, so a cheaper model is taken when it
       costs less with its cache write, Haiku's 5× over 100k and the way back; an expired cache gives no advantage. An upgrade that would
       cost too much raises the effort instead, where that keeps the cache.
 

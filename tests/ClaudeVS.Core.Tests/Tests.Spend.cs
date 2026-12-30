@@ -140,9 +140,8 @@ namespace ClaudeVS.Core.Tests
             True(ClaudeArgsBuilder.Build(new ClaudeLaunchOptions { Model = ModelChoice.Fable }).Contains("--model fable"), "launch arg");
 
             // Picked by hand in a big conversation: the routers' cheaper picks keep Fable for its cache, as for any model
-            var router = new ModelRouter { StickyContextTokens = 30000 };
-            var big = new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Fable, ContextTokens = 50000 };
-            Eq(ModelChoice.Fable, router.ApplyCacheStickiness(new RouteDecision { Model = ModelChoice.Opus, Effort = EffortChoice.High, Reason = "r" }, big, clearlyHard: true).Model, "Opus is no upgrade from Fable");
+            var big = new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Fable, ContextTokens = 60000 }; // Phase 148: by cost, no longer from 30k on
+            Eq(ModelChoice.Fable, ModelRouter.WeighCosts(new RouteDecision { Model = ModelChoice.Opus, Effort = EffortChoice.High, Reason = "r", ClearlyHard = true }, big).Model, "Opus is no upgrade from Fable");
 
             // The routers never pick it
             foreach (var p in new[] { "rename x", "refactor the whole architecture to fix this deadlock across services", "explain this" })

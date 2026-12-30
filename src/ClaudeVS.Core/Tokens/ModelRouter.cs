@@ -59,8 +59,18 @@ namespace ClaudeVS.Core.Tokens
         public EffortChoice PickedEffort { get; set; } = EffortChoice.Auto;
         /// <summary>Claude Code applies no higher effort (<c>maxEffortLevel</c>, or an organization's cap); null when none.</summary>
         public EffortChoice? EffortCap { get; set; }
-        /// <summary>Current context fill — used to avoid cache-busting downgrades in a big conversation.</summary>
+        /// <summary>Current context fill: what a model without a warm cache has to write again.</summary>
         public long ContextTokens { get; set; }
+        /// <summary>What each model has cached of it; null: all of it on <see cref="CurrentModel"/>, just now, for 5 minutes.</summary>
+        public ModelCaches Caches { get; set; }
+        /// <summary>The prices to compare with; null = the defaults.</summary>
+        public PriceTable Prices { get; set; }
+        /// <summary>When the prompt is sent; null = now.</summary>
+        public DateTime? NowUtc { get; set; }
+        /// <summary>The ID an alias resolves to ("haiku" → "claude-haiku-5-5"), or null: its price and cache are that model's.</summary>
+        public Func<string, string> ResolveId { get; set; }
+        /// <summary>Extended thinking is off: another effort then costs the cache.</summary>
+        public bool ThinkingOff { get; set; }
         /// <summary>
         /// The chat is in plan mode. Claude Code answers the alias "haiku" with Sonnet there, but the session asks for
         /// Haiku by its full ID (Phase 67), so routing doesn't change; kept for the Haiku router's request and the log.
@@ -85,13 +95,12 @@ namespace ClaudeVS.Core.Tokens
     /// Cheap, local, deterministic prompt classifier. No API call — spending tokens to save tokens
     /// rarely pays off for routing. Picks the smallest model/effort likely to do the job.
     ///
-    /// Cache awareness: the prompt cache is per model. Switching model mid-conversation means the
-    /// whole context is re-sent at cache-write price (1.25x input), so in a large conversation we
-    /// never downgrade and only upgrade for clearly hard prompts.
+    /// Cache awareness: the prompt cache is per model, so on another one the conversation is written to the cache again
+    /// (1.25x input, 2x for a 1-hour cache). <see cref="WeighCosts"/> compares what the prompt costs either way.
     /// </summary>
     public sealed class ModelRouter
     {
-        public long StickyContextTokens { get; set; } = 30_000;
+
 
         // Keywords match whole words (plus common endings: -s, -es, -ed, -d, -ing, -er).
         // A trailing '*' marks a stem that may be followed by any letters ("optimi*" → optimize, optimization).
@@ -145,7 +154,7 @@ namespace ClaudeVS.Core.Tokens
                     d = new RouteDecision { Model = model, Effort = lastEffort, Score = d.Score, Reason = "goes on from the last prompt", FromLast = true };
                 }
             }
-            return KeepPicked(ApplyCacheStickiness(d, r, d.ClearlyHard), r);
+            return KeepPicked(WeighCosts(d, r), r);
         }
 
         /// <summary>What you picked by hand stays, and no effort goes above the cap.</summary>
@@ -225,17 +234,66 @@ namespace ClaudeVS.Core.Tokens
         }
 
         /// <summary>
-        /// Cache stickiness: in a big conversation keep the current model (its prompt cache), except to upgrade for a
-        /// clearly hard prompt. Used for the local rules and for the Haiku router's answers alike.
+        /// What the conversation's caches change in a decision (Phase 148), for the local rules and the Haiku router's answers alike. To a lesser model:
+        /// the cheapest of it, the current one and any other with a warm cache, none of them less able than the one decided.
+        /// To a dearer one: taken for a clearly hard prompt, or when caching the conversation for it costs less than
+        /// <see cref="RouteCost.UpgradeLimitUsd"/>; else the current one works harder. An expired cache speaks for no model.
         /// </summary>
-        public RouteDecision ApplyCacheStickiness(RouteDecision d, RouteRequest r, bool clearlyHard)
+        public static RouteDecision WeighCosts(RouteDecision d, RouteRequest r)
         {
-            if (d == null || r == null) return d;
-            if (r.CurrentModel == ModelChoice.Auto || r.ContextTokens < StickyContextTokens || d.Model == r.CurrentModel) return d;
-            bool upgrade = Rank(d.Model) > Rank(r.CurrentModel);
-            if (upgrade && clearlyHard) return d;
-            d.Reason = (d.Reason == "default" ? "" : d.Reason + ", ") + $"kept {r.CurrentModel.ToCli()} to reuse the prompt cache ({TokenMeter.Format(r.ContextTokens)} context)";
-            d.Model = r.CurrentModel;
+            if (d == null || r == null || r.CurrentModel == ModelChoice.Auto || r.ContextTokens <= 0) return d;
+            var current = r.CurrentModel;
+            var cost = new RouteCost(r);
+            if (r.PickedModel != ModelChoice.Auto) { d.Model = r.PickedModel; return KeepEffort(d, r, cost); }
+            if (d.Model == current) return KeepEffort(d, r, cost);
+
+            // Fable is never the router's own pick; it stays only where leaving it is dear
+            if (current == ModelChoice.Fable && cost.Rebuild(d.Model) < RouteCost.UpgradeLimitUsd) return d;
+
+            var others = new[] { ModelChoice.Haiku, ModelChoice.Sonnet, ModelChoice.Opus }
+                .Where(m => m != current && m != d.Model && Rank(m) > Rank(d.Model) && cost.Warm(m) > 0);
+            if (Rank(d.Model) > Rank(current))
+            {
+                if (d.ClearlyHard || cost.Warm(current) == 0) return d;
+                var able = new[] { d.Model }.Concat(others).Where(m => cost.Rebuild(m) < RouteCost.UpgradeLimitUsd).OrderBy(m => cost.Turn(m, d.Effort)).ToList();
+                if (able.Count > 0) return Take(d, able[0], $"back on {able[0].ToCli()}, which still has the conversation cached");
+                string dearer = d.Model.ToCli();
+                var top = ClaudeSettings.Cap(TopEffort, r.EffortCap);
+                var more = d.Effort < top ? d.Effort + 1 : top;
+                bool raises = r.PickedEffort == EffortChoice.Auto && (r.CurrentEffort == EffortChoice.Auto || more > r.CurrentEffort);
+                Take(d, current, $"kept {current.ToCli()} to reuse the prompt cache ({TokenMeter.Format(r.ContextTokens)} context)");
+                if (raises) { d.Effort = more; d = KeepEffort(d, r, cost); if (d.Effort == more) d.Reason += $", at more effort instead of {dearer}"; }
+                else if (r.PickedEffort == EffortChoice.Auto) d.Effort = r.CurrentEffort;
+                return d;
+            }
+
+            double stay = cost.Turn(current, d.Effort), back = cost.WayBack();
+            var cheapest = new[] { d.Model }.Concat(others).OrderBy(m => cost.Turn(m, d.Effort)).First();
+            if (cost.Turn(cheapest, d.Effort) + back < stay) return Take(d, cheapest, $"back on {cheapest.ToCli()}, which still has the conversation cached");
+            bool warm = cost.Warm(current) > 0;
+            Take(d, current, warm ? $"kept {current.ToCli()} to reuse the prompt cache ({TokenMeter.Format(r.ContextTokens)} context)" : $"kept {current.ToCli()}, cheaper for this one ({TokenMeter.Format(r.ContextTokens)} context)");
+            return KeepEffort(d, r, cost);
+        }
+
+        /// <summary>The model, with why when it isn't the one decided.</summary>
+        private static RouteDecision Take(RouteDecision d, ModelChoice model, string why)
+        {
+            if (d.Model == model) return d;
+            d.Model = model;
+            d.Reason = (d.Reason == "default" ? "" : d.Reason + ", ") + why;
+            return d;
+        }
+
+        /// <summary>
+        /// On a model that loses its cache with another effort (before 5.5, or without thinking), the effort in use stays in a large warm
+        /// conversation, unless the prompt is clearly hard.
+        /// </summary>
+        private static RouteDecision KeepEffort(RouteDecision d, RouteRequest r, RouteCost cost)
+        {
+            if (d.Model != r.CurrentModel || r.CurrentEffort == EffortChoice.Auto || d.Effort == r.CurrentEffort || d.ClearlyHard || r.PickedEffort != EffortChoice.Auto) return d;
+            if (cost.Warm(d.Model) == 0 || cost.EffortKeepsCache(d.Model) || cost.RebuildAll(d.Model) < RouteCost.UpgradeLimitUsd) return d;
+            d.Effort = r.CurrentEffort;
+            d.Reason = (d.Reason == "default" ? "" : d.Reason + ", ") + $"kept {d.Effort.ToCli()} effort, as another would cost the prompt cache";
             return d;
         }
 

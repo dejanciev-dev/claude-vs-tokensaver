@@ -47,6 +47,9 @@ up to Claude Code's total, the agent is named `Sonnet 5.6`, and Copy session sum
 `--live-env` (about $0.002, in `--live-all`) writes `CLAUDE_CODE_MAX_OUTPUT_TOKENS=100` into a project's
 `.claude/settings.local.json`, as the output-limit link does: the running process keeps its limit, and after
 `StopProcess` the next prompt resumes the same conversation and is cut off at the new one.
+`--live-routing-cache [model] [detour]` (about $0.007 on Haiku, in `--live-all`) checks what Auto's cost comparison takes for granted: at another
+effort the conversation is still read from the prompt cache. With a second model (`haiku sonnet`, about $0.07) also that
+the first one's cache is still there after a turn on the other.
 `--live-restart` (about $0.002, in `--live-all`) does the same for *Restart Claude Code*: a `CLAUDE.md` (and a file it imports) written
 mid-conversation isn't read by the running process, and is after the restart, in the same conversation.
 `--live-mcp-restart` (no cost, in `--live-all`) turns the Error List MCP server off, restarts in place and checks it

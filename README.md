@@ -200,18 +200,27 @@ The router is a fast, local scoring function, so routing itself never costs toke
 
 ```mermaid
 flowchart TD
-    P["Prompt"] --> S["Score it<br/>+2.5 per hard keyword (refactor, deadlock, architecture…, max 3)<br/>+0.75 per task keyword (implement, fix, endpoint…, max 3)<br/>−2 per simple keyword (rename, typo, explain this…, max 2)<br/>± prompt length · + files mentioned · + large code attachment"]
+    P["Prompt"] --> F{"Goes with the last one?"}
+    F -- "“yes, go ahead”, “same for the others”" --> KL["The last model and effort"]
+    F -- "“still doesn't work”" --> UP["One step up: effort first, then model"]
+    F -- "no" --> S["Score it<br/>+2.5 per hard keyword (refactor, deadlock, architecture…, max 3)<br/>+0.75 per task keyword (implement, fix, endpoint…, max 3)<br/>−2 per simple keyword (rename, typo, explain this…, max 2)<br/>± prompt length · + files mentioned · + large code attachment"]
     S --> T{"score"}
-    T -- "≤ −1.5" --> H["Haiku · low"]
-    T -- "< 3.5" --> SO["Sonnet · low/medium"]
+    T -- "≤ −1.5, with a simple keyword" --> H["Haiku · low"]
+    T -- "< 3.5" --> SO["Sonnet · medium<br/>(low with a simple keyword)"]
     T -- "< 6" --> OM["Opus · medium"]
     T -- "≥ 6" --> OH["Opus · high"]
-    H & SO & OM & OH --> C{"Conversation ≥ 30k tokens<br/>and a different model?"}
+    H & SO & OM & OH --> C{"Another model than the last?"}
     C -- "no" --> USE["Use it"]
-    C -- "yes" --> K["Keep the current model to reuse the prompt cache<br/>(unless it is an upgrade with score ≥ 6)"]
+    C -- "a cheaper one" --> K["Whichever costs less for this prompt"]
+    C -- "a dearer one" --> D["Taken when clearly hard (score ≥ 6), or when caching<br/>the conversation for it costs under $0.25.<br/>Else the last model, at more effort"]
 ```
 
-Keywords match whole words, so "prefix" does not count as "fix". You can override the choice at any time with
+The prompt cache is per model, so another model has to write the conversation to its own cache first. The router compares that, at the prices in
+the options, with reading it from the cache of the model in use. A simple question in a 60k conversation on Opus goes to Haiku. At
+150k it stays on Opus, because Haiku costs 5× from 100k on. An expired cache speaks for no model, and a model used
+earlier in the conversation counts with what it still has cached.
+
+Keywords are English and Macedonian, and match whole words, so "prefix" does not count as "fix". You can override the choice at any time with
 the model and effort boxes in the toolbar.
 
 ### Talking to the CLI
@@ -314,7 +323,7 @@ Editor commands go to the chat window you used last.
 | Token saving | Default model | Auto | Auto = route each prompt. Fable (2× the Opus price) is only ever your own pick. |
 | Token saving | Route with Haiku | Off | A Haiku call picks model and effort instead of the local rules (~$0.0001, 1–2 s per prompt). |
 | Token saving | Inline selection up to (lines) | 60 | Larger selections become references. |
-| Token saving | Keep model above context (tokens) | 30000 | Cache-aware routing threshold. |
+
 | Token saving | Suggest / Urge /compact at (%) | 60 / 85 | Meter advice. |
 | Token saving | Token tips | On | One-time tips when something costs more than it needs to (large or repeated reads, output floods, heavy MCP tools, cold or rebuilt cache, Haiku near 100k, subagents costing more than Claude itself, a costly fork, a big conversation read back for a small question, a conversation past 30 turns whose turns have grown dear, a short answer from Opus or Fable picked by hand, heavy thinking for a short answer at high effort, a long answer to a short question, Claude Code's suggestions billed but rarely taken, answers cut off at the output limit that cost $0.05 or more to go on). Off: Output pane only. |
 | Cost limits | Warn at conversation cost (USD) | 5 | Said once each time a conversation passes another multiple ($5, $10…). 0 = off. |

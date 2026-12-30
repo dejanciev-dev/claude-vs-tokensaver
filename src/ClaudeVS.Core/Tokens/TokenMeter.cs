@@ -173,6 +173,8 @@ namespace ClaudeVS.Core.Tokens
         public int CompactionsSaved { get; private set; }
         /// <summary>How long the conversation stays in the prompt cache (from the main agent's requests).</summary>
         public CacheWindow Cache { get; } = new CacheWindow();
+        /// <summary>The same for each model the conversation ran on, for the router and the price under the input box.</summary>
+        public ModelCaches Caches { get; } = new ModelCaches();
 
         private readonly CacheBreakWatch _breaks = new CacheBreakWatch();
         private CacheBreak _pendingBreak;
@@ -272,7 +274,7 @@ namespace ClaudeVS.Core.Tokens
             _turnResultCharsByTool.Clear(); LastTurnResultTokensByTool = null;
             _turnToolCalls = 0; LastTurnToolCalls = 0;
             SessionByEffort.Clear();
-            Cache.Reset();
+            Cache.Reset(); Caches.Reset();
             _breaks.Reset(); _pendingBreak = null;
             Learner.Reset();
             _subagents.Reset(); _agentTypes.Reset(); LastTurnAgentTypes = null; SessionAgentCostByType.Clear(); SessionCostByModel.Clear(); LastTurnSubagents = new Dictionary<string, TokenUsage>(); LastTurnSubagentCostUsd = 0; SessionSubagentTokens = 0;
@@ -310,6 +312,7 @@ namespace ClaudeVS.Core.Tokens
                     _turnLargeByMessage[ev.MessageId ?? "m" + _turnLargeByMessage.Count] = req.LargeContextTokens;
                     _pendingBreak = _breaks.Observe(req, ev.Model, ev.MessageId, DateTime.UtcNow, Prices ?? DefaultPrices) ?? _pendingBreak;
                     Cache.Use(ev.Usage, DateTime.UtcNow);
+                    Caches.Use(ev.Model, ev.Usage, DateTime.UtcNow);
                     if (!string.IsNullOrEmpty(ev.Model)) _turnModel = LastModel = ev.Model;
                     ContextTokens = ev.Usage.ContextTokens; // live update while a long turn runs
                     break;
@@ -337,6 +340,7 @@ namespace ClaudeVS.Core.Tokens
                     CompactionsSaved++;
                     _turnCompacted = true;
                     _breaks.Compacted();
+                    Caches.Compacted();
                     ContextTokens = 0;
                     break;
                 case ClaudeEventKind.SessionStarted:

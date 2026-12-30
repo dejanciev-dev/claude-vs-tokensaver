@@ -14,8 +14,10 @@ namespace ClaudeVS.Core.Tokens
         public bool Cached { get; set; }
         /// <summary>The cache has expired since the last request.</summary>
         public bool Expired { get; set; }
-        /// <summary>The prompt goes to another model than the cached one, which has no cache for it.</summary>
+        /// <summary>The prompt goes to another model than the cached one, which has no cache for it (or only for a part of it).</summary>
         public bool OtherModel { get; set; }
+        /// <summary>With <see cref="OtherModel"/>: the part of the context that model has to write to its cache.</summary>
+        public long RewrittenTokens { get; set; }
 
         /// <summary>"~$0.02 to send (context cached)" for the line under the input box.</summary>
         public string Note()
@@ -23,7 +25,7 @@ namespace ClaudeVS.Core.Tokens
             var c = CultureInfo.InvariantCulture;
             string price = InputUsd < 0.01 ? "<$0.01" : "~$" + InputUsd.ToString("0.00", c);
             string why = Cached ? "context cached"
-                : OtherModel ? $"another model: ~{TokenMeter.Format(ContextTokens)} tokens of context cached again"
+                : OtherModel ? $"another model: ~{TokenMeter.Format(RewrittenTokens)} tokens of context cached again"
                 : Expired ? $"cache expired: ~{TokenMeter.Format(ContextTokens)} tokens of context at the full price"
                 : "new conversation";
             return $"{price} to send ({why})";
@@ -42,7 +44,8 @@ namespace ClaudeVS.Core.Tokens
         /// <param name="cache">The conversation's cache (context size, lifetime, last use).</param>
         /// <param name="cachedModel">The model the context is cached for (the last main answer's); null when unknown.</param>
         /// <param name="sendModel">The model the prompt will go to; null = the cached one.</param>
-        public static NextPromptEstimate Estimate(CacheWindow cache, string cachedModel, string sendModel, int promptTokens, PriceTable prices, DateTime nowUtc)
+        /// <param name="caches">What each model has cached: back on one used before, most is still read from its cache.</param>
+        public static NextPromptEstimate Estimate(CacheWindow cache, string cachedModel, string sendModel, int promptTokens, PriceTable prices, DateTime nowUtc, ModelCaches caches = null)
         {
             prices = prices ?? new PriceTable();
             string model = sendModel ?? cachedModel;
@@ -53,15 +56,17 @@ namespace ClaudeVS.Core.Tokens
             string from = PriceTable.Family(cachedModel), to = PriceTable.Family(model);
             bool bothIds = IsId(cachedModel) && IsId(model);
             bool otherModel = context > 0 && (bothIds ? !string.Equals(Cli.ModelCatalog.BareId(cachedModel), Cli.ModelCatalog.BareId(model), StringComparison.OrdinalIgnoreCase) : from != null && to != null && from != to);
-            bool cached = context > 0 && !expired && !otherModel;
+            long read = !otherModel ? (expired ? 0 : context) : Math.Min(context, caches?.WarmTokens(model, nowUtc) ?? 0);
+            if (otherModel && read >= 0.9 * context) otherModel = false; // back on it: as good as cached
+            bool cached = read > 0 && !otherModel;
             // Claude Code writes with the lifetime it has used in this conversation (1 hour: twice the input price).
             double write = cache != null && cache.Lifetime == CacheWindow.Long ? 2 * p.Input : p.CacheWrite;
-            double usd = ((cached ? context * p.CacheRead : context * write) + Math.Max(0, promptTokens) * write) / 1_000_000.0
+            double usd = (read * p.CacheRead + (context - read + Math.Max(0, promptTokens)) * write) / 1_000_000.0
                 * p.RequestMultiplier(context + Math.Max(0, promptTokens)); // Haiku over 100k: 5x
             return new NextPromptEstimate
             {
                 InputUsd = usd, ContextTokens = context, PromptTokens = Math.Max(0, promptTokens),
-                Cached = cached, Expired = expired && !otherModel, OtherModel = otherModel,
+                Cached = cached, Expired = expired && !otherModel && !cached, OtherModel = otherModel, RewrittenTokens = otherModel ? context - read : 0,
             };
         }
     }

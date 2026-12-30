@@ -74,8 +74,6 @@ namespace ClaudeVS.Options
         [Category("Token saving"), DisplayName("Inline selection up to (lines)"), Description("Larger selections are sent as file:line references instead of pasted code.")]
         public int InlineMaxLines { get; set; } = 60;
 
-        [Category("Token saving"), DisplayName("Keep model above context (tokens)"), Description("Auto routing will not switch model once the conversation is this big, to keep the prompt cache.")]
-        public int StickyContextTokens { get; set; } = 30000;
 
         [Category("Token saving"), DisplayName("Suggest /compact at (%)")]
         public int CompactSuggestPercent { get; set; } = 60;

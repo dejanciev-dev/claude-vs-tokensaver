@@ -29,7 +29,7 @@ namespace ClaudeVS.ToolWindow
 
         private RouteRequest RouteRequestFor(string prompt, int attachedLines, int attachedFiles)
         {
-            _router.StickyContextTokens = Options?.StickyContextTokens ?? 30000;
+            var models = _session?.Models;
             return new RouteRequest
             {
                 Prompt = prompt,
@@ -42,6 +42,10 @@ namespace ClaudeVS.ToolWindow
                 PickedEffort = _effortChoice,
                 EffortCap = EffortCapNow(),
                 ContextTokens = _meterModel?.ContextTokens ?? 0,
+                Caches = _meterModel?.Caches,
+                Prices = Options?.ToPriceTable(),
+                ResolveId = alias => models?.ResolvedId(alias),
+                ThinkingOff = !_thinking,
                 PlanMode = _mode == PermissionModeChoice.Plan,
             };
         }
@@ -96,7 +100,11 @@ namespace ClaudeVS.ToolWindow
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var d = await router.RouteAsync(request, HaikuRouteTimeout);
             sw.Stop();
-            if (d != null) d = ModelRouter.KeepPicked(_router.ApplyCacheStickiness(d, request, clearlyHard: d.Model == ModelChoice.Opus && d.Effort == EffortChoice.High), request);
+            if (d != null)
+            {
+                d.ClearlyHard = d.Model == ModelChoice.Opus && d.Effort == EffortChoice.High;
+                d = ModelRouter.KeepPicked(ModelRouter.WeighCosts(d, request), request);
+            }
             ClaudeOutputPane.WriteLine(d != null ? $"Haiku router ({sw.ElapsedMilliseconds} ms): {d}" : $"Haiku router gave no answer in {sw.ElapsedMilliseconds} ms; using the local rules");
             return (d, Math.Max(0, router.TotalCostUsd - before), sw.ElapsedMilliseconds);
         }
@@ -145,7 +153,7 @@ namespace ClaudeVS.ToolWindow
             if (m == null || string.IsNullOrWhiteSpace(_prompt.Text) || m.Cache.ContextTokens < PromptSize.ShowFrom) return null;
             // The model the alias resolves to (ANTHROPIC_DEFAULT_HAIKU_MODEL can point "haiku" at Haiku 4.5): its price and cache
             if (sendModel != null) sendModel = _session?.Models?.ResolvedId(sendModel) ?? sendModel;
-            return NextPromptPrice.Estimate(m.Cache, m.LastModel, sendModel, PromptSize.Estimate(_prompt.Text), Options?.ToPriceTable(), DateTime.UtcNow).Note();
+            return NextPromptPrice.Estimate(m.Cache, m.LastModel, sendModel, PromptSize.Estimate(_prompt.Text), Options?.ToPriceTable(), DateTime.UtcNow, m.Caches).Note();
         }
     }
 }

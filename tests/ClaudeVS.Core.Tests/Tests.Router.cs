@@ -42,19 +42,20 @@ namespace ClaudeVS.Core.Tests
             var d = router.Route(new RouteRequest { Prompt = "rename x to count", PlanMode = true });
             Eq(ModelChoice.Haiku, d.Model, "plan mode: Haiku");
             True(!d.Reason.Contains("plan mode"), "no plan-mode note: " + d.Reason);
-            var fromHaiku = router.ApplyCacheStickiness(new RouteDecision { Model = ModelChoice.Haiku, Effort = EffortChoice.Low, Reason = "Haiku router: rename" }, new RouteRequest { PlanMode = true }, clearlyHard: false);
+            var fromHaiku = ModelRouter.WeighCosts(new RouteDecision { Model = ModelChoice.Haiku, Effort = EffortChoice.Low, Reason = "Haiku router: rename" }, new RouteRequest { PlanMode = true });
             Eq(ModelChoice.Haiku, fromHaiku.Model, "the Haiku router's pick too");
         }
 
         private static void Test_Router_StickinessAppliesToHaikuAnswers()
         {
-            var router = new ModelRouter { StickyContextTokens = 30000 };
-            var big = new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Sonnet, ContextTokens = 50000 };
-            var down = router.ApplyCacheStickiness(new RouteDecision { Model = ModelChoice.Haiku, Effort = EffortChoice.Low, Reason = "Haiku router: rename" }, big, clearlyHard: false);
-            Eq(ModelChoice.Sonnet, down.Model, "no downgrade in a big conversation");
+            // Phase 148 compares costs instead of keeping the model from 30k on: Haiku is dearer only over 100k
+            RouteDecision Weigh(ModelChoice model, EffortChoice effort, long context, bool hard = false) =>
+                ModelRouter.WeighCosts(new RouteDecision { Model = model, Effort = effort, Reason = "Haiku router: r", ClearlyHard = hard }, new RouteRequest { Prompt = "x", CurrentModel = ModelChoice.Sonnet, ContextTokens = context });
+            var down = Weigh(ModelChoice.Haiku, EffortChoice.Low, 120_000);
+            Eq(ModelChoice.Sonnet, down.Model, "Haiku costs 5x here");
             True(down.Reason.Contains("kept sonnet to reuse the prompt cache"), down.Reason);
-            Eq(ModelChoice.Opus, router.ApplyCacheStickiness(new RouteDecision { Model = ModelChoice.Opus, Effort = EffortChoice.High, Reason = "r" }, big, clearlyHard: true).Model, "clearly hard may upgrade");
-            Eq(ModelChoice.Haiku, router.ApplyCacheStickiness(new RouteDecision { Model = ModelChoice.Haiku, Reason = "r" }, new RouteRequest { CurrentModel = ModelChoice.Sonnet, ContextTokens = 1000 }, false).Model, "small conversation: free to switch");
+            Eq(ModelChoice.Opus, Weigh(ModelChoice.Opus, EffortChoice.High, 120_000, hard: true).Model, "clearly hard may upgrade");
+            Eq(ModelChoice.Haiku, Weigh(ModelChoice.Haiku, EffortChoice.Low, 1000).Model, "small conversation");
         }
 
         private static void Test_RouteText()
@@ -258,11 +259,94 @@ namespace ClaudeVS.Core.Tests
             True(med.Reason.Contains("4 task keyword"), med.ToString()); // fixes, bugs, creates, errors
         }
 
-        private static void Test_Router_Sticky_NoDowngradeInBigContext()
+        private static void Test_Router_ComparesCosts()
         {
-            var d = R.Route(new RouteRequest { Prompt = "rename this variable", CurrentModel = ModelChoice.Opus, ContextTokens = 80_000 });
-            Eq(ModelChoice.Opus, d.Model, d.ToString());
-            True(d.Reason.Contains("cache"), d.Reason);
+            const string simple = "what does this method return?";
+            // At 80k this kept Opus before Phase 148: Haiku writes the conversation for less than Opus reads it
+            Routes("haiku/low", After(ModelChoice.Opus, EffortChoice.High, "rename this variable", r => r.ContextTokens = 80_000), "80k");
+            Routes("haiku/low", After(ModelChoice.Opus, EffortChoice.High, simple, r => r.ContextTokens = 60_000), "60k");
+            var big = After(ModelChoice.Opus, EffortChoice.High, simple, r => r.ContextTokens = 150_000);
+            Routes("opus/low", big, "over 100k Haiku costs 5x");
+            True(big.Reason.Contains("kept opus to reuse the prompt cache (150.0k context)"), big.Reason);
+            Routes("opus/low", After(ModelChoice.Opus, EffortChoice.High, simple, r => r.ContextTokens = 97_000), "a turn would take it over 100k");
+
+            // Real caches: 1-hour ones, on the IDs Claude Code names
+            var t0 = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
+            ModelCaches Cached(string id, long tokens, bool hour, ModelCaches onto = null, int minutes = 0)
+            {
+                var c = onto ?? new ModelCaches();
+                c.Use(id, new TokenUsage { CacheRead = tokens - 1000, CacheCreation = 1000, CacheCreation1h = hour ? 1000 : 0, CacheCreation5m = hour ? 0 : 1000 }, t0.AddMinutes(minutes));
+                return c;
+            }
+            RouteDecision At(ModelChoice model, EffortChoice effort, string prompt, long context, ModelCaches caches, double minutes, Action<RouteRequest> also = null) =>
+                After(model, effort, prompt, r => { r.ContextTokens = context; r.Caches = caches; r.NowUtc = t0.AddMinutes(minutes); also?.Invoke(r); });
+
+            var opus = Cached("claude-opus-5-6", 60_000, hour: true);
+            Routes("haiku/low", At(ModelChoice.Opus, EffortChoice.High, simple, 60_000, opus, 2), "60k, 1-hour cache");
+            Routes("opus/low", At(ModelChoice.Opus, EffortChoice.High, simple, 60_000, opus, 40), "40 of 60 minutes gone: Opus would have to be cached again");
+            Routes("haiku/low", At(ModelChoice.Opus, EffortChoice.High, simple, 60_000, opus, 61), "expired");
+            Routes("opus/low", At(ModelChoice.Opus, EffortChoice.High, simple, 150_000, Cached("claude-opus-5-6", 150_000, hour: true), 2), "150k, 1-hour cache");
+            Routes("haiku/low", At(ModelChoice.Opus, EffortChoice.High, simple, 150_000, Cached("claude-opus-5-6", 150_000, hour: true), 61), "150k, expired: no advantage for Opus");
+            Routes("haiku/low", At(ModelChoice.Opus, EffortChoice.High, simple, 60_000, opus, 2, r => { r.PickedEffort = EffortChoice.Auto; r.ResolveId = a => a == "opus" ? "claude-opus-5-6" : a == "haiku" ? "claude-haiku-5-5" : null; }), "aliases resolved");
+
+            // Back from a detour to Haiku: Opus still has the conversation
+            var both = Cached("claude-haiku-5-5", 61_000, hour: true, onto: Cached("claude-opus-5-6", 60_000, hour: true), minutes: 3);
+            const string task = "refactor the parser, implement paging and fix the tests";
+            Routes("opus/medium", At(ModelChoice.Haiku, EffortChoice.Low, task, 61_000, both, 5), "Opus's cache is warm: cheap to go back to");
+            Routes("haiku/high", At(ModelChoice.Haiku, EffortChoice.Low, task, 61_000, Cached("claude-haiku-5-5", 61_000, hour: true), 5), "without it: Haiku at more effort");
+            var backOnOpus = At(ModelChoice.Haiku, EffortChoice.Low, "implement paging in the endpoint", 100_000, Cached("claude-haiku-5-5", 100_000, hour: true, onto: Cached("claude-opus-5-6", 99_000, hour: true), minutes: 3), 5);
+            Routes("opus/medium", backOnOpus, "Sonnet would do, but Opus has it cached");
+            True(backOnOpus.Reason.EndsWith("back on opus, which still has the conversation cached"), backOnOpus.Reason);
+        }
+
+        private static void Test_Router_UpgradeBlockedRaisesEffort()
+        {
+            const string task = "refactor the parser, implement paging and fix the tests"; // Opus/medium by its words
+            Routes("opus/medium", R.Route(new RouteRequest { Prompt = task }), "new conversation");
+            Routes("opus/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, task), "20k: cheap enough");
+            var d = After(ModelChoice.Sonnet, EffortChoice.Medium, task, r => r.ContextTokens = 80_000);
+            Routes("sonnet/high", d, "80k: more effort instead");
+            True(d.Reason.EndsWith("kept sonnet to reuse the prompt cache (80.0k context), at more effort instead of opus"), d.Reason);
+            Routes("sonnet/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, task, r => { r.ContextTokens = 80_000; r.EffortCap = EffortChoice.Medium; }), "maxEffortLevel");
+            Routes("sonnet/max", After(ModelChoice.Sonnet, EffortChoice.Max, task, r => r.ContextTokens = 80_000), "no less than it had");
+            Routes("sonnet/low", After(ModelChoice.Sonnet, EffortChoice.Low, task, r => { r.ContextTokens = 80_000; r.PickedEffort = EffortChoice.Low; }), "an effort you picked");
+            Routes("opus/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, task, r => { r.ContextTokens = 80_000; r.Caches = new ModelCaches(); }), "nothing warm: free to go up");
+            Routes("opus/high", After(ModelChoice.Sonnet, EffortChoice.Medium, "Investigate the root cause of the deadlock and refactor the concurrency model across the solution", r => r.ContextTokens = 80_000), "clearly hard");
+
+            // Models before 5.5, or no thinking: another effort would cost the cache too
+            Routes("sonnet/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, task, r => { r.ContextTokens = 150_000; r.ResolveId = a => "claude-" + a + "-4-6"; }), "Sonnet 4.6");
+            Routes("sonnet/medium", After(ModelChoice.Sonnet, EffortChoice.Medium, task, r => { r.ContextTokens = 150_000; r.ThinkingOff = true; }), "thinking off");
+            Routes("sonnet/high", After(ModelChoice.Sonnet, EffortChoice.Medium, task, r => { r.ContextTokens = 150_000; r.ResolveId = a => "claude-" + a + "-5-6"; }), "Sonnet 5.6");
+        }
+
+        private static void Test_ModelCaches()
+        {
+            var t0 = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
+            var c = new ModelCaches();
+            Eq(0L, c.WarmTokens("opus", t0), "nothing yet");
+            c.Use("claude-opus-5-6[1m]", new TokenUsage { CacheRead = 50_000, CacheCreation = 2_000, CacheCreation5m = 2_000 }, t0);
+            c.Use("claude-haiku-4-5-20251001", new TokenUsage { CacheRead = 9_000 }, t0);
+            Eq(52_000L, c.WarmTokens("claude-opus-5-6", t0.AddMinutes(4)), "by ID");
+            Eq(52_000L, c.WarmTokens("opus", t0.AddMinutes(4)), "by alias");
+            Eq(0L, c.WarmTokens("claude-haiku-5-5", t0), "Haiku 5.5 doesn't read 4.5's");
+            Eq(0L, c.WarmTokens("opus", t0.AddMinutes(5)), "5 minutes");
+            c.Use("claude-sonnet-5-6", new TokenUsage { CacheCreation = 55_000, CacheCreation1h = 55_000 }, t0.AddMinutes(1));
+            Eq(52_000L, c.WarmTokens("opus", t0.AddMinutes(30)), "an hour, as this conversation writes");
+            Eq(TimeSpan.FromMinutes(30), c.Idle("opus", t0.AddMinutes(30)), "idle");
+            Eq((TimeSpan?)null, c.Idle("fable", t0), "never used");
+            c.Compacted();
+            Eq(0L, c.WarmTokens("opus", t0.AddMinutes(2)), "compacted");
+            Eq(CacheWindow.Long, c.Lifetime, "the lifetime stays");
+
+            // The price under the input box knows it too
+            var window = new CacheWindow();
+            window.Use(new TokenUsage { CacheRead = 60_000 }, t0);
+            var two = new ModelCaches();
+            two.Use("claude-opus-5-6", new TokenUsage { CacheRead = 58_000 }, t0);
+            var back = NextPromptPrice.Estimate(window, "claude-haiku-5-5", "claude-opus-5-6", 0, new PriceTable(), t0.AddMinutes(1), two);
+            True(back.Cached && !back.OtherModel && Math.Abs(back.InputUsd - (58_000 * 0.2 + 2_000 * 5) / 1e6) < 1e-12, "most of it read: " + back.InputUsd);
+            two.Use("claude-opus-5-6", new TokenUsage { CacheRead = 20_000 }, t0);
+            Eq("~$0.20 to send (another model: ~40.0k tokens of context cached again)", NextPromptPrice.Estimate(window, "claude-haiku-5-5", "claude-opus-5-6", 0, new PriceTable(), t0.AddMinutes(1), two).Note(), "a part of it");
         }
     }
 }

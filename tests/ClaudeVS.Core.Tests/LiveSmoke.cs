@@ -82,6 +82,7 @@ namespace ClaudeVS.Core.Tests
                 ("git", new[] { "--live-git" }), // git status, commit, push and log summarized on their rows (Phase 114)
                 ("tools", new[] { "--live-tools" }), // a real dotnet build and test run summarized on their rows (Phase 110)
                 ("edit-review-interrupt", new[] { "--live-edit-review-interrupt" }),
+                ("routing-cache", new[] { "--live-routing-cache" }), // another effort still reads the conversation from the cache (Phase 148)
                 ("env", new[] { "--live-env" }), // a setting written, the process restarted into the same conversation (Phase 73)
                 ("session-rules", new[] { "--live-session-rules" }), // what you allowed for the session, kept across a restart in place (Phase 79)
                 ("setup", new[] { "--live-setup" }),
