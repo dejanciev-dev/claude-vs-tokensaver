@@ -145,6 +145,7 @@ namespace ClaudeVS.ToolWindow
 
             public static SessionListing Read(string dir, int autoArchiveDays)
             {
+                SessionReader.Load(SessionReader.DefaultPath); // titles and costs an earlier Visual Studio session read
                 var l = new SessionListing
                 {
                     Dir = dir,
@@ -169,6 +170,8 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             string dir = WorkFolder;
             int autoArchiveDays = Options?.AutoArchiveDays ?? 14, generation = ++_listGeneration;
+            SessionCost.Prices = Options?.ToPriceTable();
+            _sessions.FilterTyped = null;
             if (!refresh || !_sessions.IsOpen)
             {
                 _sessions.Footer = SessionsHint;
@@ -324,34 +327,70 @@ namespace ClaudeVS.ToolWindow
                 });
             _sessions.Footer = SessionCost.TotalLine(visible) is string total ? total + "\n" + SessionsHint : SessionsHint;
             _sessions.Show(entries, _historyBtn, keepFilter: true); // also what was typed while it was read
+            _sessions.FilterTyped = () => { ThreadHelper.ThrowIfNotOnUIThread(); LoadSessionPrompts(visible); };
+            if (_sessions.HasFilter) LoadSessionPrompts(visible); // typed while the list was read
             LoadSessionCosts(visible);
         }
 
         private bool _loadingSessionCosts;
 
         /// <summary>
-        /// Reads what each listed session cost that is not known yet (off the UI thread; session files can be large),
-        /// then shows the list again with the amounts if it is still open.
+        /// Reads what each listed session cost that is not known yet, or changed since (off the UI thread; session files can
+        /// be large), then shows the list again if an amount is new. Your prompts are read in the same pass, for the filter.
         /// </summary>
         private void LoadSessionCosts(List<SessionInfo> sessions)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            // Their prompts too, for the filter (Phase 125): read in the same pass
-            var missing = sessions.Where(s => SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes) == null || SessionPrompts.Cached(s) == null).ToList();
-            if (missing.Count == 0 || _loadingSessionCosts) return;
+            if (_loadingSessionCosts || sessions.Count == 0) return;
             _loadingSessionCosts = true;
+            var shown = sessions.Select(SessionCost.Cached).ToList();
             var prices = Options?.ToPriceTable();
             Jtf.RunAsync(async () =>
             {
-                try { await System.Threading.Tasks.Task.Run(() => { foreach (var s in missing) { SessionCost.Get(s.FilePath, prices); SessionPrompts.Get(s.FilePath); } }); }
+                try
+                {
+                    await System.Threading.Tasks.Task.Run(() =>
+                    {
+                        foreach (var s in sessions) SessionCost.Get(s.FilePath, prices);
+                        SessionReader.Save(SessionReader.DefaultPath); // for the next Visual Studio session (Phase 149)
+                    });
+                }
                 finally
                 {
                     await Jtf.SwitchToMainThreadAsync();
                     _loadingSessionCosts = false;
                 }
-                // Only once: a session written meanwhile (the open one) shows its amount the next time. Not while a name is typed.
-                if (_sessions.IsOpen && !_sessions.IsRenaming && missing.Any(s => SessionCost.Cached(s.FilePath, s.LastWriteUtc, s.SizeBytes) != null)) ShowHistoryMenu(refresh: true);
+                // A session written meanwhile (the open one) shows its amount the next time. Not while a name is typed.
+                if (_sessions.IsOpen && !_sessions.IsRenaming && !sessions.Select(SessionCost.Cached).SequenceEqual(shown)) ShowHistoryMenu(refresh: true);
             }).FileAndForget("ClaudeVS/ChatControl/SessionCosts");
+        }
+
+        private bool _loadingSessionPrompts;
+
+        /// <summary>
+        /// The filter finds a session by your prompts too. They aren't kept on disk, so for sessions whose cost was, they are
+        /// read when you first type in the filter; then the list is filtered again.
+        /// </summary>
+        private void LoadSessionPrompts(List<SessionInfo> sessions)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var missing = sessions.Where(s => SessionPrompts.Cached(s) == null).ToList();
+            if (missing.Count == 0 || _loadingSessionPrompts) return;
+            _loadingSessionPrompts = true;
+            string footer = _sessions.Footer;
+            _sessions.Footer = "Reading your prompts in the sessions…";
+            Jtf.RunAsync(async () =>
+            {
+                try { await System.Threading.Tasks.Task.Run(() => { foreach (var s in missing) SessionPrompts.Get(s.FilePath); }); }
+                finally
+                {
+                    await Jtf.SwitchToMainThreadAsync();
+                    _loadingSessionPrompts = false;
+                }
+                _sessions.Footer = footer;
+                // Only a session being written now: its prompts are found the next time
+                if (_sessions.IsOpen && !_sessions.IsRenaming && missing.Any(s => SessionPrompts.Cached(s) != null)) ShowHistoryMenu(refresh: true);
+            }).FileAndForget("ClaudeVS/ChatControl/SessionPrompts");
         }
 
         /// <summary>Move a session to a group: pick one, type a new name to create it, rename or delete groups.</summary>

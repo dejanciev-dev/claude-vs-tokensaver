@@ -355,6 +355,8 @@ Some of Claude Code's own settings shape the chat too: `promptSuggestionEnabled`
   seen) that keep the learned characters-per-token value across restarts. No prompt text. Local only.
 - **Conversation history** is the CLI's own (`~/.claude/projects`). The sessions list only reads it.
 - **Session names and archive flags**: `%LocalAppData%\claude-vs-tokensaver\sessions.json`. Local only.
+- **What past sessions cost**: `%LocalAppData%\claude-vs-tokensaver\session-costs.json`, with each session file's path, size and time, its token
+  counts per model and its title. Never the text of a prompt, nor a title taken from one. Local only; delete it and it is made again.
 - **Bookmarks**: `%LocalAppData%\claude-vs-tokensaver\bookmarks.json`, the prompt and answer text of each starred answer. Local only.
 
 ## Status

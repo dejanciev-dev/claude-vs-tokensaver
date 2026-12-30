@@ -77,7 +77,7 @@ namespace ClaudeVS.ToolWindow
             ChatTheme.Text(_filter);
             System.Windows.Automation.AutomationProperties.SetName(_filter, filterPlaceholder.TrimEnd((char)0x2026)); // the gray words beside it aren't its name
             _filter.SetResourceReference(TextBoxBase.CaretBrushProperty, EnvironmentColors.ToolWindowTextBrushKey);
-            _filter.TextChanged += (s, e) => { _filterPlaceholder.Visibility = _filter.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; Rebuild(); };
+            _filter.TextChanged += (s, e) => { _filterPlaceholder.Visibility = _filter.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; Rebuild(); if (_filter.Text.Length > 0) FilterTyped?.Invoke(); };
             _filter.PreviewKeyDown += (s, e) => HandleKey(e);
             _filterPlaceholder = new TextBlock { Text = filterPlaceholder, IsHitTestVisible = false, Margin = new Thickness(4, 3, 0, 0), FontSize = 12.5 };
             ChatTheme.Muted(_filterPlaceholder);
@@ -144,6 +144,11 @@ namespace ClaudeVS.ToolWindow
         }
 
         public bool IsOpen => _popup.IsOpen;
+
+        public bool HasFilter => _filter.Text.Trim().Length > 0;
+
+        /// <summary>Called when text is typed in the filter, after the list is filtered by it.</summary>
+        public Action FilterTyped { get; set; }
 
         /// <summary>Optional muted note at the bottom (e.g. "Shift+Tab to switch").</summary>
         public string Footer
