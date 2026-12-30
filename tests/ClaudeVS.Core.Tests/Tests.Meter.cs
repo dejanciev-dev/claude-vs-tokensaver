@@ -1001,10 +1001,11 @@ namespace ClaudeVS.Core.Tests
                 File.WriteAllLines(file, new[]
                 {
                     "{\"type\":\"user\",\"uuid\":\"u1\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}",
-                    "{\"type\":\"assistant\",\"uuid\":\"a1\",\"message\":{\"id\":\"m1\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"}],\"usage\":{\"input_tokens\":4,\"cache_read_input_tokens\":30000,\"cache_creation_input_tokens\":2000,\"output_tokens\":10}}}",
-                    "{\"type\":\"assistant\",\"uuid\":\"s1\",\"isSidechain\":true,\"message\":{\"id\":\"m2\",\"content\":[],\"usage\":{\"input_tokens\":99999}}}",
+                    "{\"type\":\"assistant\",\"uuid\":\"a1\",\"message\":{\"id\":\"m1\",\"model\":\"claude-opus-5-6\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"}],\"usage\":{\"input_tokens\":4,\"cache_read_input_tokens\":30000,\"cache_creation_input_tokens\":2000,\"output_tokens\":10}}}",
+                    "{\"type\":\"assistant\",\"uuid\":\"s1\",\"isSidechain\":true,\"message\":{\"id\":\"m2\",\"model\":\"claude-haiku-5-5\",\"content\":[],\"usage\":{\"input_tokens\":99999}}}",
                 });
                 Eq(32_004L, SessionTranscript.Read(file).LastContextTokens, "last main answer; subagent lines skipped");
+                Eq(ModelChoice.Opus, ChoiceNames.ModelOf(SessionTranscript.Read(file).LastModel), "its model, not the subagent's");
                 File.AppendAllLines(file, new[] { "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"uuid\":\"c1\",\"compactMetadata\":{\"preTokens\":32004,\"trigger\":\"manual\"}}" });
                 Eq(0L, SessionTranscript.Read(file).LastContextTokens, "right after a compaction: unknown");
             }

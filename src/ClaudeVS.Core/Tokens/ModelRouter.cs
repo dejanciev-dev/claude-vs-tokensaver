@@ -112,8 +112,8 @@ namespace ClaudeVS.Core.Tokens
         // Keywords match whole words (plus common endings: -s, -es, -ed, -d, -ing, -er).
         // A trailing '*' marks a stem that may be followed by any letters ("optimi*" → optimize, optimization).
         private static readonly Regex[] Hard = Keywords(
-            "architect*", "design pattern", "redesign", "refactor*", "migrat*", "rewrit*",
-            "race condition", "deadlock", "thread-safe", "thread safe", "concurren*", "memory leak", "performance",
+            "architect*", "design pattern", "redesign*", "refactor*", "migrat*", "rewrit*",
+            "race condition*", "deadlock*", "thread-safe", "thread safe", "concurren*", "memory leak*", "performance",
             "optimi*", "root cause", "investigat*", "why does", "why is", "security", "vulnerab*", "algorithm",
             "across the solution", "whole solution", "entire solution", "all projects", "end-to-end", "plan",
             // Macedonian, in Cyrillic and in Latin letters (Phase 148)

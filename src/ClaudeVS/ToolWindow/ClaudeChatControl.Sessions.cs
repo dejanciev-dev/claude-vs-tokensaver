@@ -394,6 +394,8 @@ namespace ClaudeVS.ToolWindow
                 await Jtf.SwitchToMainThreadAsync();
                 if (generation != _resumeGeneration || _session != null) return; // another session was opened, or a prompt already sent
                 RenderTranscript(transcript);
+                _lastModel = ChoiceNames.ModelOf(transcript.LastModel); // what Auto goes on from
+                UpdateChips();
                 // In the mode it was left in, as VS Code 2.1.335 (Phase 121); set before its process starts
                 if (SessionTranscript.ResumeMode(transcript.LastPermissionMode, _mode) is PermissionModeChoice resumed)
                 {

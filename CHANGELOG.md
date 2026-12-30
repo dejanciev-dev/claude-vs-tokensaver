@@ -16,7 +16,7 @@ All notable changes to this project are listed here. The format follows
 - *Copy session summary* says the effort in use and Claude Code's version, and the usage log keeps the version of each turn.
 - **Auto knows a follow-up from a new task.** "yes, go ahead", "continue" or "same for the others" keep the last model and effort: after a
   hard task on Opus they went to Sonnet at low effort. "still doesn't work" or "same error" goes one step up from what didn't do it, the effort
-  first, then the model.
+  first, then the model. In a conversation you reopen, it goes on from the model that answered last.
 - **Auto reads Macedonian**, in Cyrillic and in Latin letters: "преименувај…" goes to Haiku, "рефакторирај…" counts as hard. No word of it
   counted before.
 
