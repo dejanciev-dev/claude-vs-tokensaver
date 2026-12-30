@@ -39,27 +39,34 @@ namespace ClaudeVS.Core.Tests
             var read = new List<string>();
             int atOnce = 0, most = 0;
             var gate = new object();
-            var folder = new LatestRead<string, string>(q =>
+            // The folder answers when the test says so: nothing here depends on how fast the machine is
+            var reading = new System.Threading.ManualResetEventSlim();
+            var answer = new System.Threading.ManualResetEventSlim();
+            string Read(string q)
             {
                 lock (gate) { read.Add(q); most = Math.Max(most, ++atOnce); }
-                System.Threading.Thread.Sleep(q.StartsWith("slow") ? 400 : 5);
+                reading.Set();
+                True(answer.Wait(30_000), "the test lets it answer");
                 lock (gate) atOnce--;
                 if (q == "bad") throw new InvalidOperationException("no");
                 return q + "!";
-            }, pauseMs: 100);
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            }
+            var folder = new LatestRead<string, string>(Read, pauseMs: 500);
             var a = folder.AskAsync("s");
             var b = folder.AskAsync("sl");
             var c = folder.AskAsync("slow");
-            True(clock.ElapsedMilliseconds < 90, "asking doesn't wait: " + clock.ElapsedMilliseconds + " ms");
-            True(folder.Waiting, "waiting");
-            System.Threading.Thread.Sleep(250); // "slow" is being read
+            True(folder.Waiting && !c.IsCompleted, "asking doesn't wait for the answer");
+            True(reading.Wait(30_000), "read after the pause");
             var d = folder.AskAsync("slow 2");
+            System.Threading.Thread.Sleep(700); // its pause is over, the first is still being read
+            lock (gate) Eq(1, read.Count, "the next waits for its turn");
+            answer.Set();
             True(!a.Result.Latest && !b.Result.Latest && !c.Result.Latest, "outdated: dropped");
             Eq("slow 2!", d.Result.Answer, "the last one");
             True(d.Result.Latest && !folder.Waiting, "answered");
             Eq("slow|slow 2", string.Join("|", read), "what was typed over isn't read");
             Eq(1, most, "one at a time");
+            folder = new LatestRead<string, string>(Read, pauseMs: 1);
             var e = folder.AskAsync("closed");
             folder.Cancel();
             True(!folder.Waiting && !e.Result.Latest, "cancelled");
