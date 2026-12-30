@@ -161,7 +161,7 @@ another window has the focus, the runner stops with "Visual Studio isn't in fron
 show that window). `window` and `conversation` are 21 checks, about 75 s with `-NoBuild`; `selection` 13 more, about
 40 s; `references` 9, about 10 s; `setup` 15, about 55 s; `themes` 19, about 4.5 minutes; first passed on 2026-12-01 with VS Enterprise 2026 18.12.1. `answers`, `code`, `tools`
 and `find` are 51 checks, about 2.5 minutes of steps; their first run (2026-12-02) passed 46, and what failed was fixed
-in the chat and the test. All ten steps take about 10 minutes, plus 2–3 for the build and Visual Studio's start, and
+in the chat and the test. `responsive` is 32 checks, about 2 minutes. All eleven steps take about 12 minutes, plus 2–3 for the build and Visual Studio's start, and
 a few cents. It needs Visual Studio 2026 with the VS SDK, a signed-in `claude` (2.1.318 or newer) on the PATH, the .NET
 8 SDK, and xunit 2.9.3 with the test SDK 17.11.1 in the NuGet cache or a feed (for `tools`' test project), and the PC to itself while it runs.
 

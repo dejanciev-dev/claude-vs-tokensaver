@@ -4,7 +4,7 @@ What the offline and live tests can't cover: things to click and look at in Visu
 [PLAN.md](PLAN.md) as each one passes, and open an issue for what doesn't.
 
 **First, the UI test.** `pwsh tests/ui-smoke/ui-smoke.ps1 -Ui` installs the Release VSIX into a hive of its own,
-opens a sample solution in Visual Studio 2026 and works the chat through UI Automation, with Haiku (all ten steps: about 10
+opens a sample solution in Visual Studio 2026 and works the chat through UI Automation, with Haiku (all eleven steps: about 12
 minutes, plus 2–3 for the build and Visual Studio's start, and a few cents; `-Steps window,conversation` for a quick
 one). Visual Studio comes to the front while it
 runs: leave the mouse and keyboard alone. [CONTRIBUTING](../CONTRIBUTING.md) says what each step does. Rows marked
