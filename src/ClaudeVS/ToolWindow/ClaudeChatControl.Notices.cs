@@ -346,20 +346,46 @@ namespace ClaudeVS.ToolWindow
         private static readonly Core.Tokens.SpendHistory RecentSpend = new Core.Tokens.SpendHistory();
         /// <summary>What the conversations logged before Visual Studio started cost, for the meter's tooltip.</summary>
         private static readonly Core.Tokens.ConversationStats PastConversations = new Core.Tokens.ConversationStats();
-        private static bool _spendLoaded;
-        private static volatile bool _spendLoadDone;
+        private static Microsoft.VisualStudio.Threading.JoinableTask _spendLoad; // null: not begun
         private double _dailyCounted; // of this meter's SessionCostUsd, already added to DailyCost and MonthlyCost
 
         /// <summary>Once per Visual Studio session: this month's earlier turns from the usage log (in the background).</summary>
         private static void LoadSpend()
         {
-            if (_spendLoaded || Options?.KeepUsageLog == false) return;
-            _spendLoaded = true;
-            _ = System.Threading.Tasks.Task.Run(() =>
+            if (_spendLoad != null || Options?.KeepUsageLog == false) return;
+            _spendLoad = Jtf.RunAsync(() => System.Threading.Tasks.Task.Run(() =>
             {
-                try { var all = Usage.ReadAll(); DailyCost.Load(all); WeeklyCost.Load(all); MonthlyCost.Load(all); RecentSpend.Load(all); PastConversations.Load(all); _spendLoadDone = true; }
+                try { var all = Usage.ReadAll(); DailyCost.Load(all); WeeklyCost.Load(all); MonthlyCost.Load(all); RecentSpend.Load(all); PastConversations.Load(all); }
                 catch (Exception ex) { ClaudeOutputPane.WriteLine("Could not read usage log: " + ex.Message); }
-            });
+            }));
+        }
+
+        private bool _waitingForSpend;
+
+        /// <summary>
+        /// With a daily limit, right after Visual Studio starts: today's earlier turns are still being read from the usage log,
+        /// and they must count. True when the prompt in the box waits for them (Phase 149; the log was read again here, on
+        /// the UI thread): it is sent once they are there, unless you changed it meanwhile.
+        /// </summary>
+        private bool WaitsForSpend()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if ((Options?.DailyCostLimitUsd ?? 0) <= 0) return false;
+            LoadSpend();
+            var load = _spendLoad;
+            if (load == null || load.IsCompleted) return false;
+            if (_waitingForSpend) return true; // Enter again
+            _waitingForSpend = true;
+            string typed = _prompt.Text;
+            ClaudeOutputPane.WriteLine("The prompt waits for the usage log: today's cost counts for the daily limit.");
+            Jtf.RunAsync(async () =>
+            {
+                await load.JoinAsync();
+                await Jtf.SwitchToMainThreadAsync();
+                _waitingForSpend = false;
+                if (_prompt.Text == typed) SendFromBox();
+            }).FileAndForget("ClaudeVS/ChatControl/WaitForSpend");
+            return true;
         }
 
         /// <summary>This month's spend per solution folder (Options → Warn at monthly cost per solution), shared by all chat windows.</summary>
@@ -398,19 +424,8 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             DailyLimit.LimitUsd = Options?.DailyCostLimitUsd ?? 0;
             if (DailyLimit.LimitUsd <= 0) return true;
-            LoadSpend();
             var now = DateTime.UtcNow;
-            double spent = DailyCost.SpentAt(now);
-            // Right after Visual Studio starts the log may still be loading: today's earlier turns must count all the same
-            if (!_spendLoadDone && Options?.KeepUsageLog != false)
-            {
-                try
-                {
-                    var today = now.ToLocalTime().Date;
-                    spent = Math.Max(spent, Usage.ReadAll().Where(r => r.Timestamp.ToLocalTime().Date == today).Sum(r => r.CostUsd + r.RouterCostUsd));
-                }
-                catch (Exception ex) { ClaudeOutputPane.WriteLine("Could not read usage log: " + ex.Message); }
-            }
+            double spent = DailyCost.SpentAt(now); // with today's turns from before the restart: WaitsForSpend
             string question = DailyLimit.Ask(spent, now);
             if (question == null) return true;
             int answer = VsShellUtilities.ShowMessageBox(ClaudeVSPackage.Instance ?? (IServiceProvider)ServiceProvider.GlobalProvider,

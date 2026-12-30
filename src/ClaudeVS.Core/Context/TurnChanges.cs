@@ -23,10 +23,22 @@ namespace ClaudeVS.Core.Context
     /// </summary>
     public sealed class TurnChanges
     {
-        private readonly List<string> _order = new List<string>();
-        private readonly Dictionary<string, string> _before = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private List<string> _order = new List<string>();
+        private Dictionary<string, string> _before = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         public int Count => _order.Count;
+
+        /// <summary>
+        /// What was recorded, on its own, and this starts again for the next turn: a finished turn's files are read in the
+        /// background while the next one runs (Phase 149).
+        /// </summary>
+        public TurnChanges Take()
+        {
+            var taken = new TurnChanges { _order = _order, _before = _before };
+            _order = new List<string>();
+            _before = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            return taken;
+        }
 
         /// <summary>
         /// Remembers a file before its first change in this turn; later changes keep the first copy.

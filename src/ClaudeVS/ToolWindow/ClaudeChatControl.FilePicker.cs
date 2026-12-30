@@ -39,6 +39,8 @@ namespace ClaudeVS.ToolWindow
         private void UpdateFilePicker()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            _outside.Cancel(); // what was typed before
+            _pickWhenListed = false;
             // Past a space while a file's path still contains what is typed (Phase 125: "@My No" for My Notes.md)
             var index = _fileIndex;
             _mention = AtMention.Find(_prompt.Text, _prompt.CaretIndex, index == null ? null : (Func<string, bool>)index.AnyContains);
@@ -49,8 +51,7 @@ namespace ClaudeVS.ToolWindow
             // @~/, @../, @D:\ list that folder, outside the solution's index (Phase 128, as VS Code 2.1.339)
             if (OutsidePaths.IsOutside(_mention.Query))
             {
-                var outside = OutsidePaths.List(_mention.Query, dir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-                ShowFileHits(outside, "Nothing there");
+                ListOutside(_mention.Query, dir);
                 return;
             }
 
@@ -64,6 +65,34 @@ namespace ClaudeVS.ToolWindow
             }
 
             ShowFileHits(_fileIndex.SearchWithSizes(_mention.Query, 10), "No matching file"); // with "~3.2k tok": what reading it would cost
+        }
+
+        // Listed 150 ms after the last key, off the UI thread (Phase 149): a network folder can take seconds to answer
+        private readonly Core.LatestRead<(string Query, string Dir), List<FileHit>> _outside = new Core.LatestRead<(string Query, string Dir), List<FileHit>>(
+            q => OutsidePaths.List(q.Query, q.Dir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), pauseMs: 150);
+        private bool _pickWhenListed; // Enter or Tab came before the list did
+
+        private void ListOutside(string query, string dir)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            // The entries for what was typed before stay until the new ones come; they can't be picked
+            if (!_filePopup.IsOpen || !(_fileList.Items.Count > 0 && _fileList.Items[0] is FileHit old && old.FullPath != null))
+            {
+                _fileList.IsEnabled = false;
+                _fileList.ItemsSource = new[] { "Reading the folder…" };
+                _filePopup.Width = Math.Max(260, _prompt.ActualWidth);
+                _filePopup.IsOpen = true;
+            }
+            Jtf.RunAsync(async () =>
+            {
+                var (latest, hits) = await _outside.AskAsync((query, dir));
+                await Jtf.SwitchToMainThreadAsync();
+                if (!latest || _mention?.Query != query) return;
+                if (!_filePopup.IsOpen) return; // closed while it was read
+                ShowFileHits(hits, "Nothing there");
+                if (_pickWhenListed && hits.Count > 0) PickFile();
+                _pickWhenListed = false;
+            }).FileAndForget("ClaudeVS/ChatControl/OutsideFolder");
         }
 
         private void ShowFileHits(System.Collections.Generic.List<FileHit> hits, string none)
@@ -99,6 +128,13 @@ namespace ClaudeVS.ToolWindow
             int count = _fileList.IsEnabled ? _fileList.Items.Count : 0;
             switch (key)
             {
+                case Key.Down when _outside.Waiting:
+                case Key.Up when _outside.Waiting:
+                    return true;
+                case Key.Enter when _outside.Waiting:
+                case Key.Tab when _outside.Waiting:
+                    _pickWhenListed = true; // the first of the list that is on its way, as when it was there at once
+                    return true;
                 case Key.Down when count > 0:
                     _fileList.SelectedIndex = (_fileList.SelectedIndex + 1) % count;
                     _fileList.ScrollIntoView(_fileList.SelectedItem);
@@ -123,7 +159,7 @@ namespace ClaudeVS.ToolWindow
         private void PickFile()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (!(_fileList.SelectedItem is FileHit hit) || _mention == null || !_fileList.IsEnabled) return;
+            if (!(_fileList.SelectedItem is FileHit hit) || _mention == null || !_fileList.IsEnabled || _outside.Waiting) return;
             if (hit.FullPath == null && _fileIndex == null) return;
             string full = hit.FullPath ?? _fileIndex.FullPath(hit.Path); // outside the solution: its own (Phase 128)
             var m = _mention;

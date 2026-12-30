@@ -893,13 +893,14 @@ namespace ClaudeVS.ToolWindow
 
         /// <summary>
         /// "Files changed" after an answer: one line per file the turn added, changed or deleted, with +added −removed,
-        /// the path (opens the file) and a Diff link (the file before the turn against now).
+        /// the path (opens the file) and a Diff link (the file before the turn against now). It goes after
+        /// <paramref name="under"/>, what came last when the turn ended; nowhere when that isn't shown any more.
         /// </summary>
-        public void AppendChangedFiles(IReadOnlyList<Core.Context.ChangedFile> files, string baseDir, Action<Core.Context.ChangedFile> onDiff, Action<string> onOpen)
+        public void AppendChangedFiles(IReadOnlyList<Core.Context.ChangedFile> files, string baseDir, Action<Core.Context.ChangedFile> onDiff, Action<string> onOpen, Block under)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            EndAnswer();
-            _plain = null;
+            if (under == null || !_doc.Blocks.Contains(under)) return;
+            if (_doc.Blocks.LastBlock == under) _plain = null; // the next plain text starts its own paragraph
             var a = ChatTheme.Accents(Box);
 
             var panel = new StackPanel();
@@ -934,9 +935,12 @@ namespace ClaudeVS.ToolWindow
 
             var card = new Border { Child = panel, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), BorderBrush = ChatTheme.Hover, Background = ChatTheme.Subtle, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 2, 0, 8) };
             System.Windows.Automation.AutomationProperties.SetName(card, title.Text);
-            _doc.Blocks.Add(new BlockUIContainer(card) { Margin = new Thickness(0) });
+            _doc.Blocks.InsertAfter(under, new BlockUIContainer(card) { Margin = new Thickness(0) });
             ScrollToEndIfNear();
         }
+
+        /// <summary>What was added last.</summary>
+        public Block LastBlock => _doc.Blocks.LastBlock;
 
         private static readonly HashSet<string> PathTitleTools = new HashSet<string>(StringComparer.Ordinal) { "Update", "Write", "Read" };
 

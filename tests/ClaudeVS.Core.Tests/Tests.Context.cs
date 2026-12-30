@@ -232,6 +232,12 @@ namespace ClaudeVS.Core.Tests
             True(list[0].Added == 1 && list[0].Removed == 0 && !list[0].IsNew, "changed file counts");
             True(list[1].IsNew && list[1].Added == 2, "new file");
             True(list[2].IsDeleted, "deleted file");
+            // A finished turn's files are taken: the next turn records on its own while they are read (Phase 149)
+            var finished = t.Take();
+            Eq(0, t.Count, "the next turn starts empty");
+            True(t.Record(@"C:\r\a.cs", "x\ny\nz\n"), "its first change of the same file");
+            Eq("x\nz\n", finished.Collect(p => files.TryGetValue(p, out var c) ? c : "", p => files.ContainsKey(p))[0].Before, "the finished turn keeps its own copy");
+            Eq(0, t.Collect(p => files.TryGetValue(p, out var c) ? c : "", p => files.ContainsKey(p)).Count, "the next turn's: nothing changed yet");
             Eq(@"C:\r\src\b.cs", TurnChanges.FullPath("src/b.cs", @"C:\r"), "relative to the solution, OS separators");
             Eq(@"C:\x\y.cs", TurnChanges.FullPath("C:/x/y.cs", @"C:\r"), "a heredoc's forward-slash path");
         }

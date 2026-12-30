@@ -33,6 +33,42 @@ namespace ClaudeVS.Core.Tests
             Eq(string.Join(",", whole.Models), string.Join(",", got.Models), what + ": models");
         }
 
+        private static void Test_LatestRead()
+        {
+            // A folder that is slow to answer while its path is typed: asking returns at once, only the last answer counts
+            var read = new List<string>();
+            int atOnce = 0, most = 0;
+            var gate = new object();
+            var folder = new LatestRead<string, string>(q =>
+            {
+                lock (gate) { read.Add(q); most = Math.Max(most, ++atOnce); }
+                System.Threading.Thread.Sleep(q.StartsWith("slow") ? 400 : 5);
+                lock (gate) atOnce--;
+                if (q == "bad") throw new InvalidOperationException("no");
+                return q + "!";
+            }, pauseMs: 100);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var a = folder.AskAsync("s");
+            var b = folder.AskAsync("sl");
+            var c = folder.AskAsync("slow");
+            True(clock.ElapsedMilliseconds < 90, "asking doesn't wait: " + clock.ElapsedMilliseconds + " ms");
+            True(folder.Waiting, "waiting");
+            System.Threading.Thread.Sleep(250); // "slow" is being read
+            var d = folder.AskAsync("slow 2");
+            True(!a.Result.Latest && !b.Result.Latest && !c.Result.Latest, "outdated: dropped");
+            Eq("slow 2!", d.Result.Answer, "the last one");
+            True(d.Result.Latest && !folder.Waiting, "answered");
+            Eq("slow|slow 2", string.Join("|", read), "what was typed over isn't read");
+            Eq(1, most, "one at a time");
+            var e = folder.AskAsync("closed");
+            folder.Cancel();
+            True(!folder.Waiting && !e.Result.Latest, "cancelled");
+            string error = null;
+            try { folder.AskAsync("bad").GetAwaiter().GetResult(); } catch (InvalidOperationException ex) { error = ex.Message; }
+            True(error == "no" && !folder.Waiting, "a failed read isn't waited for");
+            Eq("ok!", folder.AskAsync("ok").Result.Answer, "and the next one is read");
+        }
+
         private static void Test_SessionFiles_GrownFileReadOn() => InSessionFolder((root, file) =>
         {
             string agents = Path.Combine(root, "s1", "subagents");

@@ -14,14 +14,24 @@ namespace ClaudeVS.ToolWindow
     {
         private readonly TurnChanges _turnChanges = new TurnChanges();
 
+        /// <summary>
+        /// The files are read off the UI thread (Phase 149); the list goes under the turn's own answer, also when the next
+        /// turn has begun by then, and nowhere when the conversation is no longer shown.
+        /// </summary>
         private void ShowTurnChanges()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (_turnChanges.Count == 0) return;
-            var files = _turnChanges.Collect(p => ReadSnapshot(p), p => System.IO.File.Exists(p));
-            _turnChanges.Clear();
-            if (files.Count == 0) return;
-            _view.AppendChangedFiles(files, _sessionDir, OpenTurnDiff, path => { ThreadHelper.ThrowIfNotOnUIThread(); OpenChangedFile(path); });
+            var turn = _turnChanges.Take();
+            string dir = _sessionDir;
+            var under = _view.LastBlock;
+            Jtf.RunAsync(async () =>
+            {
+                var files = await System.Threading.Tasks.Task.Run(() => turn.Collect(p => ReadSnapshot(p), p => System.IO.File.Exists(p)));
+                await Jtf.SwitchToMainThreadAsync();
+                if (files.Count == 0) return;
+                _view.AppendChangedFiles(files, dir, OpenTurnDiff, path => { ThreadHelper.ThrowIfNotOnUIThread(); OpenChangedFile(path); }, under);
+            }).FileAndForget("ClaudeVS/ChatControl/TurnChanges");
         }
 
         /// <summary>Visual Studio's diff window: the file before the turn (left) against the file now (right).</summary>

@@ -27,6 +27,9 @@ All notable changes to this project are listed here. The format follows
 - **What past sessions cost is remembered** when Visual Studio restarts, so sessions that didn't change aren't read again for it. For a session that
   went on, only what is new is read. The token counts and titles are kept in `session-costs.json` in the extension's local folder, never the text of
   a prompt; the search box reads your prompts when you first type in it. Changed prices apply at once.
+- **A slow disk or network folder no longer stops Visual Studio** in three more places: reading the changed files for "Files changed" after
+  an answer, listing a folder for `@../`, `@~/` or `@D:\`, and reading the usage log for the daily limit when you send a prompt right after
+  the start. That prompt is sent once today's earlier cost is known.
 - **With no sign of how hard a task is, Auto takes Sonnet at medium effort**, not low. A short prompt alone is no sign of an easy one; low
   effort and Haiku need a word that says so ("rename", "what does…"). Some turns cost more for it.
 - **Auto compares costs instead of keeping the model from 30k of context on.** It weighs caching the conversation for another model against
