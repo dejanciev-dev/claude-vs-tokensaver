@@ -29,7 +29,7 @@ namespace ClaudeVS.ToolWindow
         private static readonly Brush QuoteBar = Freeze(new SolidColorBrush(Color.FromArgb(0x80, 0x80, 0x80, 0x80)));
 
         private readonly FlowDocument _doc;
-        private readonly StringBuilder _answer = new StringBuilder();
+        private readonly MarkdownParser.Streamed _answer = new MarkdownParser.Streamed();
         private readonly List<Block> _answerBlocks = new List<Block>();
         private Paragraph _plain;
         private readonly Dictionary<string, ToolRow> _tools = new Dictionary<string, ToolRow>();
@@ -660,8 +660,7 @@ namespace ClaudeVS.ToolWindow
             ThreadHelper.ThrowIfNotOnUIThread();
             if (string.IsNullOrEmpty(delta)) return;
             _plain = null;
-            _answer.Append(delta);
-            DrawAnswer(MarkdownParser.Parse(_answer.ToString(), streaming: true));
+            DrawAnswer(_answer.Append(delta)); // parses its end only (Phase 149)
             ScrollToEndIfNear();
         }
 

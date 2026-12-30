@@ -100,6 +100,7 @@ namespace ClaudeVS.Core.Markdown
         /// <summary>Same kind and content: what was drawn for <paramref name="other"/> can stay as it is.</summary>
         public bool SameAs(MdBlock other)
         {
+            if (ReferenceEquals(this, other)) return true; // a streamed answer's finished blocks (Phase 149)
             if (other == null || Kind != other.Kind || Level != other.Level || Indent != other.Indent || Number != other.Number
                 || Task != other.Task || Alert != other.Alert || AlertTitle != other.AlertTitle || Anchor != other.Anchor || Language != other.Language || Code != other.Code || Closed != other.Closed)
                 return false;
@@ -131,7 +132,7 @@ namespace ClaudeVS.Core.Markdown
     /// inlines of their own), links and web addresses. Tolerates partial input
     /// (streaming): an unclosed fence becomes an open code block.
     /// </summary>
-    public static class MarkdownParser
+    public static partial class MarkdownParser
     {
         // Any indent: more than three spaces is a fence only under a list item (Phase 97)
         private static readonly Regex Fence = new Regex(@"^( *)(```+|~~~+)\s*([^`~]*)$", RegexOptions.Compiled);
@@ -215,13 +216,15 @@ namespace ClaudeVS.Core.Markdown
         /// of its own under the item, where the rest of it already is. Before, its closing fence was taken for an opening
         /// one, and the rest of the answer for code. Lines inside code stay as they are.
         /// </summary>
-        private static string[] BlocksOffMarkers(string[] lines, bool streaming)
+        private static string[] BlocksOffMarkers(string[] lines, bool streaming, ParseTrace trace = null)
         {
             List<string> split = null; // most answers have none
             string fence = null;
+            if (trace != null) trace.FencedForMarkers = new bool[lines.Length];
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i];
+                if (trace != null) trace.FencedForMarkers[i] = fence != null;
                 if (fence != null)
                 {
                     string t = line.Trim();
@@ -240,6 +243,7 @@ namespace ClaudeVS.Core.Markdown
                         || (content[0] == '>' && marker.Length <= 3 && next.TrimStart().StartsWith(">", StringComparison.Ordinal)))
                     {
                         split = split ?? lines.Take(i).ToList();
+                        trace?.Added.Add(split.Count);
                         split.Add(marker);
                         line = under;
                     }
@@ -261,14 +265,16 @@ namespace ClaudeVS.Core.Markdown
         /// Finds the <c>[label]: address</c> lines outside code that something refers to, and blanks them in
         /// <paramref name="lines"/>. One nothing refers to is a list of sources, and "[Note]: soon" no address: both stay.
         /// </summary>
-        private static Dictionary<string, string> References(string[] lines, Dictionary<string, string> outer)
+        private static Dictionary<string, string> References(string[] lines, Dictionary<string, string> outer, ParseTrace trace = null)
         {
+            if (trace != null) trace.FencedForReferences = new bool[lines.Length];
             Dictionary<string, (string Url, int Line)> found = null;
             string fence = null;
             var text = new StringBuilder();
             for (int i = 0; i < lines.Length; i++)
             {
                 string t = lines[i].Trim();
+                if (trace != null) trace.FencedForReferences[i] = fence != null;
                 if (fence != null) { if (t.Length >= fence.Length && t.Trim(fence[0]).Length == 0) fence = null; continue; }
                 var f = Fence.Match(lines[i]);
                 if (f.Success) { fence = f.Groups[2].Value; continue; }
@@ -278,6 +284,7 @@ namespace ClaudeVS.Core.Markdown
                 if (!found.ContainsKey(m.Groups["l"].Value)) found[m.Groups["l"].Value] = (m.Groups["u"].Value, i);
             }
             if (found == null) return outer;
+            if (trace != null) trace.Definitions = true;
             string rest = text.ToString();
             var result = outer == null ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) : new Dictionary<string, string>(outer, StringComparer.OrdinalIgnoreCase);
             foreach (var d in found.Where(d => rest.IndexOf("[" + d.Key + "]", StringComparison.OrdinalIgnoreCase) >= 0))
@@ -307,7 +314,8 @@ namespace ClaudeVS.Core.Markdown
             return _references.TryGetValue(label, out address);
         }
 
-        private static List<MdBlock> ParseLines(string[] lines, bool streaming)
+        /// <param name="anchors">The headings before these lines, and <paramref name="footnotes"/> their footnote references; null for none.</param>
+        private static List<MdBlock> ParseLines(string[] lines, bool streaming, ParseTrace trace = null, Dictionary<string, int> anchors = null, Dictionary<string, int> footnotes = null)
         {
             var blocks = new List<MdBlock>();
             var para = new StringBuilder();
@@ -327,6 +335,7 @@ namespace ClaudeVS.Core.Markdown
             {
                 string line = lines[i];
                 Match m;
+                if (trace != null && para.Length == 0) trace.At(lines, i, blocks);
 
                 // <details><summary>…</summary> … </details> (Phase 107): a collapsed section of Markdown
                 if (DetailsOpen.IsMatch(line))
@@ -397,6 +406,7 @@ namespace ClaudeVS.Core.Markdown
                     var note = new MdBlock { Kind = MdBlockKind.Footnote, Anchor = m.Groups["l"].Value };
                     note.Inlines.AddRange(ParseInlines(m.Groups["t"].Value, Open(i)));
                     blocks.Add(note);
+                    if (trace != null) trace.Footnotes = true;
                     continue;
                 }
 
@@ -503,8 +513,8 @@ namespace ClaudeVS.Core.Markdown
             }
             FlushPara(streaming && lines[lines.Length - 1].Trim().Length > 0);
             Renumber(blocks);
-            AssignAnchors(blocks);
-            NumberFootnotes(blocks);
+            AssignAnchors(blocks, anchors);
+            NumberFootnotes(blocks, footnotes);
             return blocks;
         }
 
@@ -512,9 +522,9 @@ namespace ClaudeVS.Core.Markdown
         /// Each heading's anchor (Phase 102), as GitHub makes them: <c>[see Setup](#setup)</c> goes there. A heading
         /// that comes again gets <c>-1</c>, <c>-2</c>.
         /// </summary>
-        private static void AssignAnchors(List<MdBlock> blocks)
+        private static void AssignAnchors(List<MdBlock> blocks, Dictionary<string, int> seen = null)
         {
-            var seen = new Dictionary<string, int>();
+            seen = seen ?? new Dictionary<string, int>();
             foreach (var b in blocks)
             {
                 if (b.Kind != MdBlockKind.Heading) continue;
@@ -1000,9 +1010,9 @@ namespace ClaudeVS.Core.Markdown
         /// (<see cref="MdBlock.Number"/>; a note nothing refers to the next one), and the notes move to the end in
         /// that order.
         /// </summary>
-        private static void NumberFootnotes(List<MdBlock> blocks)
+        private static void NumberFootnotes(List<MdBlock> blocks, Dictionary<string, int> numbers = null)
         {
-            var numbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            numbers = numbers ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             void Walk(IEnumerable<MdInline> inlines)
             {
                 foreach (var x in inlines)
