@@ -37,6 +37,8 @@ All notable changes to this project are listed here. The format follows
 - **Route with Haiku asks only when the local rules are unsure**: no keyword, simple and hard ones mixed, or a single hard one. Other prompts
   no longer wait 1–2 s for it. It now gets a few lines on the conversation as well: the start of the last two prompts and of the last answer.
 - The price under the prompt box knows when a model used earlier in the conversation still has it cached.
+- **A clearer Marketplace page, short description and README start:** what you save comes first, then how to install and
+  start. They say that Visual Studio 2022 hasn't been tested yet.
 
 ### Removed
 

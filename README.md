@@ -6,37 +6,57 @@
 ![VS 2022 | 2026](https://img.shields.io/badge/Visual%20Studio-2022%20%7C%202026-5C2D91)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
-Claude Code inside Visual Studio 2022 and 2026, built around **spending fewer tokens**. It picks the cheapest
-model likely to handle each prompt, sends file *references* instead of file contents, keeps the prompt cache
-warm, and shows what every turn costs.
+**Use Claude Code inside Visual Studio, see what every prompt costs, and spend fewer tokens.**
+
+- **See the price before you send:** the line under the prompt box estimates the next prompt's input cost.
+- **Use a big model only when it's worth it:** Auto suggests Haiku, Sonnet or Opus for each prompt and says why.
+- **Know where the money went:** a cost under each answer, a live meter and a savings report.
+
+Free and open source, for Visual Studio 2022 and 2026. This is a preview: it is tested in 2026, not yet in 2022.
+[Install it](#install-and-first-run) · [See the features](#features)
 
 > Community project, not affiliated with or endorsed by Anthropic. "Claude" and "Claude Code" are trademarks of Anthropic.
 
 ## Contents
 
-- [Status](#status)
+- [Install and first run](#install-and-first-run)
 - [Why this exists](#why-this-exists)
 - [Features](#features)
 - [How it works](#how-it-works)
-- [Install and first run](#install-and-first-run)
 - [Commands and shortcuts](#commands-and-shortcuts)
 - [Settings](#settings)
 - [Privacy: what stays on your machine](#privacy-what-stays-on-your-machine)
+- [Status](#status)
 - [Project layout](#project-layout)
 - [Building and testing](#building-and-testing)
 - [Known limitations](#known-limitations)
 - [Support](#support)
 - [Contributing, changelog and license](#contributing-changelog-and-license)
 
-## Status
+## Install and first run
 
-Preview (0.19).
+Requirements:
+- Visual Studio 2022 (17.x) or 2026 (18.x), x64 or ARM64
+- [Claude Code](https://claude.com/product/claude-code) **2.1.318 or newer** (tested with 2.1.358), installed and
+  logged in, so that `claude` works in a terminal. `claude --version` shows yours; `claude update` updates it.
+  Older versions lack control requests the extension uses (Stop for one agent, settings changes, rewind
+  checkpoints in headless mode) and resume fixes. On Windows, recent versions also fix tool calls refused on some
+  volumes and on exFAT / FAT32 drives (2.1.302, 2.1.317), Grep and Glob hanging (2.1.316), and PowerShell hooks
+  failing open (2.1.309, 2.1.310).
 
-| Layer | State |
-|---|---|
-| Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 424 automated tests, many replaying real CLI output (2.1.316–2.1.358) |
-| Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.358 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
-| Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it into a hive of its own and works the chat through UI Automation with Haiku: the window, its commands and Options; a conversation (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop); Ask Claude About Selection, the attach commands and Add to Chat; the token-saving setup and /compact; every theme, with the text's contrast measured; Markdown as drawn, Insert into the editor, file links, tool rows, find and export. ⚠️ Keystrokes, the spend warnings, the savings report, tips and what needs a special setup (a proxy, a full disk, VS 2022) are still checked by hand: [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) marks which rows the test does |
+There is no Marketplace release yet ([#115](https://github.com/dejanciev-dev/claude-vs-tokensaver/issues/115)). Until then,
+take the `.vsix` from the artifacts of a
+[CI build](https://github.com/dejanciev-dev/claude-vs-tokensaver/actions/workflows/build.yml) (needs a GitHub sign-in), or
+[build it yourself](#building-and-testing).
+
+First run:
+1. Open a solution, then **View → Other Windows → Claude Code** (`Ctrl+Alt+K, C`).
+2. **Tools → Claude Code → Install Token-Saving Settings and Hooks** (once per solution).
+3. **Tools → Claude Code → Generate Lean CLAUDE.md** (once per solution).
+4. Select code and press `Ctrl+Alt+K, S`, or type a prompt and press **Enter**.
+
+The UI test goes through steps 1, 2 and 4 on a sample solution in Visual Studio 2026 (step 4 through the command
+and the Send button, not the keys); step 3 is still checked by hand.
 
 ## Why this exists
 
@@ -241,30 +261,6 @@ claude --print --input-format stream-json --output-format stream-json --verbose
   turn and would overstate it.
 - Unknown event types (status lines, rate-limit events…) are ignored, so newer CLI versions keep working.
 
-## Install and first run
-
-Requirements:
-- Visual Studio 2022 (17.x) or 2026 (18.x), x64 or ARM64
-- [Claude Code](https://claude.com/product/claude-code) **2.1.318 or newer** (tested with 2.1.358), installed and
-  logged in, so that `claude` works in a terminal. `claude --version` shows yours; `claude update` updates it.
-  Older versions lack control requests the extension uses (Stop for one agent, settings changes, rewind
-  checkpoints in headless mode) and resume fixes. On Windows, recent versions also fix tool calls refused on some
-  volumes and on exFAT / FAT32 drives (2.1.302, 2.1.317), Grep and Glob hanging (2.1.316), and PowerShell hooks
-  failing open (2.1.309, 2.1.310).
-
-There is no Marketplace release yet. Either install the `.vsix` from a
-[GitHub release](https://github.com/dejanciev-dev/claude-vs-tokensaver/releases) or from a CI build's
-artifacts, or build it yourself (see below).
-
-First run:
-1. Open a solution, then **View → Other Windows → Claude Code** (`Ctrl+Alt+K, C`).
-2. **Tools → Claude Code → Install Token-Saving Settings and Hooks** (once per solution).
-3. **Tools → Claude Code → Generate Lean CLAUDE.md** (once per solution).
-4. Select code and press `Ctrl+Alt+K, S`, or type a prompt and press **Enter**.
-
-The UI test goes through steps 1, 2 and 4 on a sample solution in Visual Studio 2026 (step 4 through the command
-and the Send button, not the keys); step 3 is still checked by hand.
-
 ## Commands and shortcuts
 
 | Command | Where | Shortcut |
@@ -323,7 +319,6 @@ Editor commands go to the chat window you used last.
 | Token saving | Default model | Auto | Auto = route each prompt. Fable (2× the Opus price) is only ever your own pick. |
 | Token saving | Route with Haiku | Off | A Haiku call picks model and effort where the local rules are unsure (~$0.0001, 1–2 s each). |
 | Token saving | Inline selection up to (lines) | 60 | Larger selections become references. |
-
 | Token saving | Suggest / Urge /compact at (%) | 60 / 85 | Meter advice. |
 | Token saving | Token tips | On | One-time tips when something costs more than it needs to (large or repeated reads, output floods, heavy MCP tools, cold or rebuilt cache, Haiku near 100k, subagents costing more than Claude itself, a costly fork, a big conversation read back for a small question, a conversation past 30 turns whose turns have grown dear, a short answer from Opus or Fable picked by hand, heavy thinking for a short answer at high effort, a long answer to a short question, Claude Code's suggestions billed but rarely taken, answers cut off at the output limit that cost $0.05 or more to go on). Off: Output pane only. |
 | Cost limits | Warn at conversation cost (USD) | 5 | Said once each time a conversation passes another multiple ($5, $10…). 0 = off. |
@@ -361,6 +356,16 @@ Some of Claude Code's own settings shape the chat too: `promptSuggestionEnabled`
 - **Conversation history** is the CLI's own (`~/.claude/projects`). The sessions list only reads it.
 - **Session names and archive flags**: `%LocalAppData%\claude-vs-tokensaver\sessions.json`. Local only.
 - **Bookmarks**: `%LocalAppData%\claude-vs-tokensaver\bookmarks.json`, the prompt and answer text of each starred answer. Local only.
+
+## Status
+
+Preview (0.19).
+
+| Layer | State |
+|---|---|
+| Core library (CLI session, parser, router, meter, context, Markdown, usage log) | ✅ 424 automated tests, many replaying real CLI output (2.1.316–2.1.358) |
+| Core against the real `claude` CLI | ✅ Verified with Claude Code 2.1.358 via the opt-in live tests: streaming, usage, cost, prompt cache, model switch, resume, `/compact`, dialogs, edit review, MCP, question and plan approval, restart in place. Needs 2.1.318 or newer |
+| Visual Studio extension (UI) | ✅ Runs in Visual Studio 2026 (18.12): `tests/ui-smoke/ui-smoke.ps1 -Ui` installs it into a hive of its own and works the chat through UI Automation with Haiku: the window, its commands and Options; a conversation (answer and footer, meter, an edit with its Diff, Allow/Deny, Stop); Ask Claude About Selection, the attach commands and Add to Chat; the token-saving setup and /compact; every theme, with the text's contrast measured; Markdown as drawn, Insert into the editor, file links, tool rows, find and export. ⚠️ Keystrokes, the spend warnings, the savings report, tips and what needs a special setup (a proxy, a full disk, VS 2022) are still checked by hand: [MANUAL-CHECKS.md](docs/MANUAL-CHECKS.md) marks which rows the test does |
 
 ## Project layout
 
@@ -418,7 +423,6 @@ msbuild ClaudeVS.sln /restore /p:Configuration=Release /warnaserror     # → sr
 - **Write diffs** compare against a copy taken when the tool call arrives. If the CLI writes faster, the diff can look
   empty until the result comes in; with Claude Code 2.1.319 the result carries the CLI's own copy and the diff is redrawn from it.
 - The output-trimming hook (`trim-output.ps1`) assumes Windows PowerShell. Claude Code under WSL would need a bash version.
-- No Marketplace release yet.
 
 ## Support
 
